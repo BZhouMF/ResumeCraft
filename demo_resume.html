@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>demo 简历（模板1 原版渲染 · 张三 · Python/Flask 后端开发）</title>
+  <!-- 与 jianli.html 相同的 Tailwind 运行时与配置 -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: { primary: '#165DFF' },
+          fontFamily: {
+            inter: ['Inter', 'sans-serif'],
+            roboto: ['Roboto', 'sans-serif'],
+            poppins: ['Poppins', 'sans-serif'],
+            lato: ['Lato', 'sans-serif']
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    @page { size: 800px 1123px; margin: 0; }
+    html, body { margin: 0; background: #e5e7eb; }
+    .sheet { width: 800px; height: 1123px; overflow: hidden; background: #fff; }
+  </style>
+</head>
+<body>
+  <div id="sheet" class="sheet"></div>
+
+  <!-- 用户工具里的真实模板代码 -->
+  <script src="Resume_Template/template1.js"></script>
+  <script>
+    // ===== demo 数据（张三为演示占位，个人信息请替换）=====
+    var data = {
+      fullname: '张三',
+      jobIntention: 'Python 后端开发工程师（Flask）',
+      phone: '138-0000-0000',
+      email: 'zhangsan@example.com',
+      website: '',
+      address: '四川 · 绵阳',
+      avatar: null,
+
+      education: [
+        {
+          start: '2023.09', end: '2026.06',
+          school: '绵阳职业技术学院（统招专科 · 2026 届）',
+          major: '软件技术',
+          courses: 'Python 程序设计、C 语言、Java 程序设计、HTML、CSS、JavaScript 前后端交互、MySQL、大数据、人工智能、Windows 应用、Spark 大数据技术与应用、Office 基础'
+        },
+        {
+          start: '2023.09', end: '2026.06',
+          school: '西南科技大学（自考本科）',
+          major: '信息管理与信息系统',
+          courses: '信息系统设计与分析、信息政策与法规、信息咨询、信息资源建设、计算机信息检索 等'
+        }
+      ],
+
+      projects: [
+        {
+          name: 'LaptopWatch — 局域网跨设备文件 / 媒体共享与播放系统',
+          start: '2026.05', end: '2026.08',
+          role: '独立开发 · 个人项目（借助 Claude Code 的 VideoCoding 实战模式完成）',
+          description: 'Flask（页面 / REST API）+ FastAPI（视频流服务）双框架三端口 + PyWebView 桌面壳 + React/TypeScript 前端 + SQLite 媒体库，多设备经浏览器共享与管理文件媒体：账号认证、上传下载、扫码连接、仿抖音竖屏播放（双缓冲预加载、手势切集）、缩略图自动生成。pytest 后端测试 365 用例 + 前端 Vitest、152 次 git 提交、约 2 万行源码，PyInstaller 打包 exe 交付。'
+        },
+        {
+          name: '大学生就业信息管理系统（毕业设计）',
+          start: '2025.11', end: '2026.03',
+          role: '独立开发 · Flask 全栈',
+          description: '面向学生 / 教师 / 企业三角色的就业服务平台：向导式注册认证、班级与成员管理、岗位发布、校园招聘浏览检索、个人中心、在线简历制作工具（多模板 / 实时预览 / PDF 导出）。Flask + SQLAlchemy / Alembic + Flask-Mail 邮箱验证码 + WTForms + session 鉴权，13 张业务表、14 个业务模块，约 1 万行源码。'
+        },
+        {
+          name: '农业害虫智能检测系统（YOLOv8 + Flask 部署）',
+          start: '2025.09', end: '2026.06',
+          role: '独立完成数据整理、模型训练与 Web 部署',
+          description: '102 类农业害虫识别：基于 Ultralytics YOLO（v8 / v11 / v12）多轮训练调参，累计 20+ 组权重择优部署；自研 GUI / CLI 训练工具链（CUDA/DirectML 自动选卡、多档预设、JSON 配置）。Flask 端图片上传实时检测、检测框标注可视化，配桌面启动器与二维码入口。'
+        },
+        {
+          name: '其他实践',
+          start: '2025', end: '2026',
+          role: '',
+          description: 'Flask 网上商城课设（MySQL：购物车 / 订单流转 / 后台管理）；Flask 问答社区（SQLite + 邮箱验证码）；多工具终端智能体（LangChain + DeepSeek：联网搜索 / 文件检索 / 会话持久化）。'
+        }
+      ],
+
+      skills: 'Python, Flask, FastAPI, RESTful API, Flask-SQLAlchemy/Alembic, MySQL, SQLite, pytest 单元测试, HTML5/CSS3, JavaScript, jQuery/AJAX, Bootstrap, Tailwind, React（配合后端 SPA）, YOLO/PyTorch 训练与部署, LangChain/LangGraph 智能体, Git, PyInstaller 打包, Claude Code 等 AI 编程工作流',
+
+      selfIntro: '2026 届应届毕业生，有一定实习经验，学习能力强：通过 VideoCoding 实战模式与 Claude Code、DeepSeek Harness、OpenClaw 等 AI 工具自学新技术，并独立交付 LaptopWatch 等多个完整项目；熟悉 Flask 后端开发与 MySQL/SQLite，注重测试、代码评审与文档等工程习惯，能快速上手业务并独立承担模块开发与联调，期望从事 Python/Flask 后端开发。'
+    };
+
+    document.getElementById('sheet').innerHTML = window.generateTemplate1(data);
+  </script>
+</body>
+</html>

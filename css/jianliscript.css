@@ -1,0 +1,38 @@
+@layer utilities {
+  .content-auto {
+    content-visibility: auto;
+  }
+  .step-active {
+    @apply bg-primary text-white border-primary;
+  }
+  .step-completed {
+    @apply bg-green-500 text-white border-green-500;
+  }
+  .template-hover {
+    @apply transition-all duration-300 hover:shadow-xl hover:-translate-y-1;
+  }
+  .form-input-focus {
+    @apply focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none;
+  }
+  .form-input-error {
+    @apply border-red-500 focus:border-red-500 focus:ring-red-200;
+  }
+  .error-message {
+    @apply text-red-500 text-xs mt-1 hidden;
+  }
+  .resume-preview {
+    @apply max-w-[800px] mx-auto bg-white shadow-lg overflow-hidden;
+    height: 1123px; /* A4高度 */
+    width: 800px;   /* A4宽度 */
+  }
+  /* 确保打印时正确的A4尺寸 */
+  @media print {
+    .resume-preview {
+      width: 210mm !important;
+      height: 297mm !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      box-shadow: none !important;
+    }
+  }
+}
