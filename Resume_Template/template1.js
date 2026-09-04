@@ -77,7 +77,7 @@ function sectionEducation(formData) {
       return '<div>' +
         '<div class="flex justify-between items-start gap-2">' +
           '<div class="font-bold text-sm flex-1">' + edu.school + '</div>' +
-          '<div class="text-gray-500 text-xs flex-shrink-0 max-w-[30%] truncate">' + edu.start + ' - ' + edu.end + '</div>' +
+          '<div class="text-gray-500 text-xs flex-shrink-0 whitespace-nowrap">' + edu.start + ' - ' + edu.end + '</div>' +
         '</div>' +
         '<div class="text-blue-600 text-sm">' + edu.major + '</div>' +
         (edu.courses ? '<div class="text-xs text-gray-500 mt-0.5 break-all">主修课程：' + edu.courses + '</div>' : '') +
@@ -91,13 +91,11 @@ function sectionSkills(formData) {
   var skills = formData.skills.split(',').map(function(s) { return s.trim(); }).filter(Boolean);
   if (skills.length === 0) return '';
   return '<div class="mb-6">' +
-    '<div class="bg-sky-100 rounded-lg px-3.5 pt-2.5 pb-3">' +
-      '<h2 class="text-base font-bold text-blue-800 border-b border-sky-200 pb-1.5 mb-2.5 tracking-wide">专业技能</h2>' +
-      '<div class="flex flex-wrap gap-1.5">' +
+    '<h2 class="text-base font-bold text-blue-800 border-b border-gray-300 pb-1.5 mb-3 tracking-wide">专业技能</h2>' +
+    '<div class="bg-blue-100 rounded-xl px-3.5 py-3">' +
       skills.map(function(s) {
-        return '<span class="bg-white text-blue-700 border border-sky-200 px-2.5 py-1 rounded text-xs whitespace-nowrap">' + s + '</span>';
+        return '<span style="display:inline-block;line-height:22px;margin:3px 4px;box-sizing:border-box;" class="rounded-full border border-blue-200 bg-white px-3 text-xs text-blue-700 whitespace-nowrap">' + s + '</span>';
       }).join('') +
-      '</div>' +
     '</div></div>';
 }
 
@@ -111,7 +109,7 @@ function sectionExperience(formData) {
       return '<div>' +
         '<div class="flex justify-between items-start gap-2">' +
           '<div class="font-bold text-sm flex-1">' + (exp.company || '') + '</div>' +
-          '<div class="text-gray-500 text-xs flex-shrink-0 max-w-[30%] truncate">' + (exp.start || '') + ' - ' + (exp.end || '') + '</div>' +
+          '<div class="text-gray-500 text-xs flex-shrink-0 whitespace-nowrap">' + (exp.start || '') + ' - ' + (exp.end || '') + '</div>' +
         '</div>' +
         (exp.position ? '<div class="text-blue-600 text-sm">' + exp.position + '</div>' : '') +
         (exp.description ? '<div class="text-xs text-gray-500 mt-0.5 leading-relaxed break-words">' + exp.description + '</div>' : '') +
@@ -130,7 +128,7 @@ function sectionProjects(formData) {
       return '<div>' +
         '<div class="flex justify-between items-start gap-2">' +
           '<div class="font-bold text-sm flex-1">' + proj.name + '</div>' +
-          '<div class="text-gray-500 text-xs flex-shrink-0 max-w-[30%] truncate">' +
+          '<div class="text-gray-500 text-xs flex-shrink-0 whitespace-nowrap">' +
             (proj.start && proj.end ? proj.start + ' 至 ' + proj.end : (proj.start || proj.end || '')) +
           '</div>' +
         '</div>' +
@@ -151,7 +149,7 @@ function sectionCampus(formData) {
       return '<div>' +
         '<div class="flex justify-between items-start gap-2">' +
           '<div class="font-bold text-sm flex-1">' + campus.name + '</div>' +
-          '<div class="text-gray-500 text-xs flex-shrink-0 max-w-[30%] truncate">' +
+          '<div class="text-gray-500 text-xs flex-shrink-0 whitespace-nowrap">' +
             (campus.start && campus.end ? campus.start + ' 至 ' + campus.end : (campus.start || campus.end || '')) +
           '</div>' +
         '</div>' +
@@ -298,7 +296,7 @@ window.generateTemplate1Items = function(formData) {
         return '<div class="mb-3.5">' +
           '<div class="flex justify-between items-start gap-2">' +
             '<div class="font-bold text-sm flex-1">' + edu.school + '</div>' +
-            '<div class="text-gray-500 text-xs flex-shrink-0 max-w-[30%] truncate">' + edu.start + ' - ' + edu.end + '</div>' +
+            '<div class="text-gray-500 text-xs flex-shrink-0 whitespace-nowrap">' + edu.start + ' - ' + edu.end + '</div>' +
           '</div>' +
           '<div class="text-blue-600 text-sm">' + edu.major + '</div>' +
           (edu.courses ? '<div class="text-xs text-gray-500 mt-0.5 break-all">主修课程：' + edu.courses + '</div>' : '') +
@@ -311,18 +309,14 @@ window.generateTemplate1Items = function(formData) {
   if (formData.skills) {
     var skills = formData.skills.split(',').map(function(s) { return s.trim(); }).filter(Boolean);
     if (skills.length > 0) {
-      all.push({
-        id: 'skills',
-        type: 'item',
-        html: '<div class="bg-sky-100 rounded-lg px-3.5 pt-2.5 pb-3">' +
-          '<h2 class="text-base font-bold text-blue-800 border-b border-sky-200 pb-1.5 mb-2.5 tracking-wide">专业技能</h2>' +
-          '<div class="flex flex-wrap gap-1.5">' +
+      add('skills',
+        '<h2 class="text-base font-bold text-blue-800 border-b border-gray-300 pb-1.5 mb-3 tracking-wide">专业技能</h2>',
+        ['<div class="bg-blue-100 rounded-xl px-3.5 py-3">' +
           skills.map(function(s) {
-            return '<span class="bg-white text-blue-700 border border-sky-200 px-2.5 py-1 rounded text-xs whitespace-nowrap">' + s + '</span>';
+            return '<span style="display:inline-block;line-height:22px;margin:3px 4px;box-sizing:border-box;" class="rounded-full border border-blue-200 bg-white px-3 text-xs text-blue-700 whitespace-nowrap">' + s + '</span>';
           }).join('') +
-          '</div>' +
-        '</div>'
-      });
+        '</div>']
+      );
     }
   }
 
@@ -335,7 +329,7 @@ window.generateTemplate1Items = function(formData) {
         return '<div class="mb-3.5">' +
           '<div class="flex justify-between items-start gap-2">' +
             '<div class="font-bold text-sm flex-1">' + (exp.company || '') + '</div>' +
-            '<div class="text-gray-500 text-xs flex-shrink-0 max-w-[30%] truncate">' + (exp.start || '') + ' - ' + (exp.end || '') + '</div>' +
+            '<div class="text-gray-500 text-xs flex-shrink-0 whitespace-nowrap">' + (exp.start || '') + ' - ' + (exp.end || '') + '</div>' +
           '</div>' +
           (exp.position ? '<div class="text-blue-600 text-sm">' + exp.position + '</div>' : '') +
           (exp.description ? '<div class="text-xs text-gray-500 mt-0.5 leading-relaxed break-words">' + exp.description + '</div>' : '') +
@@ -355,7 +349,7 @@ window.generateTemplate1Items = function(formData) {
           return '<div class="mb-3.5">' +
             '<div class="flex justify-between items-start gap-2">' +
               '<div class="font-bold text-sm flex-1">' + proj.name + '</div>' +
-              '<div class="text-gray-500 text-xs flex-shrink-0 max-w-[30%] truncate">' +
+              '<div class="text-gray-500 text-xs flex-shrink-0 whitespace-nowrap">' +
                 (proj.start && proj.end ? proj.start + ' 至 ' + proj.end : (proj.start || proj.end || '')) +
               '</div>' +
             '</div>' +
@@ -378,7 +372,7 @@ window.generateTemplate1Items = function(formData) {
           return '<div class="mb-3.5">' +
             '<div class="flex justify-between items-start gap-2">' +
               '<div class="font-bold text-sm flex-1">' + campus.name + '</div>' +
-              '<div class="text-gray-500 text-xs flex-shrink-0 max-w-[30%] truncate">' +
+              '<div class="text-gray-500 text-xs flex-shrink-0 whitespace-nowrap">' +
                 (campus.start && campus.end ? campus.start + ' 至 ' + campus.end : (campus.start || campus.end || '')) +
               '</div>' +
             '</div>' +
