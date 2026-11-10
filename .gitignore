@@ -1,0 +1,7 @@
+# Local editor and assistant state
+.claude/
+.vscode/
+
+# Local exports and temporary captures
+exports/
+*.bmp
