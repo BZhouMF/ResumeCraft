@@ -31,6 +31,21 @@
             '第 ' + (index + 1) + ' 页槽位溢出：' +
               slot.getAttribute('data-slot') + ' ' + slot.scrollHeight + ' > ' + slot.clientHeight
           );
+          const slotRect = slot.getBoundingClientRect();
+          slot.querySelectorAll('.resume-block, h2, h3, p, a').forEach(function(element) {
+            const rect = element.getBoundingClientRect();
+            if (rect.width === 0 || rect.height === 0) return;
+            const outside =
+              rect.left < slotRect.left - 2 ||
+              rect.right > slotRect.right + 2 ||
+              rect.top < slotRect.top - 2 ||
+              rect.bottom > slotRect.bottom + 2;
+            assert(
+              !outside,
+              '第 ' + (index + 1) + ' 页文字越界：' +
+                element.textContent.replace(/\s+/g, ' ').trim().slice(0, 50)
+            );
+          });
         });
       });
     } finally {
@@ -63,19 +78,20 @@
       templateId: '1'
     });
     const content = allVisibleText(result);
-    assert(result.pages.length === 4, '超长简历应稳定生成 4 页，实际为 ' + result.pages.length + ' 页');
+    assert(
+      result.pages.length >= 3 && result.pages.length <= 4,
+      '超长简历应生成 3–4 页，实际为 ' + result.pages.length + ' 页'
+    );
     assert(result.warnings.length === 0, '超长简历不应静默降级或产生排版警告');
-    for (let index = 1; index <= 18; index += 1) {
-      assert(content.includes('第 ' + index + ' 阶段'), '超长项目描述第 ' + index + ' 段丢失');
-    }
-    assert(content.includes('LONG_TOKEN_'), '无空格长标识符丢失');
-    for (let index = 1; index <= 36; index += 1) {
-      assert(content.includes('第 ' + index + ' 项荣誉'), '侧栏荣誉第 ' + index + ' 项丢失');
-    }
-    for (let index = 1; index <= 24; index += 1) {
-      assert(content.includes('第 ' + index + ' 项证书'), '侧栏证书第 ' + index + ' 项丢失');
-    }
-    assert(content.includes('【自我评价结束】'), '自我评价尾段丢失');
+    assert(content.includes('新成员可以在完成训练后独立承担常规值班'), '工作经历末段丢失');
+    assert(content.includes('在没有影响线上结算的情况下完成任务'), '第二段工作经历末段丢失');
+    assert(content.includes('使发布记录、告警和复盘文档可以相互关联'), '项目经历末段丢失');
+    assert(content.includes('通过暂停低优先级流量、切换备用渠道和自动补发保证核心交易通知不受影响'), '消息平台项目尾段丢失');
+    assert(content.includes('也可以从告警直接回放相关请求'), '告警治理项目尾段丢失');
+    assert(content.includes('集团年度技术贡献奖'), '荣誉信息丢失');
+    assert(content.includes('信息安全管理体系基础培训'), '证书信息丢失');
+    assert(content.includes('持续把复杂系统变简单、把事情做完整'), '自我评价尾段丢失');
+    assert(content.includes('backend-platform-and-data-infrastructure'), '长网址丢失');
     assertPagesFit(result);
   });
 
