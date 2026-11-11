@@ -25,14 +25,15 @@
 
   function continuedLabel(block) {
     if (!block.continued || !block.contextLabel) return '';
-    return '<div class="text-[10px] leading-4 text-slate-400 mb-0.5">' +
+    var tone = block.slot === 'sidebar' ? 'text-white/60' : 'text-slate-400';
+    return '<div class="text-[10px] leading-4 ' + tone + ' mb-0.5">' +
       escapeHtml(block.contextLabel) + '（续）</div>';
   }
 
   function renderSection(block) {
     if (block.slot === 'sidebar') {
       return '<div class="resume-block mb-2 mt-1">' +
-        '<h3 class="text-[11px] font-bold tracking-wider text-white/65 uppercase">' +
+        '<h3 class="text-[11px] font-bold tracking-wider text-white/80 uppercase">' +
           escapeHtml(block.title) +
         '</h3></div>';
     }
@@ -94,6 +95,19 @@
   }
 
   function renderParagraph(block) {
+    if (block.slot === 'sidebar') {
+      var sidebarTone = block.muted ? 'text-white/70' : 'text-white/90';
+      var selfIntroStyle = block.groupId === 'selfIntro'
+        ? 'bg-white/10 border-l-2 border-white/40 rounded-r-lg px-2.5 py-2'
+        : '';
+      return '<div class="resume-block mb-2 text-[11.5px] leading-[18px] ' + sidebarTone + ' ' + selfIntroStyle + '">' +
+        continuedLabel(block) +
+        '<div class="min-w-0 break-words" style="overflow-wrap:anywhere;word-break:break-word;">' +
+          multiline(block.text) +
+        '</div>' +
+      '</div>';
+    }
+
     var textClass = block.muted ? 'text-gray-500' : 'text-gray-600';
     var prefix = block.type === 'bullet'
       ? '<span class="flex-shrink-0 text-blue-500">•</span>'
