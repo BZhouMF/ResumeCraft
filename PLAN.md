@@ -16,6 +16,7 @@
 - 正式入口是 `jianli.html`；业务逻辑主要在 `js/jianliscript.js`；当前模板在 `Resume_Template/template1.js`；模板注册表是 `Resume_Template/template-manifest.js`。
 - Tailwind 和 Font Awesome 已改为本地资源，Google Fonts 已移除。实测冷启动约 186–201ms，启动阶段没有外部请求。
 - 本地 Git 当前基线：
+  - `528e125 feat: paginate long resumes by measured content blocks`
   - `1be8ffe docs: define resume layout refactor plan`
   - `b60dfe0 perf: serve frontend assets locally`
   - `74193bc chore: clean project before refactor`
