@@ -103,6 +103,53 @@ try {
     );
   }
 
+  if (process.argv.includes('--diagnose-long')) {
+    const diagnosis = await send('Runtime.evaluate', {
+      returnByValue: true,
+      expression: `(() => {
+        const card = document.querySelector('[data-fixture="longDescription"]');
+        if (!card) return { error: 'longDescription card not found' };
+        return Array.from(card.querySelectorAll('.page-frame')).map((frame) => {
+          const page = frame.querySelector('.resume-page');
+          const slots = Array.from(page.querySelectorAll('[data-slot]')).map((slot) => {
+            const slotRect = slot.getBoundingClientRect();
+            const blocks = Array.from(slot.querySelectorAll('.resume-block'));
+            const last = blocks[blocks.length - 1];
+            const lastRect = last ? last.getBoundingClientRect() : null;
+            return {
+              slot: slot.dataset.slot,
+              clientHeight: slot.clientHeight,
+              scrollHeight: slot.scrollHeight,
+              slotBottom: Math.round(slotRect.bottom),
+              lastBottom: lastRect ? Math.round(lastRect.bottom) : null,
+              lastText: last ? last.textContent.replace(/\\s+/g, ' ').trim().slice(-80) : ''
+            };
+          });
+          return {
+            page: page.dataset.pageNum,
+            clientHeight: page.clientHeight,
+            scrollHeight: page.scrollHeight,
+            container: page.firstElementChild ? {
+              display: getComputedStyle(page.firstElementChild).display,
+              height: Math.round(page.firstElementChild.getBoundingClientRect().height),
+              scrollHeight: page.firstElementChild.scrollHeight
+            } : null,
+            header: page.querySelector('header') ? Math.round(page.querySelector('header').getBoundingClientRect().height) : 0,
+            footer: page.querySelector('footer') ? Math.round(page.querySelector('footer').getBoundingClientRect().height) : 0,
+            main: page.querySelector('.resume-main') ? {
+              height: Math.round(page.querySelector('.resume-main').getBoundingClientRect().height),
+              flexGrow: getComputedStyle(page.querySelector('.resume-main')).flexGrow,
+              marginTop: getComputedStyle(page.querySelector('.resume-main')).marginTop,
+              marginBottom: getComputedStyle(page.querySelector('.resume-main')).marginBottom
+            } : null,
+            slots
+          };
+        });
+      })()`
+    });
+    console.log('DIAGNOSTIC ' + JSON.stringify(diagnosis.result.value));
+  }
+
   const screenshotArgument = process.argv.find((argument) => argument.startsWith('--screenshot='));
   if (screenshotArgument) {
     const fixtureArgument = process.argv.find((argument) => argument.startsWith('--screenshot-fixture='));

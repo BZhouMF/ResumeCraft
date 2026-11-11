@@ -180,11 +180,11 @@
               renderBlocks(model.sidebarBlocks) +
             '</div>' +
           '</aside>' +
-          '<main style="width:66.6667%;height:100%;min-width:0;padding:20px;box-sizing:border-box;overflow:hidden;">' +
+          '<div class="resume-main" style="width:66.6667%;height:100%;min-width:0;padding:20px;box-sizing:border-box;overflow:hidden;">' +
             '<div class="resume-slot-content" data-slot="main" style="height:100%;min-width:0;overflow:visible;">' +
               renderBlocks(model.mainBlocks) +
             '</div>' +
-          '</main>' +
+          '</div>' +
         '</div>' +
       '</div>';
     }
@@ -196,11 +196,11 @@
           '<span class="text-[12px] font-medium break-words">' + escapeHtml(model.fullname || '') + '</span>' +
           '<span class="text-white/50 text-[10.5px] ml-2 flex-shrink-0">· 简历续页</span>' +
         '</header>' +
-        '<main style="flex:1;min-height:0;padding:20px;box-sizing:border-box;overflow:hidden;">' +
+        '<div class="resume-main" style="flex:1;min-height:0;padding:20px;box-sizing:border-box;overflow:hidden;">' +
           '<div class="resume-slot-content" data-slot="main" style="height:100%;min-width:0;overflow:visible;">' +
             renderBlocks(model.mainBlocks) +
           '</div>' +
-        '</main>' +
+        '</div>' +
         '<footer class="px-6 py-1.5 text-right text-[10.5px] text-gray-400 border-t border-gray-200" style="flex-shrink:0;">' +
           '第 ' + model.number + ' 页</footer>' +
       '</div>' +

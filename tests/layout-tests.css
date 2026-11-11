@@ -76,7 +76,7 @@ h1 {
   background: #fff2f2;
 }
 
-main {
+.test-page {
   width: min(1100px, calc(100vw - 80px));
   margin: 0 auto 80px;
 }

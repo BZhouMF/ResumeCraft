@@ -18,13 +18,17 @@
     return result.pages.map(visibleText).join(' ');
   }
 
-  function assertPagesFit(result) {
+  async function assertPagesFit(result) {
     const host = document.createElement('div');
     host.style.cssText = 'position:fixed;left:-20000px;top:0;width:800px;visibility:hidden;';
     document.body.appendChild(host);
     try {
-      result.pages.forEach(function(page, index) {
+      for (let index = 0; index < result.pages.length; index += 1) {
+        const page = result.pages[index];
         host.replaceChildren(page.cloneNode(true));
+        await new Promise(function(resolve) {
+          requestAnimationFrame(function() { requestAnimationFrame(resolve); });
+        });
         host.querySelectorAll('[data-slot]').forEach(function(slot) {
           assert(
             slot.scrollHeight <= slot.clientHeight + 2,
@@ -47,7 +51,7 @@
             );
           });
         });
-      });
+      }
     } finally {
       host.remove();
     }
@@ -59,7 +63,7 @@
       templateId: '1'
     });
     assert(result.pages.length === 1, '短简历应生成 1 页，实际为 ' + result.pages.length + ' 页');
-    assertPagesFit(result);
+    await assertPagesFit(result);
   });
 
   test('中等长度简历自动分为多页且每页不溢出', async function() {
@@ -69,7 +73,7 @@
     });
     assert(result.pages.length === 2, '中等长度简历应稳定生成 2 页，实际为 ' + result.pages.length + ' 页');
     assert(result.warnings.length === 0, '中等长度简历不应出现排版警告');
-    assertPagesFit(result);
+    await assertPagesFit(result);
   });
 
   test('超长描述和长标识符完整进入多页简历', async function() {
@@ -92,7 +96,7 @@
     assert(content.includes('信息安全管理体系基础培训'), '证书信息丢失');
     assert(content.includes('持续把复杂系统变简单、把事情做完整'), '自我评价尾段丢失');
     assert(content.includes('backend-platform-and-data-infrastructure'), '长网址丢失');
-    assertPagesFit(result);
+    await assertPagesFit(result);
   });
 
   test('全空记录不会生成空板块', async function() {
@@ -105,7 +109,31 @@
     assert(!content.includes('教育背景'), '不应生成空教育板块');
     assert(!content.includes('实习工作经历'), '不应生成空工作板块');
     assert(!content.includes('项目经历'), '不应生成空项目板块');
-    assertPagesFit(result);
+    await assertPagesFit(result);
+  });
+
+  test('测试页样式不会压缩简历内部页面', async function() {
+    const result = await window.ResumeLayout.renderResume({
+      data: window.ResumeFixtures.longDescription,
+      templateId: '1'
+    });
+    const preview = document.createElement('div');
+    preview.className = 'page-scale';
+    preview.style.cssText = 'position:fixed;left:-20000px;top:0;';
+    preview.appendChild(result.pages[1].cloneNode(true));
+    document.body.appendChild(preview);
+    await new Promise(function(resolve) {
+      requestAnimationFrame(function() { requestAnimationFrame(resolve); });
+    });
+    try {
+      const nestedMain = preview.querySelector('.resume-page .resume-main');
+      assert(
+        getComputedStyle(nestedMain).marginBottom === '0px',
+        '测试页的 main 外边距污染了简历续页'
+      );
+    } finally {
+      preview.remove();
+    }
   });
 
   function renderResult(result, fixtureName) {
@@ -168,6 +196,24 @@
         });
         result.fixtureLabel = fixtureName;
         renderedFixtures.push(result);
+      }
+
+      await new Promise(function(resolve) { setTimeout(resolve, 300); });
+      for (const result of renderedFixtures) {
+        try {
+          await assertPagesFit(result);
+          results.push({
+            name: '样式稳定后页面不越界：' + result.fixtureLabel,
+            passed: true,
+            detail: '通过'
+          });
+        } catch (error) {
+          results.push({
+            name: '样式稳定后页面不越界：' + result.fixtureLabel,
+            passed: false,
+            detail: error.message
+          });
+        }
       }
     } catch (error) {
       results.push({ name: '测试环境', passed: false, detail: error.message });
