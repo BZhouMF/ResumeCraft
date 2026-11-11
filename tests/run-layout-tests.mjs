@@ -1,0 +1,193 @@
+import { spawn, spawnSync } from 'node:child_process';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const testsDir = dirname(fileURLToPath(import.meta.url));
+const projectRoot = resolve(testsDir, '..');
+const chromePath = process.env.CHROME_PATH || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
+const profileDir = mkdtempSync(join(tmpdir(), 'resume-layout-tests-'));
+const port = 10000 + Math.floor(Math.random() * 50000);
+const chrome = spawn(chromePath, [
+  '--headless=new',
+  '--disable-gpu',
+  '--no-sandbox',
+  '--allow-file-access-from-files',
+  `--remote-debugging-port=${port}`,
+  `--user-data-dir=${profileDir}`,
+  'about:blank'
+], { stdio: 'ignore' });
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function getJson(path) {
+  for (let attempt = 0; attempt < 80; attempt += 1) {
+    try {
+      const response = await fetch(`http://127.0.0.1:${port}${path}`);
+      if (response.ok) return response.json();
+    } catch {}
+    await sleep(100);
+  }
+  throw new Error('Chrome DevTools endpoint did not start');
+}
+
+try {
+  const targets = await getJson('/json');
+  const pageTarget = targets.find((target) => target.type === 'page');
+  if (!pageTarget) throw new Error('Chrome page target was not found');
+
+  const socket = new WebSocket(pageTarget.webSocketDebuggerUrl);
+  await new Promise((resolve, reject) => {
+    socket.addEventListener('open', resolve, { once: true });
+    socket.addEventListener('error', reject, { once: true });
+  });
+
+  let id = 0;
+  const pending = new Map();
+  socket.addEventListener('message', (event) => {
+    const message = JSON.parse(event.data);
+    if (!message.id) return;
+    const callback = pending.get(message.id);
+    if (!callback) return;
+    pending.delete(message.id);
+    message.error ? callback.reject(message.error) : callback.resolve(message.result);
+  });
+
+  const send = (method, params = {}) => new Promise((resolve, reject) => {
+    const messageId = ++id;
+    pending.set(messageId, { resolve, reject });
+    socket.send(JSON.stringify({ id: messageId, method, params }));
+  });
+
+  await send('Page.enable');
+  await send('Runtime.enable');
+  await send('Emulation.setDeviceMetricsOverride', {
+    width: 1400,
+    height: 1600,
+    deviceScaleFactor: 1,
+    mobile: false
+  });
+  await send('Page.navigate', {
+    url: pathToFileURL(join(projectRoot, 'tests', 'layout-tests.html')).href
+  });
+
+  let result;
+  for (let attempt = 0; attempt < 120; attempt += 1) {
+    await sleep(100);
+    const evaluated = await send('Runtime.evaluate', {
+      expression: 'window.__resumeTestResult || null',
+      returnByValue: true
+    });
+    result = evaluated.result.value;
+    if (result) break;
+  }
+
+  if (!result) throw new Error('Tests did not finish within 12 seconds');
+
+  console.log(
+    result.failed === 0
+      ? `PASS ${result.total - result.failed}/${result.total}`
+      : `FAIL ${result.failed}/${result.total}`
+  );
+  for (const item of result.results) {
+    console.log(`${item.passed ? 'PASS' : 'FAIL'}  ${item.name}: ${item.detail}`);
+  }
+  for (const fixture of result.fixtures || []) {
+    console.log(
+      `INFO  ${fixture.name}: ${fixture.pages} pages, ` +
+      `${fixture.stats.mainBlocks} main blocks, ` +
+      `${fixture.stats.sidebarBlocks} sidebar blocks, ` +
+      `${fixture.stats.sidebarOverflowBlocks} sidebar overflow, ` +
+      `${Math.round(fixture.stats.durationMs)}ms`
+    );
+  }
+
+  const screenshotArgument = process.argv.find((argument) => argument.startsWith('--screenshot='));
+  if (screenshotArgument) {
+    const fixtureArgument = process.argv.find((argument) => argument.startsWith('--screenshot-fixture='));
+    if (fixtureArgument) {
+      await send('Runtime.evaluate', {
+        expression: `document.querySelector('[data-fixture="${fixtureArgument.slice('--screenshot-fixture='.length)}"]')?.scrollIntoView({ block: 'start' })`
+      });
+    }
+    await sleep(200);
+    const screenshot = await send('Page.captureScreenshot', {
+      format: 'png',
+      fromSurface: true
+    });
+    const screenshotPath = screenshotArgument.slice('--screenshot='.length);
+    writeFileSync(screenshotPath, Buffer.from(screenshot.data, 'base64'));
+    console.log(`SCREENSHOT ${screenshotPath}`);
+  }
+
+  await send('Page.navigate', {
+    url: pathToFileURL(join(projectRoot, 'jianli.html')).href
+  });
+  let appReady = false;
+  for (let attempt = 0; attempt < 80; attempt += 1) {
+    await sleep(100);
+    const ready = await send('Runtime.evaluate', {
+      expression: 'Boolean(document.querySelector(".template-preview .resume-page"))',
+      returnByValue: true
+    });
+    if (ready.result.value) {
+      appReady = true;
+      break;
+    }
+  }
+  if (!appReady) throw new Error('主应用模板预览未在 8 秒内完成');
+
+  const appSmoke = await send('Runtime.evaluate', {
+    awaitPromise: true,
+    returnByValue: true,
+    expression: `(async () => {
+      document.getElementById('fullname').value = '集成测试';
+      document.getElementById('phone').value = '13800138000';
+      document.getElementById('job-intention').value = '平台工程师';
+      document.querySelector('.experience-company').value = '排版验证公司';
+      document.querySelector('.experience-position').value = '工程师';
+      document.querySelector('.experience-description').value =
+        '这是一段用于验证主应用接入统一排版引擎的长文本。'.repeat(120);
+      document.getElementById('to-step-2').click();
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      const template = document.querySelector('.template-item');
+      if (!template) throw new Error('模板卡片不存在');
+      template.click();
+      document.getElementById('to-step-3').click();
+      for (let attempt = 0; attempt < 80; attempt += 1) {
+        const pages = document.querySelectorAll('#resume-preview-container .resume-page');
+        if (pages.length > 0) {
+          return {
+            passed: pages.length >= 2,
+            pages: pages.length,
+            textPresent: document.getElementById('resume-preview-container').textContent.includes('排版验证公司')
+          };
+        }
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      }
+      throw new Error('主应用简历预览未生成');
+    })()`
+  });
+  if (appSmoke.exceptionDetails || !appSmoke.result.value || !appSmoke.result.value.passed) {
+    throw new Error('主应用集成测试失败: ' + JSON.stringify(appSmoke.exceptionDetails || appSmoke.result.value));
+  }
+  console.log(
+    `PASS  main app integration: ${appSmoke.result.value.pages} pages, ` +
+    `content ${appSmoke.result.value.textPresent ? 'present' : 'missing'}`
+  );
+
+  if (!result.passed) process.exitCode = 1;
+  socket.close();
+} catch (error) {
+  console.error(error.message);
+  process.exitCode = 1;
+} finally {
+  spawnSync('taskkill', ['/PID', String(chrome.pid), '/T', '/F'], { stdio: 'ignore' });
+  await sleep(200);
+  try {
+    rmSync(profileDir, { recursive: true, force: true });
+  } catch {}
+}
+
+process.exit(process.exitCode || 0);

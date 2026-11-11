@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ResumeCraft · 长内容排版测试</title>
+  <script src="../js/tailwindcss.js"></script>
+  <link rel="stylesheet" href="../vendor/fontawesome/css/font-awesome.min.css">
+  <link rel="stylesheet" href="layout-tests.css">
+</head>
+<body>
+  <header class="test-header">
+    <div>
+      <p class="eyebrow">ResumeCraft Layout Lab</p>
+      <h1>长内容排版测试与效果演示</h1>
+      <p class="lead">短简历、正常长度、超长描述和侧栏溢出共用同一套分页接口。</p>
+    </div>
+    <div id="test-summary" class="test-summary" data-test-status="running">
+      <strong>测试运行中</strong>
+      <span>请稍候</span>
+    </div>
+  </header>
+
+  <main>
+    <section id="test-results" class="test-results" aria-live="polite"></section>
+    <section id="fixture-previews" class="fixture-previews"></section>
+  </main>
+
+  <script src="../js/resume-layout.js"></script>
+  <script src="../Resume_Template/template1.js"></script>
+  <script src="layout-fixtures.js"></script>
+  <script src="layout-tests.js"></script>
+</body>
+</html>

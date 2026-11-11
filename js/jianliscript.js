@@ -20,12 +20,6 @@ document.addEventListener('DOMContentLoaded', function() {
   
   // ========== 模板系统：从 templateRegistry 动态加载 ==========
 
-  /** 根据 ID 从 registry 中查找模板对象 */
-  function getTemplateById(id) {
-    if (!window.templateRegistry) return null;
-    return window.templateRegistry.find(function(t) { return t.id === id; }) || null;
-  }
-
   /** 返回用于模板预览的演示数据 */
   function getDemoFormData() {
     return {
@@ -53,12 +47,13 @@ document.addEventListener('DOMContentLoaded', function() {
   }
 
   /** 生成单个模板卡片的 HTML 预览内容（.bg-white 内部） */
-  function generatePreviewInnerHTML(tmpl) {
+  async function generatePreviewInnerHTML(tmpl) {
     var c = tmpl.colors;
-
-    // 用演示数据渲染模板，生成实时预览
-    var demoData = getDemoFormData();
-    var templateHtml = callTmplFunc(tmpl, 'renderFull', demoData);
+    var rendered = await window.ResumeLayout.renderResume({
+      data: getDemoFormData(),
+      templateId: tmpl.id
+    });
+    var templateHtml = rendered.pages[0].outerHTML;
 
     // A4 尺寸：800×1123px，缩放适配卡片预览区（高 240px）
     var previewHeight = 240;
@@ -79,7 +74,7 @@ document.addEventListener('DOMContentLoaded', function() {
   }
 
   /** 根据 templateRegistry 动态生成模板选择 UI */
-  function initTemplateCards() {
+  async function initTemplateCards() {
     var container = document.getElementById('template-cards-container');
     if (!container) return;
 
@@ -89,7 +84,8 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     container.innerHTML = '';
-    window.templateRegistry.forEach(function(tmpl) {
+    for (var i = 0; i < window.templateRegistry.length; i++) {
+      var tmpl = window.templateRegistry[i];
       var c = tmpl.colors;
       var outerDiv = document.createElement('div');
       outerDiv.className = 'template-item bg-white rounded-xl shadow-sm overflow-hidden template-hover cursor-pointer border-2 border-transparent w-80';
@@ -98,7 +94,7 @@ document.addEventListener('DOMContentLoaded', function() {
       outerDiv.innerHTML =
         '<div style="padding:3px;background:linear-gradient(135deg,' + c.main + ',' + (c.accent || c.main) + ');border-radius:12px;">' +
           '<div class="bg-white" style="border-radius:10px;">' +
-            generatePreviewInnerHTML(tmpl) +
+            '<div class="template-preview text-center py-8 text-sm text-gray-500">正在生成预览…</div>' +
             '<div class="flex justify-between items-center px-4 pb-4">' +
               '<span class="text-sm" style="color:' + c.main + '">推荐用于：' + (tmpl.recommend || '通用') + '</span>' +
               '<i class="fa fa-check-circle hidden template-check" style="color:' + c.main + '"></i>' +
@@ -107,7 +103,13 @@ document.addEventListener('DOMContentLoaded', function() {
         '</div>';
 
       container.appendChild(outerDiv);
-    });
+      try {
+        outerDiv.querySelector('.template-preview').innerHTML = await generatePreviewInnerHTML(tmpl);
+      } catch (error) {
+        console.error('模板预览生成失败:', error);
+        outerDiv.querySelector('.template-preview').textContent = '预览生成失败';
+      }
+    }
 
     // 委托事件：点击卡片选中模板
     container.addEventListener('click', function(e) {
@@ -705,7 +707,7 @@ document.addEventListener('DOMContentLoaded', function() {
     }
   });
 
-  toStep3Btn.addEventListener('click', function() {
+  toStep3Btn.addEventListener('click', async function() {
     if (selectedTemplate) {
       step2.classList.add('hidden');
       step3.classList.remove('hidden');
@@ -715,7 +717,7 @@ document.addEventListener('DOMContentLoaded', function() {
       progress23.querySelector('div').classList.add('w-full');
       
       // 生成简历预览
-      generateResumePreview();
+      await generateResumePreview();
     } else {
       alert('请选择一个简历模板');
     }
@@ -957,151 +959,29 @@ document.addEventListener('DOMContentLoaded', function() {
     formData.selfIntro = document.getElementById('self-intro').value.trim();
   }
   
-  // ========== 多页预览分页逻辑（支持板块内拆分） ==========
-  const A4_WIDTH = 800;
-  const A4_HEIGHT = 1123;
-
-  function createPageElement(pageNum) {
-    var div = document.createElement('div');
-    div.className = 'resume-page bg-white shadow-lg';
-    div.style.cssText = 'width:' + A4_WIDTH + 'px;height:' + A4_HEIGHT + 'px;overflow:hidden;';
-    div.dataset.pageNum = pageNum;
-    return div;
-  }
-
-  /** 安全调用 window 上的函数 */
-  function callTmplFunc(tmpl, name) {
-    var args = Array.prototype.slice.call(arguments, 2);
-    var fn = window[tmpl[name]];
-    if (typeof fn !== 'function') {
-      console.error('模板 ' + tmpl.id + ' 缺少函数: ' + tmpl[name]);
-      return '';
-    }
-    return fn.apply(null, args);
-  }
-
-  // 按逐项方式将内容分页，返回 .resume-page 元素数组
-  function buildResumePages(formData) {
-    var tmpl = getTemplateById(selectedTemplate);
-    if (!tmpl) {
-      console.error('未找到模板: ' + selectedTemplate);
-      return [];
-    }
-
-    // 不支持分页的模板：直接渲染整页
-    if (!tmpl.supportsPagination) {
-      var page = createPageElement(1);
-      page.innerHTML = callTmplFunc(tmpl, 'renderFull', formData);
-      return [page];
-    }
-
-    // ===== 支持逐项分页的模板 =====
-    var items = callTmplFunc(tmpl, 'getItems', formData);
-    if (items.length === 0) {
-      var emptyPage = createPageElement(1);
-      emptyPage.innerHTML = callTmplFunc(tmpl, 'renderFull', formData);
-      return [emptyPage];
-    }
-
-    var sidebarHtml = callTmplFunc(tmpl, 'getSidebar', formData);
-    var allHtml = items.map(function(it) { return it.html; }).join('');
-
-    var measurer = document.createElement('div');
-    measurer.style.cssText = 'position:absolute;top:-9999px;left:0;width:' + A4_WIDTH + 'px;';
-    document.body.appendChild(measurer);
+  // 生成简历预览（支持多页）
+  async function generateResumePreview() {
+    const container = document.getElementById('resume-preview-container');
+    container.innerHTML = '<div class="text-sm text-gray-500 py-10">正在排版…</div>';
 
     try {
-      measurer.innerHTML = callTmplFunc(tmpl, 'getMeasurerPage1', sidebarHtml, allHtml);
-      if (measurer.scrollHeight <= A4_HEIGHT + 3) {
-        var page = createPageElement(1);
-        page.innerHTML = callTmplFunc(tmpl, 'getPage', formData, allHtml);
-        return [page];
+      var rendered = await window.ResumeLayout.renderResume({
+        data: formData,
+        templateId: selectedTemplate
+      });
+      container.innerHTML = '';
+      rendered.pages.forEach(function(page) {
+        container.appendChild(page);
+      });
+      if (rendered.warnings.length) {
+        var warning = document.createElement('div');
+        warning.className = 'w-full rounded-lg bg-amber-50 border border-amber-200 px-4 py-3 text-sm text-amber-800';
+        warning.textContent = rendered.warnings.join('；');
+        container.prepend(warning);
       }
-
-      // ---- 多页：逐项分配 ----
-      var results = [];
-      var remaining = items.slice();
-      var pageNum = 1;
-
-      while (remaining.length > 0) {
-        var taken = [];
-        var isPage1 = (pageNum === 1);
-
-        for (var i = 0; i < remaining.length; i++) {
-          var candidateHtml = taken.concat([remaining[i]]).map(function(it) { return it.html; }).join('');
-
-          if (isPage1) {
-            measurer.innerHTML = callTmplFunc(tmpl, 'getMeasurerPage1', sidebarHtml, candidateHtml);
-          } else {
-            measurer.innerHTML = callTmplFunc(tmpl, 'getMeasurerContinuation', formData, candidateHtml);
-          }
-
-          if (measurer.scrollHeight <= A4_HEIGHT + 3) {
-            taken.push(remaining[i]);
-          } else {
-            if (taken.length === 0) {
-              taken.push(remaining[i]);
-            }
-            break;
-          }
-        }
-
-        // 防止页末孤标题
-        var takenCount = taken.length;
-        var remCount = remaining.length;
-        if (takenCount > 0 && takenCount < remCount) {
-          var last = taken[takenCount - 1];
-          var next = remaining[takenCount];
-          if (last.type === 'header' && next.id === last.id) {
-            var hasContent = false;
-            for (var k = 0; k < takenCount; k++) {
-              if (taken[k].type === 'item' && taken[k].id === last.id) {
-                hasContent = true;
-                break;
-              }
-            }
-            if (!hasContent) {
-              taken.pop();
-            }
-          }
-          if (taken.length > 0) {
-            var adjustedHtml = taken.map(function(it) { return it.html; }).join('');
-            if (isPage1) {
-              measurer.innerHTML = callTmplFunc(tmpl, 'getMeasurerPage1', sidebarHtml, adjustedHtml);
-            } else {
-              measurer.innerHTML = callTmplFunc(tmpl, 'getMeasurerContinuation', formData, adjustedHtml);
-            }
-          }
-        }
-
-        var page = createPageElement(pageNum);
-        var takenHtml = taken.map(function(it) { return it.html; }).join('');
-        if (isPage1) {
-          page.innerHTML = callTmplFunc(tmpl, 'getPage', formData, takenHtml);
-        } else {
-          page.innerHTML = callTmplFunc(tmpl, 'getContinuation', formData, pageNum, takenHtml);
-        }
-        results.push(page);
-
-        remaining = remaining.slice(taken.length);
-        pageNum++;
-      }
-
-      return results;
-    } finally {
-      document.body.removeChild(measurer);
-    }
-  }
-
-  // 生成简历预览（支持多页）
-  function generateResumePreview() {
-    const container = document.getElementById('resume-preview-container');
-    container.innerHTML = '';
-
-    var pages = buildResumePages(formData);
-
-    for (var p = 0; p < pages.length; p++) {
-      container.appendChild(pages[p]);
+    } catch (error) {
+      console.error('简历排版失败:', error);
+      container.innerHTML = '<div class="text-sm text-red-600 py-10">简历排版失败，请返回后重试。</div>';
     }
   }
 
