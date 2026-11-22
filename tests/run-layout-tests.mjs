@@ -73,7 +73,7 @@ try {
   });
 
   let result;
-  for (let attempt = 0; attempt < 120; attempt += 1) {
+  for (let attempt = 0; attempt < 300; attempt += 1) {
     await sleep(100);
     const evaluated = await send('Runtime.evaluate', {
       expression: 'window.__resumeTestResult || null',
@@ -83,7 +83,7 @@ try {
     if (result) break;
   }
 
-  if (!result) throw new Error('Tests did not finish within 12 seconds');
+  if (!result) throw new Error('Tests did not finish within 30 seconds');
 
   console.log(
     result.failed === 0

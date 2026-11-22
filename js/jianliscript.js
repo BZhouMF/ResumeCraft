@@ -34,7 +34,7 @@ document.addEventListener('DOMContentLoaded', function() {
       avatar: null,
       education: [{ start: '2018-09', end: '2022-06', school: '北京大学', major: '计算机科学与技术', courses: '数据结构, 操作系统, 计算机网络, 数据库原理' }],
       experience: [{ start: '2022-07', end: '2024-03', company: '字节跳动', position: '前端开发工程师', description: '负责抖音电商后台管理系统开发，基于 React + TypeScript 技术栈，服务日均百万级请求' }],
-      projects: [{ name: '在线简历生成工具', start: '2024-01', end: '2024-03', role: '项目负责人', description: '独立开发 ResumeCraft 简历制作工具，支持6套模板切换、实时预览、PDF导出等功能' }],
+      projects: [{ name: '在线简历生成工具', start: '2024-01', end: '2024-03', role: '项目负责人', description: '独立开发 ResumeCraft 简历制作工具，支持7套模板切换、实时预览、PDF导出等功能' }],
       campus: [{ name: 'ACM 程序设计竞赛', start: '2019-09', end: '2021-06', role: '队长', description: '带领团队获得 ICPC 亚洲区域赛银牌，负责算法策略制定与代码实现' }],
       papers: [{ title: '基于深度学习的图像识别方法研究', journal: '计算机工程与应用', date: '2023-06', authorOrder: '第1作者', indexType: '核心', doi: 'https://doi.org/10.xxxxx' }],
       patents: [{ name: '一种图像识别方法及系统', number: 'CN2023XXXXXX.X', date: '2023-09', type: '发明', status: '授权', inventorOrder: '第1发明人' }],
@@ -84,6 +84,27 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     container.innerHTML = '';
+
+    // 委托事件：点击卡片选中模板。先绑定再渲染，
+    // 保证预览尚未全部生成时，已出现的卡片就能响应点击。
+    container.addEventListener('click', function(e) {
+      var item = e.target.closest('.template-item');
+      if (!item) return;
+
+      container.querySelectorAll('.template-item').forEach(function(t) {
+        t.classList.remove('border-primary');
+        var check = t.querySelector('.template-check');
+        if (check) check.classList.add('hidden');
+      });
+
+      item.classList.add('border-primary');
+      var check = item.querySelector('.template-check');
+      if (check) check.classList.remove('hidden');
+
+      selectedTemplate = item.getAttribute('data-template');
+      toStep3Btn.disabled = false;
+    });
+
     for (var i = 0; i < window.templateRegistry.length; i++) {
       var tmpl = window.templateRegistry[i];
       var c = tmpl.colors;
@@ -110,25 +131,6 @@ document.addEventListener('DOMContentLoaded', function() {
         outerDiv.querySelector('.template-preview').textContent = '预览生成失败';
       }
     }
-
-    // 委托事件：点击卡片选中模板
-    container.addEventListener('click', function(e) {
-      var item = e.target.closest('.template-item');
-      if (!item) return;
-
-      container.querySelectorAll('.template-item').forEach(function(t) {
-        t.classList.remove('border-primary');
-        var check = t.querySelector('.template-check');
-        if (check) check.classList.add('hidden');
-      });
-
-      item.classList.add('border-primary');
-      var check = item.querySelector('.template-check');
-      if (check) check.classList.remove('hidden');
-
-      selectedTemplate = item.getAttribute('data-template');
-      toStep3Btn.disabled = false;
-    });
   }
 
   // 初始化模板卡片
@@ -1024,7 +1026,7 @@ document.addEventListener('DOMContentLoaded', function() {
     document.querySelector('.project-start').value = '2024-01';
     document.querySelector('.project-end').value = '2024-03';
     document.querySelector('.project-role').value = '项目负责人';
-    document.querySelector('.project-description').value = '独立开发 ResumeCraft 简历制作工具，支持6套模板切换、实时预览、PDF导出等功能';
+    document.querySelector('.project-description').value = '独立开发 ResumeCraft 简历制作工具，支持7套模板切换、实时预览、PDF导出等功能';
 
     // 校园经历
     document.querySelector('.campus-name').value = 'ACM 程序设计竞赛';

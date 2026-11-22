@@ -136,6 +136,53 @@
     }
   });
 
+  // ========== 通用模板回归：注册表中的每一套模板都必须通过同一组排版检查 ==========
+
+  (window.templateRegistry || []).forEach(function(tmpl) {
+    test('模板「' + tmpl.name + '」短简历保持单页且不越界', async function() {
+      const result = await window.ResumeLayout.renderResume({
+        data: window.ResumeFixtures.short,
+        templateId: tmpl.id
+      });
+      assert(result.pages.length === 1, '短简历应生成 1 页，实际为 ' + result.pages.length + ' 页');
+      await assertPagesFit(result);
+    });
+
+    test('模板「' + tmpl.name + '」超长简历内容完整且不越界', async function() {
+      const result = await window.ResumeLayout.renderResume({
+        data: window.ResumeFixtures.longDescription,
+        templateId: tmpl.id
+      });
+      assert(result.pages.length >= 2, '超长简历应至少生成 2 页，实际为 ' + result.pages.length + ' 页');
+      assert(result.warnings.length === 0, '超长简历不应产生排版警告：' + result.warnings.join('；'));
+      const content = allVisibleText(result);
+      assert(content.includes('新成员可以在完成训练后独立承担常规值班'), '工作经历末段丢失');
+      assert(content.includes('在没有影响线上结算的情况下完成任务'), '第二段工作经历末段丢失');
+      assert(content.includes('使发布记录、告警和复盘文档可以相互关联'), '项目经历末段丢失');
+      assert(content.includes('通过暂停低优先级流量、切换备用渠道和自动补发保证核心交易通知不受影响'), '消息平台项目尾段丢失');
+      assert(content.includes('也可以从告警直接回放相关请求'), '告警治理项目尾段丢失');
+      assert(content.includes('集团年度技术贡献奖'), '荣誉信息丢失');
+      assert(content.includes('信息安全管理体系基础培训'), '证书信息丢失');
+      assert(content.includes('持续把复杂系统变简单、把事情做完整'), '自我评价尾段丢失');
+      assert(content.includes('backend-platform-and-data-infrastructure'), '长网址丢失');
+      await assertPagesFit(result);
+    });
+
+    test('模板「' + tmpl.name + '」全空记录不生成空板块', async function() {
+      const result = await window.ResumeLayout.renderResume({
+        data: window.ResumeFixtures.empty,
+        templateId: tmpl.id
+      });
+      const content = allVisibleText(result);
+      assert(result.pages.length === 1, '空记录应保持 1 页');
+      assert(!content.includes('教育背景'), '不应生成空教育板块');
+      assert(!content.includes('实习工作经历'), '不应生成空工作板块');
+      assert(!content.includes('项目经历'), '不应生成空项目板块');
+      assert(!content.includes('荣誉证书'), '不应生成空荣誉板块');
+      await assertPagesFit(result);
+    });
+  });
+
   function renderResult(result, fixtureName) {
     const section = document.createElement('section');
     section.className = 'fixture-card';

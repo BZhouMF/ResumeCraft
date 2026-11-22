@@ -268,6 +268,46 @@
       return blocks;
     }
 
+    // 荣誉、证书、自我评价既可作为侧栏内容流，也可作为主栏正式板块。
+    // 单栏模板通过 layout.main 引用它们，保证内容完整呈现。
+    if (sectionId === 'honors') {
+      var honorItems = splitLines(data.honors);
+      if (!honorItems.length) return blocks;
+      blocks.push(sectionBlock(sectionId, 'main'));
+      honorItems.forEach(function(item, index) {
+        blocks.push(block('honors:' + index, 'line', 'main', {
+          groupId: 'honors',
+          text: item,
+          splittable: true
+        }));
+      });
+      return blocks;
+    }
+
+    if (sectionId === 'certificates') {
+      var certificateItems = splitLines(data.certificates);
+      if (!certificateItems.length) return blocks;
+      blocks.push(sectionBlock(sectionId, 'main'));
+      certificateItems.forEach(function(item, index) {
+        blocks.push(block('certificates:' + index, 'line', 'main', {
+          groupId: 'certificates',
+          text: item,
+          splittable: true
+        }));
+      });
+      return blocks;
+    }
+
+    if (sectionId === 'selfIntro' && data.selfIntro) {
+      blocks.push(sectionBlock(sectionId, 'main'));
+      blocks.push(block('selfIntro:0', 'paragraph', 'main', {
+        groupId: 'selfIntro',
+        text: data.selfIntro,
+        contextLabel: SECTION_TITLES.selfIntro,
+        splittable: true
+      }));
+    }
+
     return blocks;
   }
 
