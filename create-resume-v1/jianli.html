@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ResumeCraft - 专业简历制作工具</title>
+  <script src="js/tailwindcss.js"></script>
+  <link rel="stylesheet" href="vendor/fontawesome/css/font-awesome.min.css">
+  <script src="js/jspdf.umd.min.js"></script>
+  <script src="js/html2canvas.min.js"></script>
+  
+  <!-- Tailwind 配置 -->
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: '#165DFF'
+          },
+          fontFamily: {
+            inter: ['system-ui', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', '"PingFang SC"', '"Microsoft YaHei"', 'sans-serif']
+          }
+        }
+      }
+    }
+  </script>
+  
+  <style type="text/tailwindcss">
+    @layer utilities {
+      .content-auto {
+        content-visibility: auto;
+      }
+      .step-active {
+        @apply bg-primary text-white border-primary;
+      }
+      .step-completed {
+        @apply bg-green-500 text-white border-green-500;
+      }
+      .template-hover {
+        @apply transition-all duration-300 hover:shadow-xl hover:-translate-y-1;
+      }
+      .template-selected {
+        @apply shadow-lg;
+      }
+      .form-input-focus {
+        @apply focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none;
+      }
+      .form-input-error {
+        @apply border-red-500 focus:border-red-500 focus:ring-red-200;
+      }
+      .error-message {
+        @apply text-red-500 text-xs mt-1;
+      }
+      .resume-page {
+        width: 800px;
+        height: 1123px;
+      }
+      .resume-page:not(:last-child) {
+        margin-bottom: 20px;
+      }
+      @media print {
+        .resume-page {
+          width: 210mm !important;
+          height: 297mm !important;
+          box-shadow: none !important;
+          page-break-after: always;
+        }
+        .resume-page:last-child {
+          page-break-after: auto;
+        }
+      }
+    }
+  </style>
+</head>
+<body class="bg-gray-50 font-inter text-gray-800">
+  <!-- 顶部导航 -->
+  <header class="bg-white shadow-sm sticky top-0 z-10">
+    <div class="container mx-auto px-4">
+      <div class="flex justify-between items-center py-4">
+        <div class="flex items-center space-x-2">
+          <i class="fa fa-file-text-o text-primary text-2xl"></i>
+          <h1 class="text-xl font-bold text-primary">ResumeCraft</h1>
+        </div>
+        <div class="hidden md:flex items-center space-x-6">
+          <a href="#" class="text-gray-600 hover:text-primary transition-colors">帮助</a>
+          <a href="#" class="text-gray-600 hover:text-primary transition-colors">模板库</a>
+          <button id="theme-toggle" class="p-2 rounded-full hover:bg-gray-100 transition-colors">
+            <i class="fa fa-moon-o text-gray-600"></i>
+          </button>
+        </div>
+        <button class="md:hidden text-gray-600" id="mobile-menu-button">
+          <i class="fa fa-bars text-xl"></i>
+        </button>
+      </div>
+      <!-- 移动端菜单 -->
+      <div id="mobile-menu" class="hidden md:hidden bg-white border-t">
+        <div class="container mx-auto px-4 py-3 flex flex-col space-y-3">
+          <a href="#" class="text-gray-600 hover:text-primary transition-colors py-2">帮助</a>
+          <a href="#" class="text-gray-600 hover:text-primary transition-colors py-2">模板库</a>
+          <button class="flex items-center space-x-2 text-gray-600 py-2">
+            <i class="fa fa-moon-o"></i>
+            <span>切换主题</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主内容区 -->
+  <main class="container mx-auto px-4 py-8">
+    <!-- 进度指示器 -->
+    <div class="mb-10">
+      <div class="flex items-center justify-between max-w-3xl mx-auto">
+        <div class="flex flex-col items-center">
+          <div id="step-indicator-1" class="w-10 h-10 rounded-full border-2 step-active flex items-center justify-center mb-2">
+            1
+          </div>
+          <span class="text-sm font-medium">填写信息</span>
+        </div>
+        <div id="progress-1-2" class="flex-1 h-1 mx-4 bg-gray-200">
+          <div class="h-full bg-primary w-0 transition-all duration-500"></div>
+        </div>
+        <div class="flex flex-col items-center">
+          <div id="step-indicator-2" class="w-10 h-10 rounded-full border-2 border-gray-300 text-gray-500 flex items-center justify-center mb-2">
+            2
+          </div>
+          <span class="text-sm font-medium">选择模板</span>
+        </div>
+        <div id="progress-2-3" class="flex-1 h-1 mx-4 bg-gray-200">
+          <div class="h-full bg-primary w-0 transition-all duration-500"></div>
+        </div>
+        <div class="flex flex-col items-center">
+          <div id="step-indicator-3" class="w-10 h-10 rounded-full border-2 border-gray-300 text-gray-500 flex items-center justify-center mb-2">
+            3
+          </div>
+          <span class="text-sm font-medium">预览下载</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 步骤1: 填写信息 -->
+    <section id="step-1" class="space-y-6">
+      <div class="bg-white rounded-xl shadow-sm p-6 mb-6">
+        <h2 class="text-xl font-semibold mb-4 flex items-center">
+          <i class="fa fa-user-circle text-primary mr-2"></i>基本信息
+        </h2>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <!-- 头像上传区域 -->
+          <div class="md:col-span-1 flex flex-col items-center">
+            <label class="block text-sm font-medium text-gray-700 mb-2 text-center">头像</label>
+            <div id="avatar-preview-container" class="w-32 h-32 rounded-full border-2 border-dashed border-gray-300 flex flex-col items-center justify-center cursor-pointer hover:border-primary transition-colors bg-gray-50 mb-2">
+              <i class="fa fa-camera text-gray-400 text-2xl mb-2"></i>
+              <span class="text-xs text-gray-500 text-center">点击上传头像</span>
+              <img id="avatar-preview" class="w-full h-full rounded-full object-cover hidden" alt="头像预览">
+            </div>
+            <input type="file" id="avatar-upload" accept="image/*" class="hidden">
+            <p class="text-xs text-gray-500 text-center">支持JPG、PNG格式，建议尺寸1:1</p>
+          </div>
+          
+          <div class="md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">姓名 <span class="text-red-500">*</span></label>
+              <input type="text" id="fullname" class="w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="请输入您的姓名">
+              <p class="error-message hidden" id="fullname-error">请输入您的姓名</p>
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">年龄</label>
+              <input type="number" id="age" class="w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="请输入您的年龄">
+              <p class="error-message hidden" id="age-error">年龄需在16-65岁之间</p>
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">政治面貌</label>
+              <input type="text" id="political-status" class="w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="如岗位有要求再填写（如中共党员、共青团员、群众等）">
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">联系电话 <span class="text-red-500">*</span></label>
+              <input type="tel" id="phone" class="w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="请输入您的联系电话">
+              <p class="error-message hidden" id="phone-error">请输入有效的电话号码</p>
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">电子邮箱</label>
+              <input type="email" id="email" class="w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="请输入您的电子邮箱">
+              <p class="error-message hidden" id="email-error">请输入有效的电子邮箱</p>
+            </div>
+            <div class="md:col-span-2">
+              <label class="block text-sm font-medium text-gray-700 mb-1">求职意向</label>
+              <input type="text" id="job-intention" class="w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="请输入您的求职意向，例如：前端开发工程师">
+              <p class="error-message hidden" id="job-intention-error">请输入求职意向</p>
+            </div>
+            <div class="md:col-span-2">
+              <label class="block text-sm font-medium text-gray-700 mb-1">地址</label>
+              <input type="text" id="address" class="w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="请输入您的居住地址">
+            </div>
+            <div class="md:col-span-2">
+              <label class="block text-sm font-medium text-gray-700 mb-1">个人网站/作品集</label>
+              <input type="url" id="website" class="w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="例如：https://yourportfolio.com">
+              <p class="error-message hidden" id="website-error">请输入有效的网址</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-xl shadow-sm p-6 mb-6">
+        <div class="flex justify-between items-center mb-4">
+          <h2 class="text-xl font-semibold flex items-center">
+            <i class="fa fa-graduation-cap text-primary mr-2"></i>教育经历
+          </h2>
+        </div>
+        <div id="education-container">
+          <div class="education-item border border-gray-200 rounded-lg p-4 mb-4">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">开始年月</label>
+                <input type="text" class="education-start w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="例如：2018-09">
+                <p class="error-message education-start-error hidden">请输入有效的开始年月（格式：YYYY-MM）</p>
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">结束年月</label>
+                <input type="text" class="education-end w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="例如：2022-06，在读请填至今">
+                <p class="error-message education-end-error hidden">请输入有效的结束年月且不早于开始年月</p>
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">学校名称</label>
+                <input type="text" class="education-school w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="请输入学校名称">
+                <p class="error-message education-school-error hidden">请输入学校名称</p>
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">专业</label>
+                <input type="text" class="education-major w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="请输入专业名称">
+                <p class="error-message education-major-error hidden">请输入专业名称</p>
+              </div>
+              <div class="md:col-span-2">
+                <label class="block text-sm font-medium text-gray-700 mb-1">主修课程</label>
+                <textarea class="education-courses w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" rows="2" placeholder="请输入主修课程，用逗号分隔"></textarea>
+              </div>
+              <div class="md:col-span-2 flex justify-end">
+                <button class="remove-item text-red-500 text-sm flex items-center hover:text-red-700 transition-colors">
+                  <i class="fa fa-trash-o mr-1"></i> 删除
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="flex justify-end mt-4">
+          <button id="add-education" class="text-primary text-sm flex items-center hover:text-primary/80 transition-colors">
+            <i class="fa fa-plus-circle mr-1"></i> 添加经历
+          </button>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-xl shadow-sm p-6 mb-6">
+        <h2 class="text-xl font-semibold mb-4 flex items-center">
+          <i class="fa fa-briefcase text-primary mr-2"></i>实习/工作经历
+        </h2>
+        <div id="experience-container">
+          <div class="experience-item border border-gray-200 rounded-lg p-4 mb-4">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">开始年月</label>
+                <input type="text" class="experience-start w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="例如：2022-03">
+                <p class="error-message experience-start-error hidden">请输入有效的开始年月（格式：YYYY-MM）</p>
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">结束年月</label>
+                <input type="text" class="experience-end w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="例如：2022-09，在职请填至今">
+                <p class="error-message experience-end-error hidden">请输入有效的结束年月且不早于开始年月</p>
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">公司/机构名称</label>
+                <input type="text" class="experience-company w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="请输入公司/机构名称">
+                <p class="error-message experience-company-error hidden">请输入公司/机构名称</p>
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">职位</label>
+                <input type="text" class="experience-position w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="请输入职位名称">
+                <p class="error-message experience-position-error hidden">请输入职位名称</p>
+              </div>
+              <div class="md:col-span-2">
+                <label class="block text-sm font-medium text-gray-700 mb-1">工作描述</label>
+                <textarea class="experience-description w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" rows="3" placeholder="请描述您的工作职责和成就，使用具体数据和案例"></textarea>
+              </div>
+              <div class="md:col-span-2 flex justify-end">
+                <button class="remove-item text-red-500 text-sm flex items-center hover:text-red-700 transition-colors">
+                  <i class="fa fa-trash-o mr-1"></i> 删除
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="flex justify-end mt-4">
+          <button id="add-experience" class="text-primary text-sm flex items-center hover:text-primary/80 transition-colors">
+            <i class="fa fa-plus-circle mr-1"></i> 添加经历
+          </button>
+        </div>
+      </div>
+
+      <!-- 项目经历部分 -->
+      <div class="bg-white rounded-xl shadow-sm p-6 mb-6">
+        <h2 class="text-xl font-semibold mb-4 flex items-center">
+          <i class="fa fa-tasks text-primary mr-2"></i>项目经历
+        </h2>
+        <div id="project-container">
+          <div class="project-item border border-gray-200 rounded-lg p-4 mb-4">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">项目名称</label>
+                <input type="text" class="project-name w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="请输入项目名称">
+                <p class="error-message project-name-error hidden">请输入项目名称</p>
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">角色与职责</label>
+                <input type="text" class="project-role w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="请输入您在项目中担任的角色">
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">开始年月</label>
+                <input type="text" class="project-start w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="例如：2022-03">
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">结束年月</label>
+                <input type="text" class="project-end w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="例如：2022-06，进行中请填至今">
+              </div>
+              <div class="md:col-span-2">
+                <label class="block text-sm font-medium text-gray-700 mb-1">项目描述与成果</label>
+                <textarea class="project-description w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" rows="3" placeholder="请描述项目内容、您的贡献和成果"></textarea>
+              </div>
+              <div class="md:col-span-2 flex justify-end">
+                <button class="remove-item text-red-500 text-sm flex items-center hover:text-red-700 transition-colors">
+                  <i class="fa fa-trash-o mr-1"></i> 删除
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="flex justify-end mt-4">
+          <button id="add-project" class="text-primary text-sm flex items-center hover:text-primary/80 transition-colors">
+            <i class="fa fa-plus-circle mr-1"></i> 添加项目
+          </button>
+        </div>
+      </div>
+
+      <!-- 校园经历部分 -->
+      <div class="bg-white rounded-xl shadow-sm p-6 mb-6">
+        <h2 class="text-xl font-semibold mb-4 flex items-center">
+          <i class="fa fa-university text-primary mr-2"></i>校园经历
+        </h2>
+        <div id="campus-container">
+          <div class="campus-item border border-gray-200 rounded-lg p-4 mb-4">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">活动名称</label>
+                <input type="text" class="campus-name w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="请输入活动名称">
+                <p class="error-message campus-name-error hidden">请输入活动名称</p>
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">担任职务</label>
+                <input type="text" class="campus-role w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="请输入您担任的职务">
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">开始年月</label>
+                <input type="text" class="campus-start w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="例如：2022-03">
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">结束年月</label>
+                <input type="text" class="campus-end w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="例如：2022-06，进行中请填至今">
+              </div>
+              <div class="md:col-span-2">
+                <label class="block text-sm font-medium text-gray-700 mb-1">活动描述与成果</label>
+                <textarea class="campus-description w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" rows="3" placeholder="请描述活动内容、您的贡献和成果"></textarea>
+              </div>
+              <div class="md:col-span-2 flex justify-end">
+                <button class="remove-item text-red-500 text-sm flex items-center hover:text-red-700 transition-colors">
+                  <i class="fa fa-trash-o mr-1"></i> 删除
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="flex justify-end mt-4">
+          <button id="add-campus" class="text-primary text-sm flex items-center hover:text-primary/80 transition-colors">
+            <i class="fa fa-plus-circle mr-1"></i> 添加校园经历
+          </button>
+        </div>
+      </div>
+
+      <!-- 论文/专利/著作权模块 -->
+      <div class="bg-white rounded-xl shadow-sm p-6 mb-6">
+        <h2 class="text-xl font-semibold mb-4 flex items-center">
+          <i class="fa fa-file-text text-primary mr-2"></i>论文 / 专利 / 著作权
+        </h2>
+
+        <!-- 论文 -->
+        <div class="mb-6">
+          <h3 class="text-md font-medium text-gray-700 mb-3 flex items-center">
+            <i class="fa fa-book mr-2 text-primary"></i>论文
+          </h3>
+          <div id="paper-container">
+            <div class="paper-item border border-gray-200 rounded-lg p-4 mb-4">
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="md:col-span-2">
+                  <label class="block text-sm font-medium text-gray-700 mb-1">论文标题 <span class="text-red-500">*</span></label>
+                  <input type="text" class="paper-title w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="请输入论文标题">
+                </div>
+                <div>
+                  <label class="block text-sm font-medium text-gray-700 mb-1">发表期刊 / 会议</label>
+                  <input type="text" class="paper-journal w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="请输入期刊或会议名称">
+                </div>
+                <div>
+                  <label class="block text-sm font-medium text-gray-700 mb-1">发表时间</label>
+                  <input type="text" class="paper-date w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="例如：2023-06">
+                </div>
+                <div>
+                  <label class="block text-sm font-medium text-gray-700 mb-1">作者排序</label>
+                  <input type="text" class="paper-author-order w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="例如：第1作者、通讯作者">
+                </div>
+                <div>
+                  <label class="block text-sm font-medium text-gray-700 mb-1">检索类型</label>
+                  <select class="paper-index-type w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors bg-white">
+                    <option value="">请选择</option>
+                    <option value="SCI">SCI</option>
+                    <option value="EI">EI</option>
+                    <option value="核心">核心</option>
+                    <option value="其他">其他</option>
+                  </select>
+                </div>
+                <div class="md:col-span-2">
+                  <label class="block text-sm font-medium text-gray-700 mb-1">DOI 链接</label>
+                  <input type="url" class="paper-doi w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="https://doi.org/...">
+                </div>
+                <div class="md:col-span-2 flex justify-end">
+                  <button class="remove-item text-red-500 text-sm flex items-center hover:text-red-700 transition-colors">
+                    <i class="fa fa-trash-o mr-1"></i> 删除
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="flex justify-end">
+            <button id="add-paper" class="text-primary text-sm flex items-center hover:text-primary/80 transition-colors">
+              <i class="fa fa-plus-circle mr-1"></i> 添加论文
+            </button>
+          </div>
+        </div>
+
+        <!-- 专利 -->
+        <div class="mb-6">
+          <h3 class="text-md font-medium text-gray-700 mb-3 flex items-center">
+            <i class="fa fa-copyright mr-2 text-primary"></i>专利
+          </h3>
+          <div id="patent-container">
+            <div class="patent-item border border-gray-200 rounded-lg p-4 mb-4">
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="md:col-span-2">
+                  <label class="block text-sm font-medium text-gray-700 mb-1">专利名称 <span class="text-red-500">*</span></label>
+                  <input type="text" class="patent-name w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="请输入专利名称">
+                </div>
+                <div>
+                  <label class="block text-sm font-medium text-gray-700 mb-1">专利号</label>
+                  <input type="text" class="patent-number w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="例如：CN2023XXXXXX.X">
+                </div>
+                <div>
+                  <label class="block text-sm font-medium text-gray-700 mb-1">授权时间</label>
+                  <input type="text" class="patent-date w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="例如：2023-06">
+                </div>
+                <div>
+                  <label class="block text-sm font-medium text-gray-700 mb-1">专利类型</label>
+                  <select class="patent-type w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors bg-white">
+                    <option value="">请选择</option>
+                    <option value="发明">发明</option>
+                    <option value="实用新型">实用新型</option>
+                    <option value="外观">外观设计</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-sm font-medium text-gray-700 mb-1">法律状态</label>
+                  <select class="patent-status w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors bg-white">
+                    <option value="">请选择</option>
+                    <option value="授权">授权</option>
+                    <option value="实审">实质审查</option>
+                  </select>
+                </div>
+                <div class="md:col-span-2">
+                  <label class="block text-sm font-medium text-gray-700 mb-1">发明人排序</label>
+                  <input type="text" class="patent-inventor-order w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="例如：第1发明人">
+                </div>
+                <div class="md:col-span-2 flex justify-end">
+                  <button class="remove-item text-red-500 text-sm flex items-center hover:text-red-700 transition-colors">
+                    <i class="fa fa-trash-o mr-1"></i> 删除
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="flex justify-end">
+            <button id="add-patent" class="text-primary text-sm flex items-center hover:text-primary/80 transition-colors">
+              <i class="fa fa-plus-circle mr-1"></i> 添加专利
+            </button>
+          </div>
+        </div>
+
+        <!-- 著作权 -->
+        <div>
+          <h3 class="text-md font-medium text-gray-700 mb-3 flex items-center">
+            <i class="fa fa-file-code-o mr-2 text-primary"></i>著作权
+          </h3>
+          <div id="copyright-container">
+            <div class="copyright-item border border-gray-200 rounded-lg p-4 mb-4">
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="md:col-span-2">
+                  <label class="block text-sm font-medium text-gray-700 mb-1">软件名称 <span class="text-red-500">*</span></label>
+                  <input type="text" class="copyright-name w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="请输入软件名称">
+                </div>
+                <div>
+                  <label class="block text-sm font-medium text-gray-700 mb-1">登记号</label>
+                  <input type="text" class="copyright-number w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="例如：2023SRXXXXXX">
+                </div>
+                <div>
+                  <label class="block text-sm font-medium text-gray-700 mb-1">授权时间</label>
+                  <input type="text" class="copyright-date w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="例如：2023-06">
+                </div>
+                <div class="md:col-span-2 flex justify-end">
+                  <button class="remove-item text-red-500 text-sm flex items-center hover:text-red-700 transition-colors">
+                    <i class="fa fa-trash-o mr-1"></i> 删除
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="flex justify-end">
+            <button id="add-copyright" class="text-primary text-sm flex items-center hover:text-primary/80 transition-colors">
+              <i class="fa fa-plus-circle mr-1"></i> 添加著作权
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-xl shadow-sm p-6 mb-6">
+        <h2 class="text-xl font-semibold mb-4 flex items-center">
+          <i class="fa fa-star text-primary mr-2"></i>技能与证书
+        </h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- 专业技能 -->
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">专业技能</label>
+            <div id="skills-container">
+              <div class="skill-item flex gap-2 mb-2">
+                <input type="text" class="skill-input flex-1 w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="例如：JavaScript">
+                <button class="remove-skill text-red-500 hover:text-red-700 transition-colors p-2 hidden">
+                  <i class="fa fa-trash-o"></i>
+                </button>
+              </div>
+            </div>
+            <div class="flex justify-end mt-2">
+              <button id="add-skill" class="text-primary text-sm flex items-center hover:text-primary/80 transition-colors">
+                <i class="fa fa-plus-circle mr-1"></i> 添加专业技能
+              </button>
+            </div>
+          </div>
+          <!-- 荣誉证书 -->
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">荣誉证书</label>
+            <div id="honors-container">
+              <div class="honor-item flex gap-2 mb-2">
+                <input type="text" class="honor-input flex-1 w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="例如：国家奖学金（2021年）">
+                <button class="remove-honor text-red-500 hover:text-red-700 transition-colors p-2 hidden">
+                  <i class="fa fa-trash-o"></i>
+                </button>
+              </div>
+            </div>
+            <div class="flex justify-end mt-2">
+              <button id="add-honor" class="text-primary text-sm flex items-center hover:text-primary/80 transition-colors">
+                <i class="fa fa-plus-circle mr-1"></i> 添加荣誉证书
+              </button>
+            </div>
+          </div>
+          <!-- 技能证书 -->
+          <div class="md:col-span-2">
+            <label class="block text-sm font-medium text-gray-700 mb-1">技能证书</label>
+            <div id="certificates-container">
+              <div class="cert-item flex gap-2 mb-2">
+                <input type="text" class="cert-input flex-1 w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="例如：大学英语六级（CET-6）">
+                <button class="remove-cert text-red-500 hover:text-red-700 transition-colors p-2 hidden">
+                  <i class="fa fa-trash-o"></i>
+                </button>
+              </div>
+            </div>
+            <div class="flex justify-end mt-2">
+              <button id="add-cert" class="text-primary text-sm flex items-center hover:text-primary/80 transition-colors">
+                <i class="fa fa-plus-circle mr-1"></i> 添加技能证书
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-xl shadow-sm p-6 mb-6">
+        <h2 class="text-xl font-semibold mb-4 flex items-center">
+          <i class="fa fa-comment text-primary mr-2"></i>自我评价
+        </h2>
+        <div>
+          <textarea id="self-intro" class="w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" rows="4" placeholder="请简要介绍自己的优势、职业规划等"></textarea>
+        </div>
+      </div>
+
+      <div class="flex justify-end">
+        <button id="to-step-2" class="bg-primary hover:bg-primary/90 text-white px-6 py-3 rounded-lg transition-colors flex items-center shadow-sm hover:shadow">
+          下一步 <i class="fa fa-arrow-right ml-2"></i>
+        </button>
+      </div>
+    </section>
+
+    <!-- 步骤2: 模板选择 -->
+    <section id="step-2" class="hidden space-y-6">
+      <h2 class="text-2xl font-semibold text-center mb-8">选择您喜欢的简历模板</h2>
+      
+      <div id="template-cards-container" class="flex justify-center flex-wrap items-start gap-6">
+        <!-- 模板卡片将由 JavaScript 从 templateRegistry 动态生成 -->
+      </div>
+      
+      <div class="flex justify-between">
+        <button id="back-to-step-1" class="border border-gray-300 bg-white hover:bg-gray-50 text-gray-700 px-6 py-3 rounded-lg transition-colors flex items-center shadow-sm">
+          <i class="fa fa-arrow-left mr-2"></i> 上一步
+        </button>
+        <button id="to-step-3" class="bg-primary hover:bg-primary/90 text-white px-6 py-3 rounded-lg transition-colors flex items-center shadow-sm hover:shadow" disabled>
+          下一步 <i class="fa fa-arrow-right ml-2"></i>
+        </button>
+      </div>
+    </section>
+
+    <!-- 步骤3: 简历预览与下载 -->
+    <section id="step-3" class="hidden space-y-6">
+      <h2 class="text-2xl font-semibold text-center mb-8">简历预览与下载</h2>
+      
+      <div class="bg-white p-4 rounded-xl shadow-sm mb-6 overflow-x-auto flex justify-center">
+        <div id="resume-preview-container" class="flex flex-col items-center">
+          <!-- 简历内容将通过JS动态生成 -->
+        </div>
+      </div>
+      
+      <div class="flex justify-between">
+        <button id="back-to-step-2" class="border border-gray-300 bg-white hover:bg-gray-50 text-gray-700 px-6 py-3 rounded-lg transition-colors flex items-center shadow-sm">
+          <i class="fa fa-arrow-left mr-2"></i> 上一步
+        </button>
+        <div class="flex gap-4">
+          <button id="print-resume" class="border border-gray-300 bg-white hover:bg-gray-50 text-gray-700 px-6 py-3 rounded-lg transition-colors flex items-center shadow-sm">
+            <i class="fa fa-print mr-2"></i> 打印
+          </button>
+          <button id="download-pdf" class="bg-primary hover:bg-primary/90 text-white px-6 py-3 rounded-lg transition-colors flex items-center shadow-sm hover:shadow">
+            <i class="fa fa-download mr-2"></i> 下载PDF
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 格式警告弹窗（手机号 + 邮箱共用） -->
+  <div id="format-warning-modal" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 hidden">
+    <div class="bg-white rounded-xl p-6 max-w-sm mx-4 shadow-2xl">
+      <div class="flex items-center mb-3">
+        <div class="w-10 h-10 rounded-full bg-yellow-100 flex items-center justify-center mr-3">
+          <i class="fa fa-exclamation-triangle text-yellow-600"></i>
+        </div>
+        <h3 class="text-lg font-semibold text-gray-800">信息格式提示</h3>
+      </div>
+      <div id="warning-error-list" class="text-gray-600 mb-4 space-y-2">
+        <!-- 错误信息由 JS 动态填充 -->
+      </div>
+      <p class="text-gray-500 text-sm mb-6">可点击"返回修改"修正，或直接"继续"下一步。</p>
+      <div class="flex justify-end gap-3">
+        <button id="warning-back" class="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors">返回修改</button>
+        <button id="warning-continue" class="px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary/90 transition-colors">继续</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="Resume_Template/template-manifest.js"></script>
+  <script src="js/resume-layout.js"></script>
+  <script src="js/jianliscript.js"></script>
+</body>
+</html>
