@@ -39,6 +39,9 @@
       .template-hover {
         @apply transition-all duration-300 hover:shadow-xl hover:-translate-y-1;
       }
+      .template-selected {
+        @apply shadow-lg;
+      }
       .form-input-focus {
         @apply focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none;
       }
@@ -609,7 +612,7 @@
     <section id="step-2" class="hidden space-y-6">
       <h2 class="text-2xl font-semibold text-center mb-8">选择您喜欢的简历模板</h2>
       
-      <div id="template-cards-container" class="flex justify-center flex-wrap gap-6">
+      <div id="template-cards-container" class="flex justify-center flex-wrap items-start gap-6">
         <!-- 模板卡片将由 JavaScript 从 templateRegistry 动态生成 -->
       </div>
       

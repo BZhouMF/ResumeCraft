@@ -48,7 +48,6 @@ document.addEventListener('DOMContentLoaded', function() {
 
   /** 生成单个模板卡片的 HTML 预览内容（.bg-white 内部） */
   async function generatePreviewInnerHTML(tmpl) {
-    var c = tmpl.colors;
     var rendered = await window.ResumeLayout.renderResume({
       data: getDemoFormData(),
       templateId: tmpl.id
@@ -60,15 +59,9 @@ document.addEventListener('DOMContentLoaded', function() {
     var scale = previewHeight / 1123;
     var scaledWidth = Math.round(800 * scale);
 
-    return '<div class="text-center py-3 border-b px-4">' +
-        '<h3 class="font-bold text-lg" style="color:' + c.main + '">' + tmpl.name + '</h3>' +
-        '<p class="text-sm text-gray-500">' + tmpl.description + '</p>' +
-      '</div>' +
-      '<div class="p-3">' +
-        '<div class="overflow-hidden rounded mx-auto shadow-sm" style="width:' + scaledWidth + 'px;height:' + previewHeight + 'px;background:#fff;">' +
-          '<div style="transform:scale(' + scale + ');transform-origin:top left;width:800px;">' +
-            templateHtml +
-          '</div>' +
+    return '<div class="overflow-hidden rounded mx-auto shadow-sm" style="width:' + scaledWidth + 'px;height:' + previewHeight + 'px;background:#fff;">' +
+        '<div style="transform:scale(' + scale + ');transform-origin:top left;width:800px;">' +
+          templateHtml +
         '</div>' +
       '</div>';
   }
@@ -87,17 +80,20 @@ document.addEventListener('DOMContentLoaded', function() {
 
     // 委托事件：点击卡片选中模板。先绑定再渲染，
     // 保证预览尚未全部生成时，已出现的卡片就能响应点击。
+    // 选中描边使用各模板自己的主题色，避免统一蓝边与卡片渐变框撞色。
     container.addEventListener('click', function(e) {
       var item = e.target.closest('.template-item');
       if (!item) return;
 
       container.querySelectorAll('.template-item').forEach(function(t) {
-        t.classList.remove('border-primary');
+        t.style.borderColor = 'transparent';
+        t.classList.remove('template-selected');
         var check = t.querySelector('.template-check');
         if (check) check.classList.add('hidden');
       });
 
-      item.classList.add('border-primary');
+      item.style.borderColor = item.getAttribute('data-color');
+      item.classList.add('template-selected');
       var check = item.querySelector('.template-check');
       if (check) check.classList.remove('hidden');
 
@@ -108,17 +104,27 @@ document.addEventListener('DOMContentLoaded', function() {
     for (var i = 0; i < window.templateRegistry.length; i++) {
       var tmpl = window.templateRegistry[i];
       var c = tmpl.colors;
+      var recommend = '推荐用于：' + (tmpl.recommend || '通用');
       var outerDiv = document.createElement('div');
       outerDiv.className = 'template-item bg-white rounded-xl shadow-sm overflow-hidden template-hover cursor-pointer border-2 border-transparent w-80';
       outerDiv.setAttribute('data-template', tmpl.id);
+      outerDiv.setAttribute('data-color', c.main);
 
+      // 三段固定高度（标题 74 / 预览 264 / 页脚 44），长文案单行截断，
+      // 保证所有卡片外框尺寸完全一致，不随文案行数变化。
       outerDiv.innerHTML =
         '<div style="padding:3px;background:linear-gradient(135deg,' + c.main + ',' + (c.accent || c.main) + ');border-radius:12px;">' +
           '<div class="bg-white" style="border-radius:10px;">' +
-            '<div class="template-preview text-center py-8 text-sm text-gray-500">正在生成预览…</div>' +
-            '<div class="flex justify-between items-center px-4 pb-4">' +
-              '<span class="text-sm" style="color:' + c.main + '">推荐用于：' + (tmpl.recommend || '通用') + '</span>' +
-              '<i class="fa fa-check-circle hidden template-check" style="color:' + c.main + '"></i>' +
+            '<div class="text-center px-4 border-b flex flex-col justify-center" style="height:74px;">' +
+              '<h3 class="font-bold text-lg leading-6 truncate" style="color:' + c.main + '">' + tmpl.name + '</h3>' +
+              '<p class="text-sm text-gray-500 leading-5 truncate" title="' + tmpl.description + '">' + tmpl.description + '</p>' +
+            '</div>' +
+            '<div class="template-preview p-3" style="height:264px;">' +
+              '<div class="text-center text-sm text-gray-400" style="height:240px;line-height:240px;">正在生成预览…</div>' +
+            '</div>' +
+            '<div class="flex justify-between items-center px-4" style="height:44px;">' +
+              '<span class="text-sm truncate" style="color:' + c.main + '" title="' + recommend + '">' + recommend + '</span>' +
+              '<i class="fa fa-check-circle hidden template-check flex-shrink-0 ml-2" style="color:' + c.main + '"></i>' +
             '</div>' +
           '</div>' +
         '</div>';
@@ -128,7 +134,8 @@ document.addEventListener('DOMContentLoaded', function() {
         outerDiv.querySelector('.template-preview').innerHTML = await generatePreviewInnerHTML(tmpl);
       } catch (error) {
         console.error('模板预览生成失败:', error);
-        outerDiv.querySelector('.template-preview').textContent = '预览生成失败';
+        outerDiv.querySelector('.template-preview').innerHTML =
+          '<div class="text-center text-sm text-gray-400" style="height:240px;line-height:240px;">预览生成失败</div>';
       }
     }
   }
