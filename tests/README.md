@@ -1,0 +1,17 @@
+# ResumeCraft 测试
+
+两个入口都使用本机无头 Chrome，不依赖开发服务器：
+
+```powershell
+node tests/run-layout-tests.mjs
+node tests/run-locator-tests.mjs
+```
+
+`run-layout-tests.mjs` 覆盖排版、越界、内容完整性和主应用冒烟；`run-locator-tests.mjs` 是双向定位的端到端测试，共 10 项。Chrome 不在默认路径时，用环境变量 `CHROME_PATH` 指定可执行文件。
+
+`tests/fixtures/locator-workspace.json` 是定位测试夹具，共 15 份稿件：
+
+- 14 份来自 `test-img/工作台测试稿/ResumeCraft-模板测试稿-14份.json`，覆盖 7 套模板的短稿和长稿。
+- 1 份「定位全字段 · 陈叙 · 专业侧栏」在模板 1 长稿基础上补了 2 篇论文、2 项专利、24 条荣誉和 16 条证书，渲染为 3 页；第 2 页有项目续段、校园、论文、专利、软著和补充荣誉，第 3 页有证书和自我评价。
+
+夹具是测试基线，改动模板或数据模型后应同步更新，并保持第 2、3 页的上述定位场景。

@@ -1,0 +1,391 @@
+// 双向定位端到端测试：正式入口 + 真实工作区 + 15 份夹具。
+// 运行：node tests/run-locator-tests.mjs
+import { spawn, spawnSync } from 'node:child_process';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const testsDir = dirname(fileURLToPath(import.meta.url));
+const projectRoot = resolve(testsDir, '..');
+const fixturePath = join(testsDir, 'fixtures', 'locator-workspace.json');
+const helperPath = join(testsDir, 'locator-tests.js');
+const chromePath = process.env.CHROME_PATH || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
+const fixture = JSON.parse(readFileSync(fixturePath, 'utf8'));
+const fixtureNames = fixture.manuscripts.map((item) => item.name);
+const richName = fixtureNames[0];
+const profileDir = mkdtempSync(join(tmpdir(), 'resume-locator-tests-'));
+const port = 10000 + Math.floor(Math.random() * 50000);
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+if (!existsSync(chromePath)) {
+  console.error(`找不到 Chrome：${chromePath}；可通过 CHROME_PATH 指定可执行文件`);
+  process.exit(1);
+}
+
+const chrome = spawn(chromePath, [
+  '--headless=new',
+  '--disable-gpu',
+  '--no-sandbox',
+  '--allow-file-access-from-files',
+  `--remote-debugging-port=${port}`,
+  `--user-data-dir=${profileDir}`,
+  'about:blank'
+], { stdio: 'ignore' });
+
+async function getJson(path) {
+  for (let attempt = 0; attempt < 80; attempt += 1) {
+    try {
+      const response = await fetch(`http://127.0.0.1:${port}${path}`);
+      if (response.ok) return response.json();
+    } catch {}
+    await sleep(100);
+  }
+  throw new Error('Chrome DevTools endpoint did not start');
+}
+
+function expect(condition, message) {
+  if (!condition) throw new Error(message);
+}
+
+function includes(value, needle) {
+  return String(value || '').includes(needle);
+}
+
+let socket;
+let send;
+let evaluate;
+const runtimeExceptions = [];
+const results = [];
+
+async function waitUntil(expression, timeout = 5000) {
+  const started = Date.now();
+  while (Date.now() - started < timeout) {
+    const value = await evaluate(expression);
+    if (value) return value;
+    await sleep(60);
+  }
+  throw new Error(`等待超时：${expression}`);
+}
+
+async function call(name, ...args) {
+  const expression = `window.__ResumeLocatorTests[${JSON.stringify(name)}](...${JSON.stringify(args)})`;
+  return evaluate(expression, true);
+}
+
+async function test(name, run) {
+  try {
+    const detail = await run();
+    results.push({ name, passed: true, detail });
+    console.log(`PASS  ${name}: ${detail}`);
+  } catch (error) {
+    results.push({ name, passed: false, detail: error.message });
+    console.log(`FAIL  ${name}: ${error.message}`);
+  }
+}
+
+try {
+  const targets = await getJson('/json');
+  const pageTarget = targets.find((target) => target.type === 'page');
+  if (!pageTarget) throw new Error('Chrome page target was not found');
+
+  socket = new WebSocket(pageTarget.webSocketDebuggerUrl);
+  await new Promise((resolvePromise, reject) => {
+    socket.addEventListener('open', resolvePromise, { once: true });
+    socket.addEventListener('error', reject, { once: true });
+  });
+
+  let id = 0;
+  const pending = new Map();
+  socket.addEventListener('message', (event) => {
+    const message = JSON.parse(event.data);
+    if (message.method === 'Runtime.exceptionThrown') {
+      runtimeExceptions.push(JSON.stringify(message.params.exceptionDetails));
+      return;
+    }
+    if (!message.id) return;
+    const callback = pending.get(message.id);
+    if (!callback) return;
+    pending.delete(message.id);
+    message.error ? callback.reject(message.error) : callback.resolve(message.result);
+  });
+
+  send = (method, params = {}) => new Promise((resolvePromise, reject) => {
+    const messageId = ++id;
+    pending.set(messageId, { resolve: resolvePromise, reject });
+    socket.send(JSON.stringify({ id: messageId, method, params }));
+  });
+
+  evaluate = async (expression, awaitPromise = false) => {
+    const result = await send('Runtime.evaluate', {
+      expression,
+      awaitPromise,
+      returnByValue: true
+    });
+    if (result.exceptionDetails) {
+      const description = result.exceptionDetails.exception && result.exceptionDetails.exception.description;
+      throw new Error(description || JSON.stringify(result.exceptionDetails));
+    }
+    return result.result.value;
+  };
+
+  await send('Page.enable');
+  await send('Runtime.enable');
+  await send('Emulation.setDeviceMetricsOverride', {
+    width: 1440,
+    height: 900,
+    deviceScaleFactor: 1,
+    mobile: false
+  });
+
+  await send('Page.navigate', { url: pathToFileURL(join(projectRoot, 'jianli.html')).href });
+  await waitUntil('document.body && document.body.dataset.appReady === "1" && Boolean(document.getElementById("welcome-import-btn"))', 8000);
+  await evaluate(`localStorage.setItem('resumecraft.autosave', '0'); localStorage.removeItem('resumecraft.workspace.v2'); location.reload()`);
+  await waitUntil('document.body && document.body.dataset.appReady === "1" && Boolean(document.getElementById("welcome-import-btn"))', 8000);
+
+  await evaluate('document.getElementById("welcome-import-btn").click()');
+  await sleep(120);
+  const fileInput = await send('Runtime.evaluate', {
+    expression: 'document.getElementById("draft-file-input")',
+    returnByValue: false
+  });
+  if (!fileInput.result.objectId) throw new Error('导入输入框不存在');
+  await send('DOM.setFileInputFiles', {
+    files: [fixturePath],
+    objectId: fileInput.result.objectId
+  });
+  await waitUntil(
+    `document.getElementById('import-summary-title') && document.getElementById('import-summary-title').textContent.includes('${fixtureNames.length}')`,
+    3000
+  );
+  await evaluate('document.getElementById("import-confirm-btn").click()');
+  await waitUntil(
+    `document.querySelectorAll('.manuscript-item').length === ${fixtureNames.length} && document.getElementById('page-total').textContent !== '0'`,
+    6000
+  );
+  await waitUntil(`document.getElementById('editor-manuscript-name').textContent.trim() === ${JSON.stringify(richName)}`, 4000);
+  await sleep(300);
+
+  const helperSource = readFileSync(helperPath, 'utf8');
+  await evaluate(helperSource);
+  await call('switchTo', richName);
+  await waitUntil('Number(document.getElementById("page-total").textContent || 0) >= 3', 6000);
+
+  await test('导入 15 份测试稿', async () => {
+    const info = await evaluate(`(() => ({
+      count: document.querySelectorAll('.manuscript-item').length,
+      activeName: document.getElementById('editor-manuscript-name').textContent.trim(),
+      totalPages: Number(document.getElementById('page-total').textContent || 0),
+      richIsFirst: document.querySelectorAll('.manuscript-item .manuscript-name')[0].textContent.trim() === ${JSON.stringify(richName)}
+    }))()`);
+    expect(info.count === fixtureNames.length, `稿件数量应为 ${fixtureNames.length}，实际为 ${info.count}`);
+    expect(info.richIsFirst, '测试夹具第一份应为定位全字段稿件');
+    expect(info.activeName === richName, `导入后应打开定位全字段稿件，实际为 ${info.activeName}`);
+    expect(info.totalPages >= 2, `定位稿应至少 2 页，实际为 ${info.totalPages} 页`);
+    return `${info.count} 份稿件，定位稿 ${info.totalPages} 页`;
+  });
+
+  await test('7 套模板长短稿的块元数据完整', async () => {
+    const audit = await call('auditMetadata', fixtureNames);
+    expect(audit.passed, (audit.failures || []).join('；') || '定位元数据审计未通过');
+    expect(audit.unknownSections.length === 0, `出现未知 section：${audit.unknownSections.join(',')}`);
+    expect(audit.pagesAudited >= 21, `审计页数异常：${audit.pagesAudited}`);
+    expect(audit.blockCount > 100, `审计内容块数量异常：${audit.blockCount}`);
+    return `${audit.names.length} 份稿件 / ${audit.pagesAudited} 页 / ${audit.blockCount} 块全部带定位元数据`;
+  });
+
+  await test('防循环与缩放保持（真实鼠标点击）', async () => {
+    await evaluate('document.activeElement && document.activeElement.blur && document.activeElement.blur()');
+    await sleep(220);
+    await call('switchTo', richName);
+    await call('gotoPage', 1);
+    await call('zoom100');
+    await call('gotoPage', 2);
+    expect(await call('currentPage') === 2, '真实点击前应停在第 2 页');
+    const target = await call('prepareBlockClick', { id: 'projects:2:body:0:part-1-b' }, '对账完成时间从每天上午');
+    expect(await call('currentPage') === 2, '准备真实点击后应仍在第 2 页');
+    await send('Input.dispatchMouseEvent', {
+      type: 'mouseMoved',
+      x: target.x,
+      y: target.y,
+      button: 'none'
+    });
+    await send('Input.dispatchMouseEvent', {
+      type: 'mousePressed',
+      x: target.x,
+      y: target.y,
+      button: 'left',
+      buttons: 1,
+      clickCount: 1
+    });
+    await send('Input.dispatchMouseEvent', {
+      type: 'mouseReleased',
+      x: target.x,
+      y: target.y,
+      button: 'left',
+      buttons: 0,
+      clickCount: 1
+    });
+    await sleep(420);
+    const afterClick = await call('state');
+    expect(afterClick.page === 2, `点击跨页续段后应留在第 2 页，实际第 ${afterClick.page} 页`);
+    expect(includes(afterClick.activeClass, 'project-description'), `续段应聚焦项目描述，实际 ${afterClick.activeClass}`);
+    expect(includes(afterClick.activeValue, '对账完成时间'), '项目描述字段值未命中续段文本');
+    expect(afterClick.zoomLabel === '100%' && afterClick.zoomWidth === 800, `缩放应保持 100%，实际 ${afterClick.zoomLabel}/${afterClick.zoomWidth}px`);
+    expect(afterClick.formFlash && afterClick.previewFlash, '真实点击应同时高亮两侧');
+
+    const fullname = await call('focusField', '#fullname');
+    expect(fullname.page === 1, `聚焦姓名应回第 1 页，实际第 ${fullname.page} 页`);
+    expect(fullname.zoomLabel === '100%' && fullname.zoomWidth === 800, `跳页后缩放应保持 100%，实际 ${fullname.zoomLabel}/${fullname.zoomWidth}px`);
+    return `第 2 页续段点击保持第 2 页，姓名回第 1 页，缩放 ${afterClick.zoomLabel}`;
+  });
+
+  await test('第 1 页右侧定位：基本信息、联系方式、教育、经历、技能', async () => {
+    await call('switchTo', richName);
+    await call('gotoPage', 1);
+    await call('resetZoom');
+    const fullname = await call('clickBlock', { section: 'profile', group: 'profile' }, '陈叙');
+    expect(fullname.page === 1, '点击姓名不应离开第 1 页');
+    expect(fullname.activeId === 'fullname', `点击姓名应聚焦 #fullname，实际 ${fullname.activeId || fullname.activeClass}`);
+    expect(fullname.formFlash && fullname.previewFlash, '点击姓名应同时高亮表单和预览块');
+
+    const phone = await call('clickBlock', { section: 'contact', group: 'contact' }, '13801097655');
+    expect(phone.page === 1, '点击电话不应离开第 1 页');
+    expect(phone.activeId === 'phone', `点击电话应聚焦 #phone，实际 ${phone.activeId || phone.activeClass}`);
+
+    const education = await call('clickBlock', { id: 'education:0:body' });
+    expect(education.page === 1, '点击教育正文不应离开第 1 页');
+    expect(includes(education.activeClass, 'education-courses'), `教育正文应聚焦课程输入框，实际 ${education.activeClass}`);
+    expect(includes(education.activeValue, '分布式计算'), '教育课程字段值不正确');
+
+    const experience = await call('clickBlock', { id: 'experience:0:body:0' });
+    expect(experience.page === 1, '点击经历正文不应离开第 1 页');
+    expect(includes(experience.activeClass, 'experience-description'), `经历正文应聚焦描述框，实际 ${experience.activeClass}`);
+    expect(includes(experience.activeValue, '订单与结算核心链路'), '经历描述字段值不正确');
+
+    const skill = await call('clickBlock', { id: 'skills:chips' }, 'Java');
+    expect(skill.page === 1, '点击技能不应离开第 1 页');
+    expect(includes(skill.activeClass, 'skill-input'), `技能应聚焦技能输入框，实际 ${skill.activeClass}`);
+    expect(skill.activeValue === 'Java', '技能输入框值不正确');
+    return 'fullname / phone / education-courses / experience-description / skill-input 均命中';
+  });
+
+  await test('第 2 页右侧定位：项目、校园、论文、专利、软著', async () => {
+    await call('gotoPage', 2);
+    const project = await call('clickBlock', { id: 'projects:3:header' }, '内部日志检索与告警平台');
+    expect(project.page === 2, '点击项目不应离开第 2 页');
+    expect(includes(project.activeClass, 'project-name'), `项目标题应聚焦项目名称，实际 ${project.activeClass}`);
+    expect(project.activeValue === '内部日志检索与告警平台', '项目名称字段值不正确');
+
+    const campus = await call('clickBlock', { id: 'campus:0:header' }, '浙江工业大学杭州校友会 技术分享嘉宾');
+    expect(campus.page === 2, '点击校园经历不应离开第 2 页');
+    expect(includes(campus.activeClass, 'campus-name'), `校园经历应聚焦名称，实际 ${campus.activeClass}`);
+
+    const paper = await call('clickBlock', { id: 'papers:0:link' }, '10.1234/j.ce.2025.05.001');
+    expect(paper.page === 2, '点击论文链接不应离开第 2 页');
+    expect(includes(paper.activeClass, 'paper-doi'), `论文链接应聚焦 DOI，实际 ${paper.activeClass}`);
+
+    const patent = await call('clickBlock', { id: 'patents:0:header' }, '一种批量对账任务的分片调度方法');
+    expect(patent.page === 2, '点击专利不应离开第 2 页');
+    expect(includes(patent.activeClass, 'patent-name'), `专利应聚焦名称，实际 ${patent.activeClass}`);
+
+    const copyright = await call('clickBlock', { id: 'copyrights:1:header' }, '商户自助接入平台 V1.0');
+    expect(copyright.page === 2, '点击软著不应离开第 2 页');
+    expect(includes(copyright.activeClass, 'copyright-name'), `软著应聚焦名称，实际 ${copyright.activeClass}`);
+    return 'projects / campus / papers / patents / copyrights 均在第 2 页命中';
+  });
+
+  await test('补充信息页：荣誉、证书、自我评价', async () => {
+    await call('gotoPage', 2);
+    const honor = await call('clickBlock', { id: 'supplement:1:honors:18' });
+    expect(honor.page === 2, '点击第 2 页荣誉不应跳页');
+    expect(includes(honor.activeClass, 'honor-input'), `荣誉应聚焦荣誉输入框，实际 ${honor.activeClass}`);
+    expect(includes(honor.activeValue, '定位荣誉第19项'), '荣誉输入框值未匹配第 19 项');
+
+    await call('gotoPage', 3);
+    const certificate = await call('clickBlock', { id: 'supplement:23:certificates:15' });
+    expect(certificate.page === 3, '点击第 3 页证书不应跳页');
+    expect(includes(certificate.activeClass, 'cert-input'), `证书应聚焦证书输入框，实际 ${certificate.activeClass}`);
+    expect(includes(certificate.activeValue, '定位证书第16项'), '证书输入框值未匹配第 16 项');
+
+    const intro = await call('clickBlock', { id: 'supplement:25:selfIntro:0' });
+    expect(intro.page === 3, '点击自我评价不应离开第 3 页');
+    expect(intro.activeId === 'self-intro', `自我评价应聚焦 #self-intro，实际 ${intro.activeId || intro.activeClass}`);
+    return '第 2 页荣誉、第 3 页证书/自评均命中';
+  });
+
+  await test('左侧聚焦：基本信息回第 1 页，自我评价到第 3 页', async () => {
+    await call('gotoPage', 3);
+    const fullname = await call('focusField', '#fullname');
+    expect(fullname.page === 1, `聚焦姓名应回第 1 页，实际第 ${fullname.page} 页`);
+    expect(fullname.activeId === 'fullname', '聚焦后活动字段应为姓名');
+    expect(fullname.previewFlash, '聚焦姓名应高亮预览第 1 页');
+
+    await call('gotoPage', 1);
+    const intro = await call('focusField', '#self-intro');
+    expect(intro.page === 3, `聚焦自我评价应到第 3 页，实际第 ${intro.page} 页`);
+    expect(intro.activeId === 'self-intro', '聚焦后活动字段应为自我评价');
+    expect(intro.previewFlash, '聚焦自我评价应高亮预览第 3 页');
+    return '第 3 页姓名→第 1 页，第 1 页自评→第 3 页';
+  });
+
+  await test('左侧聚焦：第 2/3 页条目精确跳页', async () => {
+    const checks = [];
+    const run = async (name, selector, index, expectedPage) => {
+      await call('gotoPage', 1);
+      const state = await call('focusField', selector, index);
+      expect(state.page === expectedPage, `${name} 应跳到第 ${expectedPage} 页，实际第 ${state.page} 页`);
+      expect(state.previewFlash, `${name} 应高亮预览`);
+      checks.push(`${name}→${state.page}`);
+    };
+    await run('项目 4', '.project-name', 3, 2);
+    await run('校园经历', '.campus-name', 0, 2);
+    await run('荣誉第 19 项', '.honor-input', 18, 2);
+    await run('证书第 16 项', '.cert-input', 15, 3);
+    await run('自我评价', '#self-intro', 0, 3);
+    return checks.join('，');
+  });
+
+  await test('编辑重排保持当前页', async () => {
+    await call('switchTo', richName);
+    await call('gotoPage', 1);
+    await call('resetZoom');
+    await call('gotoPage', 2);
+    const focused = await call('focusField', '.project-description', 4);
+    expect(focused.page === 2, `聚焦第 5 个项目应到第 2 页，实际第 ${focused.page} 页`);
+    const marker = `定位回归标记-${Date.now()}`;
+    await evaluate(`(() => {
+      const field = document.querySelectorAll('#form-panel .project-description')[4];
+      field.value += '${marker}';
+      field.dispatchEvent(new Event('input', { bubbles: true }));
+    })()`);
+    await sleep(900);
+    const state = await call('state');
+    expect(state.page === 2, `编辑重排后应保持第 2 页，实际第 ${state.page} 页`);
+    const rendered = await evaluate('document.getElementById("preview-canvas").textContent');
+    expect(includes(rendered, marker), '编辑后的项目描述未出现在预览中');
+    return `项目描述编辑后仍在第 ${state.page} 页，预览已更新`;
+  });
+
+  await test('无 JavaScript 异常', async () => {
+    expect(runtimeExceptions.length === 0, `捕获到 ${runtimeExceptions.length} 个异常：${runtimeExceptions[0] || ''}`);
+    return '0 个运行时异常';
+  });
+} catch (error) {
+  console.error(`ERROR ${error.message}`);
+  process.exitCode = 1;
+} finally {
+  if (socket) socket.close();
+  spawnSync('taskkill', ['/PID', String(chrome.pid), '/T', '/F'], { stdio: 'ignore' });
+  await sleep(200);
+  try {
+    rmSync(profileDir, { recursive: true, force: true });
+  } catch {}
+}
+
+const failed = results.filter((item) => !item.passed).length;
+console.log('');
+console.log(`${failed === 0 ? 'PASS' : 'FAIL'}  ${results.length - failed}/${results.length} locator tests`);
+if (failed > 0 && !process.exitCode) process.exitCode = 1;
+if (results.length === 0 && !process.exitCode) process.exitCode = 1;
+process.exit(process.exitCode || 0);
