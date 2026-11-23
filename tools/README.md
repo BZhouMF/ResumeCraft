@@ -53,9 +53,17 @@ node tools/render-previews.mjs --data tests/examples/single-page.json --out test
 {
   "jobs": [
     {
-      "name": "单页示例",
+      "name": "单页示例·侧栏版",
+      "data": "tests/examples/single-page-sidebar.json",
+      "out": "test-img/单页",
+      "templates": ["1", "3", "4", "7"],
+      "maxPages": 1
+    },
+    {
+      "name": "单页示例·单栏版",
       "data": "tests/examples/single-page.json",
       "out": "test-img/单页",
+      "templates": ["2", "5", "6"],
       "maxPages": 1
     },
     {
@@ -71,10 +79,11 @@ node tools/render-previews.mjs --data tests/examples/single-page.json --out test
 - `data`、`out` 均相对项目根目录。
 - `maxPages` 为数字或 `"all"`；单页示例固定为 1。
 - 可选 `templates`，如 `["1", "3", "7"]`，只渲染其中几套。
+- 单页示例分两套数据：侧栏模板主栏空间大，用内容更足的 `single-page-sidebar.json`；单栏模板荣誉、证书、自评占主栏，用 `single-page.json`。同一份数据无法同时填满两种布局且都保持 1 页。
 
 ## 输出规则
 
 - 文件名：`模板编号-模板名称.png`；超过 1 页时为 `模板编号-模板名称-第N页.png`。
 - 默认会删除输出目录里同模板的旧 PNG（例如以前 2 页、现在 1 页时不会留下多余的第 2 页），`--no-clean` 可关闭。
 - 排版警告会打印在日志里；`--fail-on-warning` 可让存在警告时返回非 0 退出码。
-- 全部模板共用一份数据：单栏模板（2/5/6）把荣誉、证书、自评放主栏，侧栏模板（1/3/4/7）放侧栏，因此相同数据在不同模板里的页数可能不同。
+- 全部模板共用一份数据时页数可能不同：单栏模板（2/5/6）把荣誉、证书、自评放主栏，侧栏模板（1/3/4/7）放侧栏。单页示例因此拆成两套数据，各自填满且保持 1 页。
