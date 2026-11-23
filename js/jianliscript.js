@@ -804,7 +804,6 @@
         '<div class="create-card-info">' +
           '<div class="min-w-0">' +
             '<div class="create-card-name">' + escapeHtml(tmpl.name) + '</div>' +
-            '<div class="create-card-recommend">' + escapeHtml(tmpl.recommend || '') + '</div>' +
           '</div>' +
           '<span class="create-card-check"><i class="fa fa-check"></i></span>' +
         '</div>' +
