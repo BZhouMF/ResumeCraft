@@ -158,6 +158,11 @@
     .page-counter { font-size: 11px; color: #64748B; white-space: nowrap; }
     .preview-page-badge { display: inline-flex; align-items: center; height: 23px; padding: 0 9px; border-radius: 99px; background: #F1F4F9; color: #64748B; font-size: 10px; font-weight: 600; }
     .preview-warning { display: inline-flex; align-items: center; gap: 4px; height: 23px; padding: 0 8px; border-radius: 99px; background: #FEF3C7; color: #92400E; font-size: 10px; font-weight: 600; max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    #preview-canvas [data-resume-block] { cursor: pointer; border-radius: 2px; }
+    #preview-canvas [data-resume-block]:hover { outline: 1px solid rgba(22,93,255,.24); outline-offset: 2px; }
+    #preview-canvas .preview-locate-flash { outline: 2px solid #165DFF; outline-offset: 2px; background-color: rgba(22,93,255,.08); box-shadow: 0 0 0 4px rgba(22,93,255,.12); }
+    #form-panel .form-locate-flash { outline: 2px solid #165DFF; outline-offset: 2px; background-color: rgba(22,93,255,.035); animation: formLocateFlash 1.05s ease; }
+    @keyframes formLocateFlash { 0%, 100% { outline-color: transparent; } 16%, 70% { outline-color: #165DFF; } }
 
     .modal-backdrop { position: fixed; inset: 0; z-index: 80; display: flex; align-items: center; justify-content: center; padding: 18px; background: rgba(15,23,42,.46); backdrop-filter: blur(5px); }
     .modal-backdrop.hidden { display: none; }

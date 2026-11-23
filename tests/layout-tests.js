@@ -18,6 +18,20 @@
     return result.pages.map(visibleText).join(' ');
   }
 
+  function assertBlocksLocatable(result, templateName) {
+    result.pages.forEach(function(page, pageIndex) {
+      page.querySelectorAll('.resume-block').forEach(function(block) {
+        assert(
+          block.hasAttribute('data-resume-block') &&
+            block.hasAttribute('data-resume-section') &&
+            block.hasAttribute('data-resume-group') &&
+            block.hasAttribute('data-resume-type'),
+          templateName + ' 第 ' + (pageIndex + 1) + ' 页内容块缺少定位元数据'
+        );
+      });
+    });
+  }
+
   async function assertPagesFit(result) {
     const host = document.createElement('div');
     host.style.cssText = 'position:fixed;left:-20000px;top:0;width:800px;visibility:hidden;';
@@ -145,6 +159,7 @@
         templateId: tmpl.id
       });
       assert(result.pages.length === 1, '短简历应生成 1 页，实际为 ' + result.pages.length + ' 页');
+      assertBlocksLocatable(result, '模板「' + tmpl.name + '」');
       await assertPagesFit(result);
     });
 
@@ -169,6 +184,7 @@
       assert(content.includes('信息安全管理体系基础培训'), '证书信息丢失');
       assert(content.includes('持续把复杂系统变简单、把事情做完整'), '自我评价尾段丢失');
       assert(content.includes('backend-platform-and-data-infrastructure'), '长网址丢失');
+      assertBlocksLocatable(result, '模板「' + tmpl.name + '」');
       await assertPagesFit(result);
     });
 

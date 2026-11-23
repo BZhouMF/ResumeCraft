@@ -181,7 +181,9 @@
   }
 
   function renderBlocks(blocks) {
-    return (blocks || []).map(renderBlock).join('');
+    return (blocks || []).map(function(block) {
+      return window.ResumeTemplateShared.annotateBlock(block, renderBlock(block));
+    }).join('');
   }
 
   function renderPage(model) {

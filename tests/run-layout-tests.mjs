@@ -250,11 +250,44 @@ try {
             zoomOutWorks: zoomedOutWidth < zoomedWidth && zoomedOutLabel !== zoomedLabel,
             reset: Math.abs(resetWidth - fitWidth) <= 1 && document.getElementById('zoom-out-btn').disabled
           };
+
+          document.getElementById('form-scroll').scrollTop = 0;
+          document.getElementById('next-page-btn').click();
+          await new Promise((resolve) => setTimeout(resolve, 180));
+          const page2Blocks = Array.from(document.querySelectorAll('#preview-canvas .resume-page [data-resume-block]'))
+            .filter((block) => block.getAttribute('data-resume-group') === 'experience:0');
+          const locatorBlock = page2Blocks[0];
+          const locatorLeaf = locatorBlock
+            ? (Array.from(locatorBlock.querySelectorAll('*')).find((el) => !el.children.length && el.textContent.trim().length > 2) || locatorBlock)
+            : null;
+          if (locatorLeaf) locatorLeaf.click();
+          await new Promise((resolve) => setTimeout(resolve, 420));
+          const pageAfterBlockClick = document.getElementById('page-select').value;
+          const activeClass = String(document.activeElement && document.activeElement.className || '');
+          const formScrolled = document.getElementById('form-scroll').scrollTop > 0;
+          const fullname = document.getElementById('fullname');
+          fullname.focus();
+          fullname.dispatchEvent(new FocusEvent('focusin', { bubbles: true, composed: true }));
+          await new Promise((resolve) => setTimeout(resolve, 260));
+          const pageAfterFullnameFocus = document.getElementById('page-select').value;
+          const locatorFlash = Boolean(document.querySelector('#preview-canvas .preview-locate-flash'));
+          const locator = {
+            page2Blocks: page2Blocks.length,
+            pageAfterBlockClick,
+            activeClass,
+            formScrolled,
+            pageAfterFullnameFocus,
+            locatorFlash,
+            passed: Boolean(locatorBlock) && pageAfterBlockClick === '2' && activeClass.includes('experience-') &&
+              formScrolled && pageAfterFullnameFocus === '1' && locatorFlash
+          };
+
           return {
-            passed: total >= 2 && zoom.zoomed && zoom.zoomOutWorks && zoom.scrollable && zoom.zoomOutEnabled && zoom.reset,
+            passed: total >= 2 && zoom.zoomed && zoom.zoomOutWorks && zoom.scrollable && zoom.zoomOutEnabled && zoom.reset && locator.passed,
             pages: total,
             textPresent: document.getElementById('preview-canvas').textContent.includes('排版验证公司'),
-            zoom
+            zoom,
+            locator
           };
         }
         await new Promise((resolve) => setTimeout(resolve, 100));
@@ -269,7 +302,8 @@ try {
     `PASS  main app integration: ${appSmoke.result.value.pages} pages, ` +
     `content ${appSmoke.result.value.textPresent ? 'present' : 'missing'}, ` +
     `zoom ${appSmoke.result.value.zoom.fitWidth}px -> ${appSmoke.result.value.zoom.zoomedWidth}px -> ${appSmoke.result.value.zoom.resetWidth}px` +
-    `${appSmoke.result.value.zoom.scrollable ? ', scrollable' : ''}`
+    `${appSmoke.result.value.zoom.scrollable ? ', scrollable' : ''}, ` +
+    `locator ${appSmoke.result.value.locator.pageAfterBlockClick}->${appSmoke.result.value.locator.pageAfterFullnameFocus}`
   );
 
   if (!result.passed) process.exitCode = 1;

@@ -15,6 +15,29 @@
     'certificates', 'selfIntro'
   ];
   var SIDEBAR_TEMPLATE_IDS = { '1': true, '3': true, '4': true, '7': true };
+  var BASIC_FIELD_SECTIONS = {
+    fullname: 'profile',
+    age: 'profile',
+    'political-status': 'profile',
+    'job-intention': 'profile',
+    phone: 'contact',
+    email: 'contact',
+    website: 'contact',
+    address: 'contact'
+  };
+  var BASIC_SECTION_FIELD_IDS = {
+    profile: ['fullname', 'age', 'political-status', 'job-intention'],
+    contact: ['phone', 'email', 'website', 'address']
+  };
+  var FORM_ITEM_SECTIONS = [
+    { section: 'education', selector: '.education-item', container: 'education-container' },
+    { section: 'experience', selector: '.experience-item', container: 'experience-container' },
+    { section: 'projects', selector: '.project-item', container: 'project-container' },
+    { section: 'campus', selector: '.campus-item', container: 'campus-container' },
+    { section: 'papers', selector: '.paper-item', container: 'paper-container' },
+    { section: 'patents', selector: '.patent-item', container: 'patent-container' },
+    { section: 'copyrights', selector: '.copyright-item', container: 'copyright-container' }
+  ];
 
   var ENTRY_CONFIGS = {
     education: {
@@ -86,6 +109,12 @@
   var previewZoomScale = null;
   var previewFitScale = 1;
   var previewResetScrollPending = false;
+  var previewSectionPages = {};
+  var previewGroupPages = {};
+  var previewItemPages = {};
+  var locatingFromPreview = false;
+  var formLocateTimer = null;
+  var previewLocateTimer = null;
   var PREVIEW_ZOOM_STEPS = [
     0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1,
     1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 2
@@ -1076,6 +1105,308 @@
     $('next-page-btn').disabled = previewPageIndex >= total - 1;
   }
 
+  function findFormItemConfig(section) {
+    for (var i = 0; i < FORM_ITEM_SECTIONS.length; i += 1) {
+      if (FORM_ITEM_SECTIONS[i].section === section) return FORM_ITEM_SECTIONS[i];
+    }
+    return null;
+  }
+
+  function formItemIndex(section, item) {
+    var config = findFormItemConfig(section);
+    var container = config ? $(config.container) : null;
+    if (!container || !item) return -1;
+    return Array.prototype.indexOf.call(container.querySelectorAll(config.selector), item);
+  }
+
+  function formItemForSection(section, index) {
+    var config = findFormItemConfig(section);
+    var container = config ? $(config.container) : null;
+    if (!container) return null;
+    return container.querySelectorAll(config.selector)[Math.max(0, index || 0)] || null;
+  }
+
+  function formControls(container) {
+    if (!container) return [];
+    return Array.prototype.slice.call(container.querySelectorAll('input, textarea, select')).filter(function(control) {
+      return control.type !== 'hidden' && !control.disabled;
+    });
+  }
+
+  function basicFieldsForSection(section) {
+    var ids = BASIC_SECTION_FIELD_IDS[section] || [];
+    return ids.map(function(id) { return $(id); }).filter(Boolean);
+  }
+
+  function groupIndex(group) {
+    var parts = String(group || '').split(':');
+    var value = Number(parts[parts.length - 1]);
+    return value >= 0 && value === Math.floor(value) ? value : -1;
+  }
+
+  function formContext(section, group, element, itemKey) {
+    return {
+      section: section,
+      group: group,
+      itemKey: itemKey || '',
+      value: element && typeof element.value === 'string' ? element.value : ''
+    };
+  }
+
+  function formFieldContext(element) {
+    if (!element || !element.closest || !element.closest('#form-panel')) return null;
+    var id = element.id || '';
+    if (BASIC_FIELD_SECTIONS[id]) {
+      var basicSection = BASIC_FIELD_SECTIONS[id];
+      return formContext(basicSection, basicSection, element);
+    }
+    if (id === 'self-intro') {
+      return formContext('selfIntro', 'selfIntro', element);
+    }
+    if (element.closest('#avatar-preview-container') || id === 'avatar-upload') {
+      return formContext('profile', 'profile', element);
+    }
+    for (var i = 0; i < FORM_ITEM_SECTIONS.length; i += 1) {
+      var config = FORM_ITEM_SECTIONS[i];
+      var item = element.closest(config.selector);
+      if (!item) continue;
+      var index = formItemIndex(config.section, item);
+      return formContext(config.section, config.section + ':' + Math.max(0, index), element);
+    }
+    if (element.classList.contains('skill-input')) return formContext('skills', 'skills', element);
+    if (element.classList.contains('honor-input')) {
+      var honorIndex = Array.prototype.indexOf.call(document.querySelectorAll('#form-panel .honor-input'), element);
+      return formContext('honors', 'honors', element, 'honors:' + Math.max(0, honorIndex));
+    }
+    if (element.classList.contains('cert-input')) {
+      var certIndex = Array.prototype.indexOf.call(document.querySelectorAll('#form-panel .cert-input'), element);
+      return formContext('certificates', 'certificates', element, 'certificates:' + Math.max(0, certIndex));
+    }
+    return null;
+  }
+
+  function fieldsForPreviewBlock(section, group) {
+    if (section === 'profile' || section === 'contact') return basicFieldsForSection(section);
+    if (section === 'skills') {
+      return Array.prototype.slice.call(document.querySelectorAll('#form-panel .skill-input'));
+    }
+    if (section === 'honors') {
+      return Array.prototype.slice.call(document.querySelectorAll('#form-panel .honor-input'));
+    }
+    if (section === 'certificates') {
+      return Array.prototype.slice.call(document.querySelectorAll('#form-panel .cert-input'));
+    }
+    if (section === 'selfIntro') {
+      var selfIntro = $('self-intro');
+      return selfIntro ? [selfIntro] : [];
+    }
+    var config = findFormItemConfig(section);
+    if (!config) return [];
+    var index = groupIndex(group);
+    var item = formItemForSection(section, index >= 0 ? index : 0);
+    return formControls(item);
+  }
+
+  function normalizeLocatorText(value) {
+    return String(value == null ? '' : value).replace(/\s+/g, '').toLowerCase();
+  }
+
+  function chooseFieldForBlock(fields, clickedText) {
+    if (!fields.length) return null;
+    var target = normalizeLocatorText(clickedText);
+    if (!target) return fields[0];
+    var best = null;
+    var bestScore = -1;
+    fields.forEach(function(field) {
+      var value = normalizeLocatorText(field.value);
+      if (!value) return;
+      var score = -1;
+      if (value === target) score = 10000 + value.length;
+      else if (target.indexOf(value) !== -1) score = 1000 + value.length;
+      else if (value.indexOf(target) !== -1) score = 500 + target.length;
+      if (score > bestScore) {
+        bestScore = score;
+        best = field;
+      }
+    });
+    return best || fields[0];
+  }
+
+  function buildPreviewLocatorIndex() {
+    previewSectionPages = {};
+    previewGroupPages = {};
+    previewItemPages = {};
+    previewPages.forEach(function(page, pageIndex) {
+      page.querySelectorAll('[data-resume-block]').forEach(function(block) {
+        var section = block.getAttribute('data-resume-section');
+        var group = block.getAttribute('data-resume-group');
+        var blockId = block.getAttribute('data-resume-block') || '';
+        if (section && !Object.prototype.hasOwnProperty.call(previewSectionPages, section)) {
+          previewSectionPages[section] = pageIndex;
+        }
+        if (group && !Object.prototype.hasOwnProperty.call(previewGroupPages, group)) {
+          previewGroupPages[group] = pageIndex;
+        }
+        var itemMatch = blockId.match(/(?:^|:)(honors|certificates):(\d+)(?::|$)/);
+        if (itemMatch) {
+          var itemKey = itemMatch[1] + ':' + itemMatch[2];
+          if (!Object.prototype.hasOwnProperty.call(previewItemPages, itemKey)) {
+            previewItemPages[itemKey] = pageIndex;
+          }
+        }
+      });
+    });
+  }
+
+  function pageForContext(context) {
+    if (!context) return null;
+    if (context.itemKey && Object.prototype.hasOwnProperty.call(previewItemPages, context.itemKey)) {
+      return previewItemPages[context.itemKey];
+    }
+    var wanted = normalizeLocatorText(context.value);
+    if (wanted.length >= 2) {
+      for (var pageIndex = 0; pageIndex < previewPages.length; pageIndex += 1) {
+        var blocks = previewPages[pageIndex].querySelectorAll('[data-resume-block]');
+        for (var blockIndex = 0; blockIndex < blocks.length; blockIndex += 1) {
+          var block = blocks[blockIndex];
+          if (context.section && block.getAttribute('data-resume-section') !== context.section) continue;
+          if (context.group && block.getAttribute('data-resume-group') !== context.group) continue;
+          if (normalizeLocatorText(block.textContent).indexOf(wanted) !== -1) return pageIndex;
+        }
+      }
+    }
+    if (context.group && Object.prototype.hasOwnProperty.call(previewGroupPages, context.group)) {
+      return previewGroupPages[context.group];
+    }
+    if (context.section && Object.prototype.hasOwnProperty.call(previewSectionPages, context.section)) {
+      return previewSectionPages[context.section];
+    }
+    return null;
+  }
+
+  function scrollFormToField(field) {
+    var scroller = $('form-scroll');
+    if (!scroller || !field) return;
+    var controlRect = field.getBoundingClientRect();
+    var scrollerRect = scroller.getBoundingClientRect();
+    var top = scroller.scrollTop + controlRect.top - scrollerRect.top - Math.max(24, Math.round(scroller.clientHeight * 0.26));
+    scroller.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+  }
+
+  function formFieldHighlightTarget(field) {
+    for (var i = 0; i < FORM_ITEM_SECTIONS.length; i += 1) {
+      var item = field.closest(FORM_ITEM_SECTIONS[i].selector);
+      if (item) return item;
+    }
+    var chip = field.closest('.skill-item, .honor-item, .cert-item');
+    if (chip) return chip;
+    return field.parentElement || field;
+  }
+
+  function flashFormField(field) {
+    if (!field) return;
+    if (formLocateTimer) clearTimeout(formLocateTimer);
+    document.querySelectorAll('#form-panel .form-locate-flash').forEach(function(element) {
+      element.classList.remove('form-locate-flash');
+    });
+    var target = formFieldHighlightTarget(field);
+    if (!target) return;
+    target.classList.remove('form-locate-flash');
+    void target.offsetWidth;
+    target.classList.add('form-locate-flash');
+    formLocateTimer = setTimeout(function() {
+      target.classList.remove('form-locate-flash');
+      formLocateTimer = null;
+    }, 1100);
+  }
+
+  function focusFormField(field) {
+    if (!field) return;
+    field.focus({ preventScroll: true });
+    if (typeof field.setSelectionRange === 'function') {
+      try {
+        var end = String(field.value || '').length;
+        field.setSelectionRange(end, end);
+      } catch {}
+    }
+    scrollFormToField(field);
+    flashFormField(field);
+  }
+
+  function flashPreviewElement(target) {
+    if (!target) return;
+    if (previewLocateTimer) clearTimeout(previewLocateTimer);
+    document.querySelectorAll('#preview-canvas .preview-locate-flash').forEach(function(element) {
+      element.classList.remove('preview-locate-flash');
+    });
+    target.classList.remove('preview-locate-flash');
+    void target.offsetWidth;
+    target.classList.add('preview-locate-flash');
+    previewLocateTimer = setTimeout(function() {
+      target.classList.remove('preview-locate-flash');
+      previewLocateTimer = null;
+    }, 950);
+  }
+
+  function flashPreviewContext(context) {
+    if (!context || !previewPages.length) return;
+    var page = previewPages[Math.max(0, Math.min(previewPageIndex, previewPages.length - 1))];
+    if (!page) return;
+    var target = null;
+    var blocks = page.querySelectorAll('[data-resume-block]');
+    for (var i = 0; i < blocks.length; i += 1) {
+      if (context.group && blocks[i].getAttribute('data-resume-group') === context.group) {
+        target = blocks[i];
+        break;
+      }
+    }
+    if (!target) {
+      for (var j = 0; j < blocks.length; j += 1) {
+        if (context.section && blocks[j].getAttribute('data-resume-section') === context.section) {
+          target = blocks[j];
+          break;
+        }
+      }
+    }
+    if (!target) return;
+    flashPreviewElement(target);
+  }
+
+  function syncPreviewToContext(context) {
+    var page = pageForContext(context);
+    if (page === null) return;
+    if (page !== previewPageIndex) showPreviewPage(page);
+    flashPreviewContext(context);
+  }
+
+  function handleFormFocusIn(event) {
+    if (locatingFromPreview) return;
+    var context = formFieldContext(event.target);
+    if (context) syncPreviewToContext(context);
+  }
+
+  function handlePreviewClick(event) {
+    var block = event.target.closest ? event.target.closest('[data-resume-block]') : null;
+    if (!block) return;
+    var anchor = event.target.closest('a');
+    if (anchor && (event.metaKey || event.ctrlKey)) return;
+    var section = block.getAttribute('data-resume-section') || '';
+    var group = block.getAttribute('data-resume-group') || '';
+    var fields = fieldsForPreviewBlock(section, group);
+    var clickedText = event.target === block ? '' : event.target.textContent;
+    if (normalizeLocatorText(clickedText).length < 2) clickedText = block.textContent;
+    var field = chooseFieldForBlock(fields, clickedText);
+    if (!field) return;
+    event.preventDefault();
+    locatingFromPreview = true;
+    try {
+      focusFormField(field);
+      flashPreviewElement(block);
+    } finally {
+      locatingFromPreview = false;
+    }
+  }
+
   function capturePreviewScroll() {
     var stage = $('preview-stage');
     if (!stage) return null;
@@ -1188,6 +1519,7 @@
     frame.appendChild(scaler);
     canvas.appendChild(frame);
     updatePreviewMeta();
+    fitPreview();
     requestAnimationFrame(function() {
       fitPreview();
       if (scrollState) restorePreviewScroll(scrollState);
@@ -1222,6 +1554,10 @@
       if (seq !== previewSeq || id !== activeId) return;
       previewPages = rendered.pages;
       if (previewPageIndex >= previewPages.length) previewPageIndex = 0;
+      buildPreviewLocatorIndex();
+      var activeContext = previewResetScrollPending ? null : formFieldContext(document.activeElement);
+      var activePage = pageForContext(activeContext);
+      if (activePage !== null && activePage < previewPages.length) previewPageIndex = activePage;
       manuscript.pageCount = previewPages.length;
       updatePreviewMeta();
       var keepScroll = !previewResetScrollPending && previewPageIndex === previousPageIndex;
@@ -1663,6 +1999,8 @@
     $('zoom-out-btn').addEventListener('click', function() { stepPreviewZoom(-1); });
     $('zoom-in-btn').addEventListener('click', function() { stepPreviewZoom(1); });
     $('zoom-reset-btn').addEventListener('click', resetPreviewZoom);
+    $('form-panel').addEventListener('focusin', handleFormFocusIn);
+    $('preview-canvas').addEventListener('click', handlePreviewClick);
 
     $('confirm-ok-btn').addEventListener('click', function() { closeConfirm(false); });
     $('confirm-cancel-btn').addEventListener('click', function() { closeConfirm(true); });
