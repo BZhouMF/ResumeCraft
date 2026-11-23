@@ -543,8 +543,9 @@ document.addEventListener('DOMContentLoaded', function() {
     const container = document.getElementById('skills-container');
     const div = document.createElement('div');
     div.className = 'skill-item flex gap-2 mb-2';
-    div.innerHTML = '<input type="text" class="skill-input flex-1 w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="例如：JavaScript" value="' + (value || '') + '">' +
+    div.innerHTML = '<input type="text" class="skill-input flex-1 w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="例如：JavaScript">' +
       '<button class="remove-skill text-red-500 hover:text-red-700 transition-colors p-2"><i class="fa fa-trash-o"></i></button>';
+    div.querySelector('.skill-input').value = value || '';
     container.appendChild(div);
     div.querySelector('.remove-skill').addEventListener('click', function() {
       div.remove();
@@ -561,8 +562,9 @@ document.addEventListener('DOMContentLoaded', function() {
     const container = document.getElementById('honors-container');
     const div = document.createElement('div');
     div.className = 'honor-item flex gap-2 mb-2';
-    div.innerHTML = '<input type="text" class="honor-input flex-1 w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="例如：国家奖学金（2021年）" value="' + (value || '') + '">' +
+    div.innerHTML = '<input type="text" class="honor-input flex-1 w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="例如：国家奖学金（2021年）">' +
       '<button class="remove-honor text-red-500 hover:text-red-700 transition-colors p-2"><i class="fa fa-trash-o"></i></button>';
+    div.querySelector('.honor-input').value = value || '';
     container.appendChild(div);
     div.querySelector('.remove-honor').addEventListener('click', function() {
       div.remove();
@@ -579,8 +581,9 @@ document.addEventListener('DOMContentLoaded', function() {
     const container = document.getElementById('certificates-container');
     const div = document.createElement('div');
     div.className = 'cert-item flex gap-2 mb-2';
-    div.innerHTML = '<input type="text" class="cert-input flex-1 w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="例如：大学英语六级（CET-6）" value="' + (value || '') + '">' +
+    div.innerHTML = '<input type="text" class="cert-input flex-1 w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="例如：大学英语六级（CET-6）">' +
       '<button class="remove-cert text-red-500 hover:text-red-700 transition-colors p-2"><i class="fa fa-trash-o"></i></button>';
+    div.querySelector('.cert-input').value = value || '';
     container.appendChild(div);
     div.querySelector('.remove-cert').addEventListener('click', function() {
       div.remove();
@@ -992,6 +995,339 @@ document.addEventListener('DOMContentLoaded', function() {
   }
 
 
+
+  // =========================================================
+  // 草稿保存 / 导入
+  // =========================================================
+  const DRAFT_FORMAT = 'resumecraft-draft';
+  const DRAFT_VERSION = 1;
+  const DRAFT_KEYS = [
+    'fullname', 'age', 'politicalStatus', 'phone', 'email', 'jobIntention',
+    'address', 'website', 'avatar', 'education', 'experience', 'projects',
+    'campus', 'papers', 'patents', 'copyrights', 'skills', 'honors',
+    'certificates', 'selfIntro'
+  ];
+  const draftFileInput = document.getElementById('draft-file-input');
+  let toastTimer = null;
+
+  function showDraftToast(message, isError) {
+    const old = document.getElementById('draft-toast');
+    if (old) old.remove();
+
+    const toast = document.createElement('div');
+    toast.id = 'draft-toast';
+    toast.textContent = message;
+    toast.style.cssText = [
+      'position:fixed', 'left:50%', 'bottom:32px', 'transform:translate(-50%, 8px)',
+      'max-width:calc(100vw - 48px)', 'padding:10px 18px', 'border-radius:8px',
+      'font-size:14px', 'line-height:20px', 'color:#fff', 'z-index:100',
+      'background:' + (isError ? '#B91C1C' : '#111827'),
+      'box-shadow:0 8px 24px rgba(15,23,42,.18)', 'opacity:0',
+      'transition:opacity .2s ease, transform .2s ease', 'pointer-events:none'
+    ].join(';');
+    document.body.appendChild(toast);
+
+    requestAnimationFrame(function() {
+      toast.style.opacity = '1';
+      toast.style.transform = 'translate(-50%, 0)';
+    });
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function() {
+      toast.style.opacity = '0';
+      toast.style.transform = 'translate(-50%, 8px)';
+      setTimeout(function() { toast.remove(); }, 250);
+    }, 2400);
+  }
+
+  function draftFileName() {
+    const rawName = (formData.fullname || '我的简历').replace(/[\\/:*?"<>|]/g, '').trim() || '我的简历';
+    const now = new Date();
+    const pad = function(n) { return String(n).padStart(2, '0'); };
+    return rawName + '-草稿-' + now.getFullYear() + pad(now.getMonth() + 1) + pad(now.getDate()) + '.json';
+  }
+
+  function downloadDraft() {
+    saveStep1Data();
+    const payload = {
+      format: DRAFT_FORMAT,
+      version: DRAFT_VERSION,
+      savedAt: new Date().toISOString(),
+      templateId: selectedTemplate,
+      data: formData
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = draftFileName();
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(function() { URL.revokeObjectURL(url); }, 0);
+    showDraftToast('草稿已保存，正在下载 JSON 文件');
+  }
+
+  function setDraftValue(id, value) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.value = value === undefined || value === null ? '' : String(value);
+  }
+
+  function setDraftAvatar(src) {
+    const container = document.getElementById('avatar-preview-container');
+    const icon = container ? container.querySelector('i') : null;
+    const hint = container ? container.querySelector('span') : null;
+
+    if (typeof src === 'string' && src.trim()) {
+      avatarPreview.src = src;
+      avatarPreview.classList.remove('hidden');
+      if (icon) icon.classList.add('hidden');
+      if (hint) hint.classList.add('hidden');
+    } else {
+      avatarPreview.removeAttribute('src');
+      avatarPreview.classList.add('hidden');
+      if (icon) icon.classList.remove('hidden');
+      if (hint) hint.classList.remove('hidden');
+    }
+  }
+
+  function draftRecordList(value) {
+    if (!Array.isArray(value)) return [];
+    return value.filter(function(item) {
+      return item && typeof item === 'object' && !Array.isArray(item);
+    });
+  }
+
+  function fillDraftEntries(config, records) {
+    const container = document.getElementById(config.container);
+    if (!container) return;
+    container.querySelectorAll('.' + config.itemClass).forEach(function(el) { el.remove(); });
+
+    const list = draftRecordList(records);
+    if (!list.length) list.push({});
+
+    list.forEach(function(record) {
+      document.getElementById(config.addButton).click();
+      const items = container.querySelectorAll('.' + config.itemClass);
+      const item = items[items.length - 1];
+      config.fields.forEach(function(pair) {
+        const input = item.querySelector(pair[0]);
+        if (input) input.value = record[pair[1]] === undefined || record[pair[1]] === null ? '' : String(record[pair[1]]);
+      });
+    });
+  }
+
+  function draftTextList(value, pattern) {
+    if (Array.isArray(value)) {
+      return value.map(function(item) { return String(item || '').trim(); }).filter(Boolean);
+    }
+    if (typeof value === 'string') {
+      return value.split(pattern).map(function(item) { return item.trim(); }).filter(Boolean);
+    }
+    return [];
+  }
+
+  function fillDraftChips(containerId, itemClass, removeClass, values, pattern, addFn) {
+    const container = document.getElementById(containerId);
+    if (!container) return;
+    container.querySelectorAll('.' + itemClass).forEach(function(el) { el.remove(); });
+
+    const list = draftTextList(values, pattern);
+    if (!list.length) list.push('');
+    list.forEach(function(value) { addFn(value); });
+    updateRemoveButtons(container, itemClass, removeClass);
+  }
+
+  function resetDraftValidation() {
+    document.querySelectorAll('.error-message').forEach(function(el) { el.classList.add('hidden'); });
+    document.querySelectorAll('.form-input-error').forEach(function(el) { el.classList.remove('form-input-error'); });
+  }
+
+  function resetToStepOne() {
+    step2.classList.add('hidden');
+    step3.classList.add('hidden');
+    step1.classList.remove('hidden');
+
+    stepIndicator1.classList.add('step-active');
+    stepIndicator1.classList.remove('step-completed');
+    stepIndicator2.classList.remove('step-active');
+    stepIndicator2.classList.remove('step-completed');
+    stepIndicator3.classList.remove('step-active');
+    stepIndicator3.classList.remove('step-completed');
+    progress12.querySelector('div').classList.remove('w-full');
+    progress23.querySelector('div').classList.remove('w-full');
+
+    const preview = document.getElementById('resume-preview-container');
+    if (preview) preview.innerHTML = '';
+    if (mobileMenu) mobileMenu.classList.add('hidden');
+  }
+
+  function applyDraftTemplate(templateId) {
+    const container = document.getElementById('template-cards-container');
+    selectedTemplate = null;
+    toStep3Btn.disabled = true;
+    if (!container) return;
+
+    container.querySelectorAll('.template-item').forEach(function(item) {
+      item.style.borderColor = 'transparent';
+      item.classList.remove('template-selected');
+      const check = item.querySelector('.template-check');
+      if (check) check.classList.add('hidden');
+    });
+
+    if (templateId === undefined || templateId === null || templateId === '') return;
+
+    let match = null;
+    container.querySelectorAll('.template-item').forEach(function(item) {
+      if (!match && item.getAttribute('data-template') === String(templateId)) match = item;
+    });
+    if (!match) return;
+
+    match.style.borderColor = match.getAttribute('data-color');
+    match.classList.add('template-selected');
+    const check = match.querySelector('.template-check');
+    if (check) check.classList.remove('hidden');
+    selectedTemplate = match.getAttribute('data-template');
+    toStep3Btn.disabled = false;
+  }
+
+  function applyDraft(data, templateId) {
+    setDraftValue('fullname', data.fullname);
+    setDraftValue('age', data.age);
+    setDraftValue('political-status', data.politicalStatus);
+    setDraftValue('phone', data.phone);
+    setDraftValue('email', data.email);
+    setDraftValue('job-intention', data.jobIntention);
+    setDraftValue('address', data.address);
+    setDraftValue('website', data.website);
+    setDraftAvatar(data.avatar);
+
+    fillDraftEntries({
+      container: 'education-container', itemClass: 'education-item', addButton: 'add-education',
+      fields: [
+        ['.education-start', 'start'], ['.education-end', 'end'], ['.education-school', 'school'],
+        ['.education-major', 'major'], ['.education-courses', 'courses']
+      ]
+    }, data.education);
+
+    fillDraftEntries({
+      container: 'experience-container', itemClass: 'experience-item', addButton: 'add-experience',
+      fields: [
+        ['.experience-start', 'start'], ['.experience-end', 'end'], ['.experience-company', 'company'],
+        ['.experience-position', 'position'], ['.experience-description', 'description']
+      ]
+    }, data.experience);
+
+    fillDraftEntries({
+      container: 'project-container', itemClass: 'project-item', addButton: 'add-project',
+      fields: [
+        ['.project-name', 'name'], ['.project-start', 'start'], ['.project-end', 'end'],
+        ['.project-role', 'role'], ['.project-description', 'description']
+      ]
+    }, data.projects);
+
+    fillDraftEntries({
+      container: 'campus-container', itemClass: 'campus-item', addButton: 'add-campus',
+      fields: [
+        ['.campus-name', 'name'], ['.campus-start', 'start'], ['.campus-end', 'end'],
+        ['.campus-role', 'role'], ['.campus-description', 'description']
+      ]
+    }, data.campus);
+
+    fillDraftEntries({
+      container: 'paper-container', itemClass: 'paper-item', addButton: 'add-paper',
+      fields: [
+        ['.paper-title', 'title'], ['.paper-journal', 'journal'], ['.paper-date', 'date'],
+        ['.paper-author-order', 'authorOrder'], ['.paper-index-type', 'indexType'], ['.paper-doi', 'doi']
+      ]
+    }, data.papers);
+
+    fillDraftEntries({
+      container: 'patent-container', itemClass: 'patent-item', addButton: 'add-patent',
+      fields: [
+        ['.patent-name', 'name'], ['.patent-number', 'number'], ['.patent-date', 'date'],
+        ['.patent-type', 'type'], ['.patent-status', 'status'], ['.patent-inventor-order', 'inventorOrder']
+      ]
+    }, data.patents);
+
+    fillDraftEntries({
+      container: 'copyright-container', itemClass: 'copyright-item', addButton: 'add-copyright',
+      fields: [
+        ['.copyright-name', 'name'], ['.copyright-number', 'number'], ['.copyright-date', 'date']
+      ]
+    }, data.copyrights);
+
+    fillDraftChips('skills-container', 'skill-item', 'remove-skill', data.skills, /[,，、;；\n]/, addSkillItem);
+    fillDraftChips('honors-container', 'honor-item', 'remove-honor', data.honors, /\r?\n/, addHonorItem);
+    fillDraftChips('certificates-container', 'cert-item', 'remove-cert', data.certificates, /\r?\n/, addCertItem);
+
+    setDraftValue('self-intro', data.selfIntro);
+
+    resetDraftValidation();
+    resetToStepOne();
+    saveStep1Data();
+    applyDraftTemplate(templateId);
+    coversSignature = null;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function openDraftPicker() {
+    draftFileInput.click();
+  }
+
+  function handleDraftFile(file) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function() {
+      try {
+        const parsed = JSON.parse(String(reader.result));
+        let data = parsed;
+        let templateId = null;
+
+        if (parsed && parsed.format === DRAFT_FORMAT) {
+          if (!parsed.data || typeof parsed.data !== 'object') throw new Error('草稿缺少 data 字段');
+          data = parsed.data;
+          templateId = parsed.templateId === undefined ? null : parsed.templateId;
+        } else if (parsed && parsed.data && typeof parsed.data === 'object' && !Array.isArray(parsed.data)) {
+          data = parsed.data;
+          templateId = parsed.templateId === undefined ? null : parsed.templateId;
+        }
+
+        if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('草稿不是对象');
+        const hasKnownKey = DRAFT_KEYS.some(function(key) { return Object.prototype.hasOwnProperty.call(data, key); });
+        if (!hasKnownKey) throw new Error('草稿没有可识别的简历字段');
+
+        if (!confirm('导入草稿会覆盖当前页面已填写的内容，是否继续？')) return;
+
+        applyDraft(data, templateId);
+        showDraftToast('草稿导入成功，内容已自动填写');
+      } catch (error) {
+        console.error('草稿导入失败:', error);
+        showDraftToast('草稿导入失败：文件不是有效的 JSON 草稿', true);
+      } finally {
+        draftFileInput.value = '';
+      }
+    };
+    reader.onerror = function() {
+      showDraftToast('草稿读取失败，请重试', true);
+      draftFileInput.value = '';
+    };
+    reader.readAsText(file, 'utf-8');
+  }
+
+  draftFileInput.addEventListener('change', function() {
+    const file = this.files && this.files[0];
+    handleDraftFile(file);
+  });
+
+  ['save-draft-btn', 'save-draft-mobile-btn'].forEach(function(id) {
+    const btn = document.getElementById(id);
+    if (btn) btn.addEventListener('click', downloadDraft);
+  });
+  ['import-draft-btn', 'import-draft-mobile-btn'].forEach(function(id) {
+    const btn = document.getElementById(id);
+    if (btn) btn.addEventListener('click', openDraftPicker);
+  });
 
   // =========================================================
   // 演示数据（DEMO_MODE = true 时自动填充）
