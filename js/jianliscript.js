@@ -1,804 +1,519 @@
-// ========== 调试开关：设为 false 即可关闭演示数据 ==========
-const DEMO_MODE = false;
-// const DEMO_MODE = true;
-// ======================================================
+// ResumeCraft 多稿件工作台
+// 入口：新建 / 导入 → 三栏工作区（稿件管理、表单、实时预览）
+(function() {
+  'use strict';
 
-document.addEventListener('DOMContentLoaded', function() {
-  // 全局变量
-  let selectedTemplate = null;
-  let formData = {};
-  
-  // DOM元素
-  const step1 = document.getElementById('step-1');
-  const step2 = document.getElementById('step-2');
-  const step3 = document.getElementById('step-3');
-  const stepIndicator1 = document.getElementById('step-indicator-1');
-  const stepIndicator2 = document.getElementById('step-indicator-2');
-  const stepIndicator3 = document.getElementById('step-indicator-3');
-  const progress12 = document.getElementById('progress-1-2');
-  const progress23 = document.getElementById('progress-2-3');
-  
-  // ========== 模板系统：从 templateRegistry 动态加载 ==========
+  var DRAFT_FORMAT = 'resumecraft-workspace';
+  var DRAFT_VERSION = 2;
+  var LEGACY_DRAFT_FORMAT = 'resumecraft-draft';
+  var SNAPSHOT_KEY = 'resumecraft.workspace.v2';
+  var AUTOSAVE_KEY = 'resumecraft.autosave';
+  var DRAFT_KEYS = [
+    'fullname', 'age', 'politicalStatus', 'phone', 'email', 'jobIntention',
+    'address', 'website', 'avatar', 'education', 'experience', 'projects',
+    'campus', 'papers', 'patents', 'copyrights', 'skills', 'honors',
+    'certificates', 'selfIntro'
+  ];
+  var SIDEBAR_TEMPLATE_IDS = { '1': true, '3': true, '4': true, '7': true };
 
-  /** 生成单个模板卡片的封面：用用户已填写的数据渲染第一页 */
-  async function generatePreviewInnerHTML(tmpl) {
-    var rendered = await window.ResumeLayout.renderResume({
-      data: formData,
-      templateId: tmpl.id
-    });
-    var templateHtml = rendered.pages[0].outerHTML;
-
-    // A4 尺寸：800×1123px，缩放适配卡片封面区（高 356px，一排 4 张）
-    var previewHeight = 356;
-    var scale = previewHeight / 1123;
-    var scaledWidth = Math.round(800 * scale);
-
-    return '<div class="overflow-hidden rounded mx-auto shadow-sm" style="width:' + scaledWidth + 'px;height:' + previewHeight + 'px;background:#fff;">' +
-        '<div style="transform:scale(' + scale + ');transform-origin:top left;width:800px;">' +
-          templateHtml +
-        '</div>' +
-      '</div>';
-  }
-
-  function coverPlaceholder(text) {
-    return '<div class="text-center text-sm text-gray-400" style="height:356px;line-height:356px;">' + text + '</div>';
-  }
-
-  /** 根据 templateRegistry 动态生成模板选择 UI（只建骨架，封面进入第二步时渲染） */
-  function initTemplateCards() {
-    var container = document.getElementById('template-cards-container');
-    if (!container) return;
-
-    if (!window.templateRegistry || window.templateRegistry.length === 0) {
-      container.innerHTML = '<p class="text-gray-500 col-span-full text-center py-8">暂无可用模板</p>';
-      return;
+  var ENTRY_CONFIGS = {
+    education: {
+      container: 'education-container', itemClass: 'education-item', addButton: 'add-education',
+      fields: [
+        ['.education-start', 'start'], ['.education-end', 'end'], ['.education-school', 'school'],
+        ['.education-major', 'major'], ['.education-courses', 'courses']
+      ]
+    },
+    experience: {
+      container: 'experience-container', itemClass: 'experience-item', addButton: 'add-experience',
+      fields: [
+        ['.experience-start', 'start'], ['.experience-end', 'end'], ['.experience-company', 'company'],
+        ['.experience-position', 'position'], ['.experience-description', 'description']
+      ]
+    },
+    projects: {
+      container: 'project-container', itemClass: 'project-item', addButton: 'add-project',
+      fields: [
+        ['.project-name', 'name'], ['.project-start', 'start'], ['.project-end', 'end'],
+        ['.project-role', 'role'], ['.project-description', 'description']
+      ]
+    },
+    campus: {
+      container: 'campus-container', itemClass: 'campus-item', addButton: 'add-campus',
+      fields: [
+        ['.campus-name', 'name'], ['.campus-start', 'start'], ['.campus-end', 'end'],
+        ['.campus-role', 'role'], ['.campus-description', 'description']
+      ]
+    },
+    papers: {
+      container: 'paper-container', itemClass: 'paper-item', addButton: 'add-paper',
+      fields: [
+        ['.paper-title', 'title'], ['.paper-journal', 'journal'], ['.paper-date', 'date'],
+        ['.paper-author-order', 'authorOrder'], ['.paper-index-type', 'indexType'], ['.paper-doi', 'doi']
+      ]
+    },
+    patents: {
+      container: 'patent-container', itemClass: 'patent-item', addButton: 'add-patent',
+      fields: [
+        ['.patent-name', 'name'], ['.patent-number', 'number'], ['.patent-date', 'date'],
+        ['.patent-type', 'type'], ['.patent-status', 'status'], ['.patent-inventor-order', 'inventorOrder']
+      ]
+    },
+    copyrights: {
+      container: 'copyright-container', itemClass: 'copyright-item', addButton: 'add-copyright',
+      fields: [
+        ['.copyright-name', 'name'], ['.copyright-number', 'number'], ['.copyright-date', 'date']
+      ]
     }
+  };
 
-    container.innerHTML = '';
+  var CHIP_CONFIGS = {
+    skills: { container: 'skills-container', itemClass: 'skill-item', inputClass: 'skill-input', removeClass: 'remove-skill' },
+    honors: { container: 'honors-container', itemClass: 'honor-item', inputClass: 'honor-input', removeClass: 'remove-honor' },
+    certificates: { container: 'certificates-container', itemClass: 'cert-item', inputClass: 'cert-input', removeClass: 'remove-cert' }
+  };
 
-    // 委托事件：点击卡片选中模板。先绑定再渲染，
-    // 保证封面尚未全部生成时，已出现的卡片就能响应点击。
-    // 选中描边使用各模板自己的主题色，避免统一蓝边与卡片渐变框撞色。
-    container.addEventListener('click', function(e) {
-      var item = e.target.closest('.template-item');
-      if (!item) return;
+  var manuscripts = [];
+  var activeId = null;
+  var selectedCreateTemplate = null;
+  var createOrigin = 'workspace';
+  var createCoversStarted = false;
+  var autoSave = false;
+  var previewPages = [];
+  var previewPageIndex = 0;
+  var previewSeq = 0;
+  var previewTimer = null;
+  var formDebounce = null;
+  var snapshotTimer = null;
+  var toastTimer = null;
+  var downloadSelection = new Set();
+  var downloadBusy = false;
+  var pendingImport = null;
+  var confirmAction = null;
+  var confirmCancelAction = null;
+  var menuManuscriptId = null;
+  var prototypes = {};
+  var resizeFrame = null;
 
-      container.querySelectorAll('.template-item').forEach(function(t) {
-        t.style.borderColor = 'transparent';
-        t.classList.remove('template-selected');
-        var check = t.querySelector('.template-check');
-        if (check) check.classList.add('hidden');
-      });
-
-      item.style.borderColor = item.getAttribute('data-color');
-      item.classList.add('template-selected');
-      var check = item.querySelector('.template-check');
-      if (check) check.classList.remove('hidden');
-
-      selectedTemplate = item.getAttribute('data-template');
-      toStep3Btn.disabled = false;
-    });
-
-    for (var i = 0; i < window.templateRegistry.length; i++) {
-      var tmpl = window.templateRegistry[i];
-      var c = tmpl.colors;
-      var outerDiv = document.createElement('div');
-      outerDiv.className = 'template-item bg-white rounded-xl shadow-sm overflow-hidden template-hover cursor-pointer border-2 border-transparent';
-      outerDiv.style.width = '288px';
-      outerDiv.setAttribute('data-template', tmpl.id);
-      outerDiv.setAttribute('data-color', c.main);
-
-      // 只有标题 + 大封面两段，固定高度保证所有卡片外框一致。
-      outerDiv.innerHTML =
-        '<div style="padding:3px;background:linear-gradient(135deg,' + c.main + ',' + (c.accent || c.main) + ');border-radius:12px;">' +
-          '<div class="bg-white" style="border-radius:10px;">' +
-            '<div class="relative flex items-center justify-center px-8 border-b" style="height:44px;">' +
-              '<h3 class="font-bold text-base leading-6 truncate" style="color:' + c.main + '">' + tmpl.name + '</h3>' +
-              '<i class="fa fa-check-circle hidden template-check absolute right-3" style="color:' + c.main + '"></i>' +
-            '</div>' +
-            '<div class="template-preview p-3" style="height:380px;">' +
-              coverPlaceholder('进入后生成封面…') +
-            '</div>' +
-          '</div>' +
-        '</div>';
-
-      container.appendChild(outerDiv);
+  function $(id) { return document.getElementById(id); }
+  function text(value) { return value == null ? '' : String(value).trim(); }
+  function escapeHtml(value) {
+    return String(value == null ? '' : value)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+  function clone(value) { return JSON.parse(JSON.stringify(value)); }
+  function nowIso() { return new Date().toISOString(); }
+  function uid() { return 'ms_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7); }
+  function pad2(n) { return String(n).padStart(2, '0'); }
+  function dateStamp() {
+    var d = new Date();
+    return d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate());
+  }
+  function formatClock(value) {
+    var d = value ? new Date(value) : new Date();
+    if (isNaN(d.getTime())) return '';
+    return pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+  }
+  function formatTimeAgo(value) {
+    var d = new Date(value);
+    if (isNaN(d.getTime())) return '刚刚';
+    var diff = Date.now() - d.getTime();
+    if (diff < 60 * 1000) return '刚刚';
+    if (diff < 24 * 60 * 60 * 1000) return formatClock(value);
+    return (d.getMonth() + 1) + '/' + d.getDate();
+  }
+  function activeManuscript() {
+    for (var i = 0; i < manuscripts.length; i += 1) {
+      if (manuscripts[i].id === activeId) return manuscripts[i];
     }
+    return null;
+  }
+  function findManuscript(id) {
+    for (var i = 0; i < manuscripts.length; i += 1) {
+      if (manuscripts[i].id === id) return manuscripts[i];
+    }
+    return null;
+  }
+  function registry() { return window.templateRegistry || []; }
+  function templateById(id) {
+    var list = registry();
+    for (var i = 0; i < list.length; i += 1) {
+      if (String(list[i].id) === String(id)) return list[i];
+    }
+    return list[0] || null;
+  }
+  function templateName(id) {
+    var t = templateById(id);
+    return t ? t.name : '未选择版式';
+  }
+  function templateColor(id) {
+    var t = templateById(id);
+    return t && t.colors ? t.colors.main : '#165DFF';
+  }
+  function blankResume() {
+    return {
+      fullname: '', age: '', politicalStatus: '', phone: '', email: '', jobIntention: '',
+      address: '', website: '', avatar: null, education: [], experience: [], projects: [],
+      campus: [], papers: [], patents: [], copyrights: [], skills: '', honors: '',
+      certificates: '', selfIntro: ''
+    };
+  }
+  function createManuscript(name, templateId, data) {
+    return {
+      id: uid(),
+      name: name,
+      templateId: String(templateId),
+      data: clone(data || blankResume()),
+      createdAt: nowIso(),
+      updatedAt: nowIso(),
+      pageCount: null
+    };
+  }
+  function isValidTemplateId(id) {
+    return registry().some(function(t) { return String(t.id) === String(id); });
   }
 
-  // 初始化模板卡片
-  initTemplateCards();
-
-  /** 进入第二步时用当前表单数据刷新全部封面；数据未变则跳过 */
-  var coversSignature = null;
-  var coversRefreshSeq = 0;
-  async function refreshTemplateCovers() {
-    var container = document.getElementById('template-cards-container');
-    if (!container || !window.templateRegistry) return;
-
-    var signature = JSON.stringify(formData);
-    if (signature === coversSignature) return;
-    coversSignature = signature;
-    var seq = ++coversRefreshSeq;
-
-    var items = container.querySelectorAll('.template-item');
-    for (var i = 0; i < items.length; i++) {
-      var item = items[i];
-      var preview = item.querySelector('.template-preview');
-      preview.innerHTML = coverPlaceholder('正在生成封面…');
-      var tmpl = window.templateRegistry[i];
-      try {
-        var html = await generatePreviewInnerHTML(tmpl);
-        if (seq !== coversRefreshSeq) return; // 数据又变了，交给新一轮刷新
-        preview.innerHTML = html;
-      } catch (error) {
-        console.error('模板封面生成失败:', error);
-        if (seq !== coversRefreshSeq) return;
-        preview.innerHTML = coverPlaceholder('封面生成失败');
-      }
-    }
+  // ---------- 表单原型：保留现有 HTML 的全部字段结构 ----------
+  function capturePrototypes() {
+    prototypes.education = document.querySelector('.education-item').cloneNode(true);
+    prototypes.experience = document.querySelector('.experience-item').cloneNode(true);
+    prototypes.projects = document.querySelector('.project-item').cloneNode(true);
+    prototypes.campus = document.querySelector('.campus-item').cloneNode(true);
+    prototypes.papers = document.querySelector('.paper-item').cloneNode(true);
+    prototypes.patents = document.querySelector('.patent-item').cloneNode(true);
+    prototypes.copyrights = document.querySelector('.copyright-item').cloneNode(true);
+    prototypes.skills = document.querySelector('.skill-item').cloneNode(true);
+    prototypes.honors = document.querySelector('.honor-item').cloneNode(true);
+    prototypes.certificates = document.querySelector('.cert-item').cloneNode(true);
   }
 
-  // 移动端菜单切换
-  const mobileMenuButton = document.getElementById('mobile-menu-button');
-  const mobileMenu = document.getElementById('mobile-menu');
-  
-  mobileMenuButton.addEventListener('click', function() {
-    mobileMenu.classList.toggle('hidden');
-  });
-  
-  // 头像上传功能
-  const avatarPreviewContainer = document.getElementById('avatar-preview-container');
-  const avatarUpload = document.getElementById('avatar-upload');
-  const avatarPreview = document.getElementById('avatar-preview');
-  
-  avatarPreviewContainer.addEventListener('click', function() {
-    avatarUpload.click();
-  });
-  
-  avatarUpload.addEventListener('change', function(e) {
-    if (e.target.files && e.target.files[0]) {
-      const reader = new FileReader();
-      
-      reader.onload = function(e) {
-        avatarPreview.src = e.target.result;
-        avatarPreview.classList.remove('hidden');
-        avatarPreviewContainer.querySelector('i').classList.add('hidden');
-        avatarPreviewContainer.querySelector('span').classList.add('hidden');
-      }
-      
-      reader.readAsDataURL(e.target.files[0]);
-    }
-  });
-
-  // 手机号输入限制与实时验证
-  const phoneInput = document.getElementById('phone');
-  const phoneError = document.getElementById('phone-error');
-
-  phoneInput.addEventListener('input', function() {
-    // 只允许输入数字
-    this.value = this.value.replace(/\D/g, '');
-    // 实时验证
-    if (this.value.trim() && !isValidChinesePhone(this.value.trim())) {
-      phoneError.classList.remove('hidden');
-      this.classList.add('form-input-error');
-    } else {
-      phoneError.classList.add('hidden');
-      this.classList.remove('form-input-error');
-    }
-  });
-
-  // 邮箱输入限制与实时验证
-  const emailInput = document.getElementById('email');
-  const emailError = document.getElementById('email-error');
-
-  emailInput.addEventListener('input', function() {
-    // 只允许输入英文字母、数字、@ 和 .
-    this.value = this.value.replace(/[^a-zA-Z0-9@.]/g, '');
-    // 实时验证
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (this.value.trim() && !emailRegex.test(this.value.trim())) {
-      emailError.classList.remove('hidden');
-      this.classList.add('form-input-error');
-    } else {
-      emailError.classList.add('hidden');
-      this.classList.remove('form-input-error');
-    }
-  });
-
-  // 姓名实时验证（不限制输入字符）
-  const nameInput = document.getElementById('fullname');
-  const nameError = document.getElementById('fullname-error');
-
-  nameInput.addEventListener('input', function() {
-    // 实时验证：空值或包含非中文字符时显示错误样式
-    if (!this.value.trim()) {
-      nameError.classList.remove('hidden');
-      this.classList.add('form-input-error');
-    } else {
-      nameError.classList.add('hidden');
-      this.classList.remove('form-input-error');
-    }
-  });
-
-  // 添加/删除教育经历
-  const addEducationBtn = document.getElementById('add-education');
-  const educationContainer = document.getElementById('education-container');
-  
-  addEducationBtn.addEventListener('click', function() {
-    const newEducation = document.createElement('div');
-    newEducation.className = 'education-item border border-gray-200 rounded-lg p-4 mb-4';
-    newEducation.innerHTML = `
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div>
-          <label class="block text-sm font-medium text-gray-700 mb-1">开始年月</label>
-          <input type="text" class="education-start w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="例如：2018-09">
-          <p class="error-message education-start-error hidden">请输入有效的开始年月（格式：YYYY-MM）</p>
-        </div>
-        <div>
-          <label class="block text-sm font-medium text-gray-700 mb-1">结束年月</label>
-          <input type="text" class="education-end w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="例如：2022-06，在读请填至今">
-          <p class="error-message education-end-error hidden">请输入有效的结束年月且不早于开始年月</p>
-        </div>
-        <div>
-          <label class="block text-sm font-medium text-gray-700 mb-1">学校名称</label>
-          <input type="text" class="education-school w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="请输入学校名称">
-          <p class="error-message education-school-error hidden">请输入学校名称</p>
-        </div>
-        <div>
-          <label class="block text-sm font-medium text-gray-700 mb-1">专业</label>
-          <input type="text" class="education-major w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="请输入专业名称">
-          <p class="error-message education-major-error hidden">请输入专业名称</p>
-        </div>
-        <div class="md:col-span-2">
-          <label class="block text-sm font-medium text-gray-700 mb-1">主修课程</label>
-          <textarea class="education-courses w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" rows="2" placeholder="请输入主修课程，用逗号分隔"></textarea>
-        </div>
-        <div class="md:col-span-2 flex justify-end">
-          <button class="remove-item text-red-500 text-sm flex items-center hover:text-red-700 transition-colors">
-            <i class="fa fa-trash-o mr-1"></i> 删除
-          </button>
-        </div>
-      </div>
-    `;
-    educationContainer.appendChild(newEducation);
-    addRemoveListener(newEducation.querySelector('.remove-item'));
-  });
-  
-  // 添加/删除工作经历
-  const addExperienceBtn = document.getElementById('add-experience');
-  const experienceContainer = document.getElementById('experience-container');
-  
-  addExperienceBtn.addEventListener('click', function() {
-    const newExperience = document.createElement('div');
-    newExperience.className = 'experience-item border border-gray-200 rounded-lg p-4 mb-4';
-    newExperience.innerHTML = `
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div>
-          <label class="block text-sm font-medium text-gray-700 mb-1">开始年月</label>
-          <input type="text" class="experience-start w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="例如：2022-03">
-          <p class="error-message experience-start-error hidden">请输入有效的开始年月（格式：YYYY-MM）</p>
-        </div>
-        <div>
-          <label class="block text-sm font-medium text-gray-700 mb-1">结束年月</label>
-          <input type="text" class="experience-end w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="例如：2022-09，在职请填至今">
-          <p class="error-message experience-end-error hidden">请输入有效的结束年月且不早于开始年月</p>
-        </div>
-        <div>
-          <label class="block text-sm font-medium text-gray-700 mb-1">公司/机构名称</label>
-          <input type="text" class="experience-company w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="请输入公司/机构名称">
-          <p class="error-message experience-company-error hidden">请输入公司/机构名称</p>
-        </div>
-        <div>
-          <label class="block text-sm font-medium text-gray-700 mb-1">职位</label>
-          <input type="text" class="experience-position w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="请输入职位名称">
-          <p class="error-message experience-position-error hidden">请输入职位名称</p>
-        </div>
-        <div class="md:col-span-2">
-          <label class="block text-sm font-medium text-gray-700 mb-1">工作描述</label>
-          <textarea class="experience-description w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" rows="3" placeholder="请描述您的工作职责和成就，使用具体数据和案例"></textarea>
-        </div>
-        <div class="md:col-span-2 flex justify-end">
-          <button class="remove-item text-red-500 text-sm flex items-center hover:text-red-700 transition-colors">
-            <i class="fa fa-trash-o mr-1"></i> 删除
-          </button>
-        </div>
-      </div>
-    `;
-    experienceContainer.appendChild(newExperience);
-    addRemoveListener(newExperience.querySelector('.remove-item'));
-  });
-  
-  // 添加/删除项目经历
-  const addProjectBtn = document.getElementById('add-project');
-  const projectContainer = document.getElementById('project-container');
-  
-  addProjectBtn.addEventListener('click', function() {
-    const newProject = document.createElement('div');
-    newProject.className = 'project-item border border-gray-200 rounded-lg p-4 mb-4';
-    newProject.innerHTML = `
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div>
-          <label class="block text-sm font-medium text-gray-700 mb-1">项目名称</label>
-          <input type="text" class="project-name w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="请输入项目名称">
-          <p class="error-message project-name-error hidden">请输入项目名称</p>
-        </div>
-        <div>
-          <label class="block text-sm font-medium text-gray-700 mb-1">角色与职责</label>
-          <input type="text" class="project-role w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="请输入您在项目中担任的角色">
-        </div>
-        <div>
-          <label class="block text-sm font-medium text-gray-700 mb-1">开始年月</label>
-          <input type="text" class="project-start w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="例如：2022-03">
-        </div>
-        <div>
-          <label class="block text-sm font-medium text-gray-700 mb-1">结束年月</label>
-          <input type="text" class="project-end w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="例如：2022-06，进行中请填至今">
-        </div>
-        <div class="md:col-span-2">
-          <label class="block text-sm font-medium text-gray-700 mb-1">项目描述与成果</label>
-          <textarea class="project-description w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" rows="3" placeholder="请描述项目内容、您的贡献和成果"></textarea>
-        </div>
-        <div class="md:col-span-2 flex justify-end">
-          <button class="remove-item text-red-500 text-sm flex items-center hover:text-red-700 transition-colors">
-            <i class="fa fa-trash-o mr-1"></i> 删除
-          </button>
-        </div>
-      </div>
-    `;
-    projectContainer.appendChild(newProject);
-    addRemoveListener(newProject.querySelector('.remove-item'));
-  });
-  
-  // 添加/删除校园经历
-  const addCampusBtn = document.getElementById('add-campus');
-  const campusContainer = document.getElementById('campus-container');
-  
-  addCampusBtn.addEventListener('click', function() {
-    const newCampus = document.createElement('div');
-    newCampus.className = 'campus-item border border-gray-200 rounded-lg p-4 mb-4';
-    newCampus.innerHTML = `
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div>
-          <label class="block text-sm font-medium text-gray-700 mb-1">活动名称</label>
-          <input type="text" class="campus-name w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="请输入活动名称">
-          <p class="error-message campus-name-error hidden">请输入活动名称</p>
-        </div>
-        <div>
-          <label class="block text-sm font-medium text-gray-700 mb-1">担任职务</label>
-          <input type="text" class="campus-role w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="请输入您担任的职务">
-        </div>
-        <div>
-          <label class="block text-sm font-medium text-gray-700 mb-1">开始年月</label>
-          <input type="text" class="campus-start w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="例如：2022-03">
-        </div>
-        <div>
-          <label class="block text-sm font-medium text-gray-700 mb-1">结束年月</label>
-          <input type="text" class="campus-end w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="例如：2022-06，进行中请填至今">
-        </div>
-        <div class="md:col-span-2">
-          <label class="block text-sm font-medium text-gray-700 mb-1">活动描述与成果</label>
-          <textarea class="campus-description w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" rows="3" placeholder="请描述活动内容、您的贡献和成果"></textarea>
-        </div>
-        <div class="md:col-span-2 flex justify-end">
-          <button class="remove-item text-red-500 text-sm flex items-center hover:text-red-700 transition-colors">
-            <i class="fa fa-trash-o mr-1"></i> 删除
-          </button>
-        </div>
-      </div>
-    `;
-    campusContainer.appendChild(newCampus);
-    addRemoveListener(newCampus.querySelector('.remove-item'));
-  });
-
-  // 添加/删除论文
-  const addPaperBtn = document.getElementById('add-paper');
-  const paperContainer = document.getElementById('paper-container');
-
-  addPaperBtn.addEventListener('click', function() {
-    const newPaper = document.createElement('div');
-    newPaper.className = 'paper-item border border-gray-200 rounded-lg p-4 mb-4';
-    newPaper.innerHTML = `
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div class="md:col-span-2">
-          <label class="block text-sm font-medium text-gray-700 mb-1">论文标题 <span class="text-red-500">*</span></label>
-          <input type="text" class="paper-title w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="请输入论文标题">
-        </div>
-        <div>
-          <label class="block text-sm font-medium text-gray-700 mb-1">发表期刊 / 会议</label>
-          <input type="text" class="paper-journal w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="请输入期刊或会议名称">
-        </div>
-        <div>
-          <label class="block text-sm font-medium text-gray-700 mb-1">发表时间</label>
-          <input type="text" class="paper-date w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="例如：2023-06">
-        </div>
-        <div>
-          <label class="block text-sm font-medium text-gray-700 mb-1">作者排序</label>
-          <input type="text" class="paper-author-order w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="例如：第1作者、通讯作者">
-        </div>
-        <div>
-          <label class="block text-sm font-medium text-gray-700 mb-1">检索类型</label>
-          <select class="paper-index-type w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors bg-white">
-            <option value="">请选择</option>
-            <option value="SCI">SCI</option>
-            <option value="EI">EI</option>
-            <option value="核心">核心</option>
-            <option value="其他">其他</option>
-          </select>
-        </div>
-        <div class="md:col-span-2">
-          <label class="block text-sm font-medium text-gray-700 mb-1">DOI 链接</label>
-          <input type="url" class="paper-doi w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="https://doi.org/...">
-        </div>
-        <div class="md:col-span-2 flex justify-end">
-          <button class="remove-item text-red-500 text-sm flex items-center hover:text-red-700 transition-colors">
-            <i class="fa fa-trash-o mr-1"></i> 删除
-          </button>
-        </div>
-      </div>
-    `;
-    paperContainer.appendChild(newPaper);
-    addRemoveListener(newPaper.querySelector('.remove-item'));
-  });
-
-  // 添加/删除专利
-  const addPatentBtn = document.getElementById('add-patent');
-  const patentContainer = document.getElementById('patent-container');
-
-  addPatentBtn.addEventListener('click', function() {
-    const newPatent = document.createElement('div');
-    newPatent.className = 'patent-item border border-gray-200 rounded-lg p-4 mb-4';
-    newPatent.innerHTML = `
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div class="md:col-span-2">
-          <label class="block text-sm font-medium text-gray-700 mb-1">专利名称 <span class="text-red-500">*</span></label>
-          <input type="text" class="patent-name w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="请输入专利名称">
-        </div>
-        <div>
-          <label class="block text-sm font-medium text-gray-700 mb-1">专利号</label>
-          <input type="text" class="patent-number w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="例如：CN2023XXXXXX.X">
-        </div>
-        <div>
-          <label class="block text-sm font-medium text-gray-700 mb-1">授权时间</label>
-          <input type="text" class="patent-date w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="例如：2023-06">
-        </div>
-        <div>
-          <label class="block text-sm font-medium text-gray-700 mb-1">专利类型</label>
-          <select class="patent-type w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors bg-white">
-            <option value="">请选择</option>
-            <option value="发明">发明</option>
-            <option value="实用新型">实用新型</option>
-            <option value="外观">外观设计</option>
-          </select>
-        </div>
-        <div>
-          <label class="block text-sm font-medium text-gray-700 mb-1">法律状态</label>
-          <select class="patent-status w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors bg-white">
-            <option value="">请选择</option>
-            <option value="授权">授权</option>
-            <option value="实审">实质审查</option>
-          </select>
-        </div>
-        <div class="md:col-span-2">
-          <label class="block text-sm font-medium text-gray-700 mb-1">发明人排序</label>
-          <input type="text" class="patent-inventor-order w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="例如：第1发明人">
-        </div>
-        <div class="md:col-span-2 flex justify-end">
-          <button class="remove-item text-red-500 text-sm flex items-center hover:text-red-700 transition-colors">
-            <i class="fa fa-trash-o mr-1"></i> 删除
-          </button>
-        </div>
-      </div>
-    `;
-    patentContainer.appendChild(newPatent);
-    addRemoveListener(newPatent.querySelector('.remove-item'));
-  });
-
-  // 添加/删除著作权
-  const addCopyrightBtn = document.getElementById('add-copyright');
-  const copyrightContainer = document.getElementById('copyright-container');
-
-  addCopyrightBtn.addEventListener('click', function() {
-    const newCopyright = document.createElement('div');
-    newCopyright.className = 'copyright-item border border-gray-200 rounded-lg p-4 mb-4';
-    newCopyright.innerHTML = `
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div class="md:col-span-2">
-          <label class="block text-sm font-medium text-gray-700 mb-1">软件名称 <span class="text-red-500">*</span></label>
-          <input type="text" class="copyright-name w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="请输入软件名称">
-        </div>
-        <div>
-          <label class="block text-sm font-medium text-gray-700 mb-1">登记号</label>
-          <input type="text" class="copyright-number w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="例如：2023SRXXXXXX">
-        </div>
-        <div>
-          <label class="block text-sm font-medium text-gray-700 mb-1">授权时间</label>
-          <input type="text" class="copyright-date w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="例如：2023-06">
-        </div>
-        <div class="md:col-span-2 flex justify-end">
-          <button class="remove-item text-red-500 text-sm flex items-center hover:text-red-700 transition-colors">
-            <i class="fa fa-trash-o mr-1"></i> 删除
-          </button>
-        </div>
-      </div>
-    `;
-    copyrightContainer.appendChild(newCopyright);
-    addRemoveListener(newCopyright.querySelector('.remove-item'));
-  });
-
-  // ========== 专业技能 / 荣誉证书 / 技能证书 动态添加 ==========
-  function updateRemoveButtons(container, itemClass, removeBtnClass) {
-    const items = container.querySelectorAll('.' + itemClass);
-    items.forEach(function(item) {
-      const btn = item.querySelector('.' + removeBtnClass);
-      if (items.length <= 1) {
-        btn.classList.add('hidden');
-      } else {
-        btn.classList.remove('hidden');
-      }
-    });
+  function newEntry(kind) {
+    var config = ENTRY_CONFIGS[kind];
+    var item = prototypes[kind].cloneNode(true);
+    item.querySelectorAll('input, textarea').forEach(function(el) { el.value = ''; });
+    item.querySelectorAll('select').forEach(function(el) { el.selectedIndex = 0; });
+    bindEntryRemove(item, kind);
+    return item;
   }
 
-  function addSkillItem(value) {
-    const container = document.getElementById('skills-container');
-    const div = document.createElement('div');
-    div.className = 'skill-item flex gap-2 mb-2';
-    div.innerHTML = '<input type="text" class="skill-input flex-1 w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="例如：JavaScript">' +
-      '<button class="remove-skill text-red-500 hover:text-red-700 transition-colors p-2"><i class="fa fa-trash-o"></i></button>';
-    div.querySelector('.skill-input').value = value || '';
-    container.appendChild(div);
-    div.querySelector('.remove-skill').addEventListener('click', function() {
-      div.remove();
-      updateRemoveButtons(container, 'skill-item', 'remove-skill');
-    });
-    updateRemoveButtons(container, 'skill-item', 'remove-skill');
-  }
-
-  document.getElementById('add-skill').addEventListener('click', function() {
-    addSkillItem();
-  });
-
-  function addHonorItem(value) {
-    const container = document.getElementById('honors-container');
-    const div = document.createElement('div');
-    div.className = 'honor-item flex gap-2 mb-2';
-    div.innerHTML = '<input type="text" class="honor-input flex-1 w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="例如：国家奖学金（2021年）">' +
-      '<button class="remove-honor text-red-500 hover:text-red-700 transition-colors p-2"><i class="fa fa-trash-o"></i></button>';
-    div.querySelector('.honor-input').value = value || '';
-    container.appendChild(div);
-    div.querySelector('.remove-honor').addEventListener('click', function() {
-      div.remove();
-      updateRemoveButtons(container, 'honor-item', 'remove-honor');
-    });
-    updateRemoveButtons(container, 'honor-item', 'remove-honor');
-  }
-
-  document.getElementById('add-honor').addEventListener('click', function() {
-    addHonorItem();
-  });
-
-  function addCertItem(value) {
-    const container = document.getElementById('certificates-container');
-    const div = document.createElement('div');
-    div.className = 'cert-item flex gap-2 mb-2';
-    div.innerHTML = '<input type="text" class="cert-input flex-1 w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="例如：大学英语六级（CET-6）">' +
-      '<button class="remove-cert text-red-500 hover:text-red-700 transition-colors p-2"><i class="fa fa-trash-o"></i></button>';
-    div.querySelector('.cert-input').value = value || '';
-    container.appendChild(div);
-    div.querySelector('.remove-cert').addEventListener('click', function() {
-      div.remove();
-      updateRemoveButtons(container, 'cert-item', 'remove-cert');
-    });
-    updateRemoveButtons(container, 'cert-item', 'remove-cert');
-  }
-
-  document.getElementById('add-cert').addEventListener('click', function() {
-    addCertItem();
-  });
-
-  // 初始化已有的删除按钮
-  document.querySelectorAll('.skill-item .remove-skill').forEach(function(btn) {
-    btn.addEventListener('click', function() {
-      btn.closest('.skill-item').remove();
-      updateRemoveButtons(document.getElementById('skills-container'), 'skill-item', 'remove-skill');
-    });
-  });
-  document.querySelectorAll('.honor-item .remove-honor').forEach(function(btn) {
-    btn.addEventListener('click', function() {
-      btn.closest('.honor-item').remove();
-      updateRemoveButtons(document.getElementById('honors-container'), 'honor-item', 'remove-honor');
-    });
-  });
-  document.querySelectorAll('.cert-item .remove-cert').forEach(function(btn) {
-    btn.addEventListener('click', function() {
-      btn.closest('.cert-item').remove();
-      updateRemoveButtons(document.getElementById('certificates-container'), 'cert-item', 'remove-cert');
-    });
-  });
-  // 刚加载时隐藏各区域唯一的删除按钮
-  updateRemoveButtons(document.getElementById('skills-container'), 'skill-item', 'remove-skill');
-  updateRemoveButtons(document.getElementById('honors-container'), 'honor-item', 'remove-honor');
-  updateRemoveButtons(document.getElementById('certificates-container'), 'cert-item', 'remove-cert');
-
-  // 添加删除按钮事件监听
-  function addRemoveListener(button) {
+  function bindEntryRemove(item, kind) {
+    var button = item.querySelector('.remove-item');
+    if (!button) return;
     button.addEventListener('click', function() {
-      const item = this.closest('.education-item, .experience-item, .project-item, .campus-item, .paper-item, .patent-item, .copyright-item');
-      if (confirm('确定要删除这条记录吗？')) {
-        item.remove();
-      }
+      if (!confirm('确定要删除这条记录吗？')) return;
+      item.remove();
+      ensureEntryPlaceholder(kind);
+      onFormMutation();
     });
   }
-  
-  // 为初始的删除按钮添加事件监听
-  document.querySelectorAll('.remove-item').forEach(button => {
-    addRemoveListener(button);
-  });
-  
-  // 步骤切换
-  const toStep2Btn = document.getElementById('to-step-2');
-  const backToStep1Btn = document.getElementById('back-to-step-1');
-  const toStep3Btn = document.getElementById('to-step-3');
-  const backToStep2Btn = document.getElementById('back-to-step-2');
-  
-  // 进入第二步
-  function goToStep2() {
-    step1.classList.add('hidden');
-    step2.classList.remove('hidden');
-    stepIndicator1.classList.remove('step-active');
-    stepIndicator1.classList.add('step-completed');
-    stepIndicator2.classList.add('step-active');
-    progress12.querySelector('div').classList.add('w-full');
 
-    // 保存步骤1的数据，并用真实数据刷新模板封面
-    saveStep1Data();
-    refreshTemplateCovers();
+  function ensureEntryPlaceholder(kind) {
+    var config = ENTRY_CONFIGS[kind];
+    var container = $(config.container);
+    if (container && !container.querySelector('.' + config.itemClass)) {
+      container.appendChild(newEntry(kind));
+    }
   }
 
-  toStep2Btn.addEventListener('click', function() {
-    if (validateStep1()) {
-      const errors = [];
-      const name = document.getElementById('fullname');
-      const phone = document.getElementById('phone');
-      const email = document.getElementById('email');
-
-      if (!name.value.trim()) {
-        errors.push('姓名格式有误。');
-      } else if (!/^[一-龥·]+$/.test(name.value.trim())) {
-        errors.push('姓名「' + name.value.trim() + '」格式有误。');
-      }
-      if (phone.value.trim() && !isValidChinesePhone(phone.value.trim())) {
-        errors.push('手机号「' + phone.value.trim() + '」格式格式有误。');
-      }
-      if (email.value.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value.trim())) {
-        errors.push('邮箱「' + email.value.trim() + '」格式有误。');
-      }
-
-      if (errors.length > 0) {
-        // 将错误列表渲染到弹窗中
-        const list = document.getElementById('warning-error-list');
-        list.innerHTML = errors.map(function(msg) {
-          return '<div class="flex items-start gap-2"><i class="fa fa-exclamation-circle text-yellow-500 mt-0.5"></i><span>' + msg + '</span></div>';
-        }).join('');
-        document.getElementById('format-warning-modal').classList.remove('hidden');
-      } else {
-        goToStep2();
-      }
-    }
-  });
-  
-  backToStep1Btn.addEventListener('click', function() {
-    step2.classList.add('hidden');
-    step1.classList.remove('hidden');
-    stepIndicator2.classList.remove('step-active');
-    stepIndicator1.classList.remove('step-completed');
-    stepIndicator1.classList.add('step-active');
-    progress12.querySelector('div').classList.remove('w-full');
-  });
-
-  // 格式警告弹窗按钮事件
-  document.getElementById('warning-continue').addEventListener('click', function() {
-    document.getElementById('format-warning-modal').classList.add('hidden');
-    goToStep2();
-  });
-  document.getElementById('warning-back').addEventListener('click', function() {
-    document.getElementById('format-warning-modal').classList.add('hidden');
-    // 聚焦到第一个有问题的输入框
-    const name = document.getElementById('fullname');
-    const phone = document.getElementById('phone');
-    const email = document.getElementById('email');
-    if (!name.value.trim() || !/^[一-龥·]+$/.test(name.value.trim())) {
-      name.focus();
-    } else if (phone.value.trim() && !isValidChinesePhone(phone.value.trim())) {
-      phone.focus();
-    } else if (email.value.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value.trim())) {
-      email.focus();
-    }
-  });
-
-  toStep3Btn.addEventListener('click', async function() {
-    if (selectedTemplate) {
-      step2.classList.add('hidden');
-      step3.classList.remove('hidden');
-      stepIndicator2.classList.remove('step-active');
-      stepIndicator2.classList.add('step-completed');
-      stepIndicator3.classList.add('step-active');
-      progress23.querySelector('div').classList.add('w-full');
-      
-      // 生成简历预览
-      await generateResumePreview();
-    } else {
-      alert('请选择一个简历模板');
-    }
-  });
-  
-  backToStep2Btn.addEventListener('click', function() {
-    step3.classList.add('hidden');
-    step2.classList.remove('hidden');
-    stepIndicator3.classList.remove('step-active');
-    stepIndicator2.classList.remove('step-completed');
-    stepIndicator2.classList.add('step-active');
-    progress23.querySelector('div').classList.remove('w-full');
-  });
-  
-  // 打印和下载功能
-  const printResumeBtn = document.getElementById('print-resume');
-  const downloadPdfBtn = document.getElementById('download-pdf');
-  
-  printResumeBtn.addEventListener('click', function() {
-    window.print();
-  });
-  
-  downloadPdfBtn.addEventListener('click', function() {
-    if (typeof window.jspdf === 'undefined' || typeof html2canvas === 'undefined') {
-      alert('请先加载jsPDF和html2canvas库');
+  function fillEntries(kind, records) {
+    var config = ENTRY_CONFIGS[kind];
+    var container = $(config.container);
+    if (!container) return;
+    container.innerHTML = '';
+    var list = Array.isArray(records) ? records : [];
+    if (!list.length) {
+      container.appendChild(newEntry(kind));
       return;
     }
+    list.forEach(function(record) {
+      var item = newEntry(kind);
+      config.fields.forEach(function(pair) {
+        var input = item.querySelector(pair[0]);
+        if (!input) return;
+        var value = record && record[pair[1]];
+        input.value = value === undefined || value === null ? '' : String(value);
+      });
+      container.appendChild(item);
+    });
+  }
 
-    var pageElements = document.querySelectorAll('.resume-page');
-    if (pageElements.length === 0) {
-      alert('请先生成简历');
-      return;
-    }
+  function readEntries(kind) {
+    var config = ENTRY_CONFIGS[kind];
+    var list = [];
+    document.querySelectorAll('.' + config.itemClass).forEach(function(item) {
+      var record = {};
+      var hasValue = false;
+      config.fields.forEach(function(pair) {
+        var input = item.querySelector(pair[0]);
+        var value = input ? String(input.value || '').trim() : '';
+        record[pair[1]] = value;
+        if (value) hasValue = true;
+      });
+      if (hasValue) list.push(record);
+    });
+    return list;
+  }
 
-    const { jsPDF } = window.jspdf;
-    var pdf = new jsPDF('p', 'mm', 'a4');
-    var promise = Promise.resolve();
-
-    pageElements.forEach(function(pageEl, index) {
-      promise = promise.then(function() {
-        return html2canvas(pageEl, {
-          scale: 2,
-          useCORS: true,
-          logging: false
-        }).then(function(canvas) {
-          var imgData = canvas.toDataURL('image/jpeg', 1.0);
-          var imgWidth = 210;
-          var imgHeight = canvas.height * imgWidth / canvas.width;
-
-          if (index > 0) pdf.addPage();
-          pdf.addImage(imgData, 'JPEG', 0, 0, imgWidth, imgHeight);
-        });
+  function bindEntryButtons() {
+    Object.keys(ENTRY_CONFIGS).forEach(function(kind) {
+      var button = $(ENTRY_CONFIGS[kind].addButton);
+      if (!button) return;
+      button.addEventListener('click', function() {
+        $(ENTRY_CONFIGS[kind].container).appendChild(newEntry(kind));
+        onFormMutation();
       });
     });
+  }
 
-    promise.then(function() {
-      pdf.save((formData.fullname || '我的简历') + '.pdf');
-    }).catch(function(err) {
-      console.error('PDF生成失败:', err);
-      alert('PDF生成失败，请重试');
+  // ---------- 技能 / 荣誉 / 证书 ----------
+  function updateChipRemoveButtons(kind) {
+    var config = CHIP_CONFIGS[kind];
+    var items = document.querySelectorAll('.' + config.itemClass);
+    items.forEach(function(item) {
+      var button = item.querySelector('.' + config.removeClass);
+      if (!button) return;
+      if (items.length <= 1) button.classList.add('hidden');
+      else button.classList.remove('hidden');
     });
-  });
-  
-  // 验证中国手机号码格式
+  }
+
+  function addChip(kind, value) {
+    var config = CHIP_CONFIGS[kind];
+    var container = $(config.container);
+    var item = prototypes[kind].cloneNode(true);
+    var input = item.querySelector('.' + config.inputClass);
+    input.value = value || '';
+    var remove = item.querySelector('.' + config.removeClass);
+    remove.addEventListener('click', function() {
+      item.remove();
+      if (!container.querySelector('.' + config.itemClass)) addChip(kind, '');
+      updateChipRemoveButtons(kind);
+      onFormMutation();
+    });
+    container.appendChild(item);
+    updateChipRemoveButtons(kind);
+  }
+
+  function fillChips(kind, values, pattern) {
+    var config = CHIP_CONFIGS[kind];
+    var container = $(config.container);
+    container.innerHTML = '';
+    var list = [];
+    if (Array.isArray(values)) {
+      list = values.map(function(v) { return String(v || '').trim(); }).filter(Boolean);
+    } else if (typeof values === 'string' && values) {
+      list = values.split(pattern).map(function(v) { return v.trim(); }).filter(Boolean);
+    }
+    if (!list.length) list.push('');
+    list.forEach(function(value) { addChip(kind, value); });
+    updateChipRemoveButtons(kind);
+  }
+
+  function bindChipButtons() {
+    $('add-skill').addEventListener('click', function() { addChip('skills', ''); onFormMutation(); });
+    $('add-honor').addEventListener('click', function() { addChip('honors', ''); onFormMutation(); });
+    $('add-cert').addEventListener('click', function() { addChip('certificates', ''); onFormMutation(); });
+  }
+
+  // ---------- 头像 ----------
+  function setAvatar(src) {
+    var container = $('avatar-preview-container');
+    var preview = $('avatar-preview');
+    var icon = container.querySelector('i');
+    var hint = container.querySelector('span');
+    if (typeof src === 'string' && src.trim()) {
+      preview.src = src;
+      preview.classList.remove('hidden');
+      if (icon) icon.classList.add('hidden');
+      if (hint) hint.classList.add('hidden');
+    } else {
+      preview.removeAttribute('src');
+      preview.classList.add('hidden');
+      if (icon) icon.classList.remove('hidden');
+      if (hint) hint.classList.remove('hidden');
+    }
+  }
+
+  function processAvatar(file) {
+    if (!file) return;
+    if (!/^image\//.test(file.type)) {
+      showToast('请选择图片文件', true);
+      return;
+    }
+    var reader = new FileReader();
+    reader.onload = function() {
+      var image = new Image();
+      image.onload = function() {
+        try {
+          var size = Math.min(image.width, image.height);
+          var canvas = document.createElement('canvas');
+          canvas.width = 512;
+          canvas.height = 512;
+          var context = canvas.getContext('2d');
+          context.fillStyle = '#FFFFFF';
+          context.fillRect(0, 0, 512, 512);
+          context.drawImage(
+            image,
+            (image.width - size) / 2,
+            (image.height - size) / 2,
+            size,
+            size,
+            0,
+            0,
+            512,
+            512
+          );
+          setAvatar(canvas.toDataURL('image/jpeg', 0.88));
+          commitActive(true);
+          schedulePreview();
+        } catch (error) {
+          console.error('头像处理失败:', error);
+          showToast('头像处理失败，请换一张图', true);
+        }
+      };
+      image.onerror = function() { showToast('头像图片无法读取', true); };
+      image.src = String(reader.result);
+    };
+    reader.onloaderror = function() { showToast('头像读取失败', true); };
+    reader.readAsDataURL(file);
+  }
+
+  // ---------- 表单数据 ----------
+  function fieldValue(id) {
+    var el = $(id);
+    return el ? String(el.value || '').trim() : '';
+  }
+
+  function setFieldValue(id, value) {
+    var el = $(id);
+    if (el) el.value = value === undefined || value === null ? '' : String(value);
+  }
+
+  function readChipValues(kind) {
+    var values = [];
+    document.querySelectorAll('.' + CHIP_CONFIGS[kind].inputClass).forEach(function(input) {
+      var value = String(input.value || '').trim();
+      if (value) values.push(value);
+    });
+    return values;
+  }
+
+  function collectFormData() {
+    var data = {
+      fullname: fieldValue('fullname'),
+      age: fieldValue('age'),
+      politicalStatus: fieldValue('political-status'),
+      phone: fieldValue('phone'),
+      email: fieldValue('email'),
+      jobIntention: fieldValue('job-intention'),
+      address: fieldValue('address'),
+      website: fieldValue('website'),
+      avatar: $('avatar-preview').classList.contains('hidden') ? null : $('avatar-preview').getAttribute('src'),
+      education: readEntries('education'),
+      experience: readEntries('experience'),
+      projects: readEntries('projects'),
+      campus: readEntries('campus'),
+      papers: readEntries('papers'),
+      patents: readEntries('patents'),
+      copyrights: readEntries('copyrights'),
+      skills: readChipValues('skills').join(', '),
+      honors: readChipValues('honors').join('\n'),
+      certificates: readChipValues('certificates').join('\n'),
+      selfIntro: fieldValue('self-intro')
+    };
+    return data;
+  }
+
+  function commitActive(silent) {
+    var manuscript = activeManuscript();
+    if (!manuscript) return null;
+    manuscript.data = collectFormData();
+    manuscript.updatedAt = nowIso();
+    updateActiveMeta(manuscript);
+    if (autoSave) scheduleSnapshot();
+    if (!silent) setSaveState(autoSave ? '正在保存…' : '仅本次会话');
+    return manuscript;
+  }
+
+  function resetValidation() {
+    document.querySelectorAll('.error-message').forEach(function(el) { el.classList.add('hidden'); });
+    document.querySelectorAll('.form-input-error').forEach(function(el) { el.classList.remove('form-input-error'); });
+  }
+
+  function onFormMutation() {
+    if (!activeManuscript()) return;
+    commitActive(true);
+    schedulePreview();
+    if (autoSave) scheduleSnapshot();
+  }
+
+  function bindFormEvents() {
+    var formPanel = $('form-panel');
+    formPanel.addEventListener('input', function(event) {
+      if (event.target && event.target.id === 'fullname') {
+        var nameError = $('fullname-error');
+        if (nameError) nameError.classList.toggle('hidden', Boolean(event.target.value.trim()));
+      }
+      if (!activeManuscript()) return;
+      setSaveState(autoSave ? '正在保存…' : '仅本次会话');
+      clearTimeout(formDebounce);
+      formDebounce = setTimeout(function() {
+        commitActive(true);
+        schedulePreview();
+      }, 260);
+    });
+    formPanel.addEventListener('change', function(event) {
+      if (!activeManuscript()) return;
+      clearTimeout(formDebounce);
+      formDebounce = setTimeout(function() {
+        commitActive(true);
+        schedulePreview();
+      }, 260);
+    });
+
+    $('phone').addEventListener('input', function() {
+      this.value = this.value.replace(/\D/g, '');
+      var error = $('phone-error');
+      if (this.value.trim() && !isValidChinesePhone(this.value.trim())) {
+        error.classList.remove('hidden');
+        this.classList.add('form-input-error');
+      } else {
+        error.classList.add('hidden');
+        this.classList.remove('form-input-error');
+      }
+    });
+
+    $('email').addEventListener('input', function() {
+      this.value = this.value.replace(/[^a-zA-Z0-9@.]/g, '');
+      var error = $('email-error');
+      var valid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.value.trim());
+      if (this.value.trim() && !valid) {
+        error.classList.remove('hidden');
+        this.classList.add('form-input-error');
+      } else {
+        error.classList.add('hidden');
+        this.classList.remove('form-input-error');
+      }
+    });
+
+    $('avatar-preview-container').addEventListener('click', function() {
+      $('avatar-upload').click();
+    });
+    $('avatar-upload').addEventListener('change', function() {
+      if (this.files && this.files[0]) processAvatar(this.files[0]);
+      this.value = '';
+    });
+  }
+
   function isValidChinesePhone(phone) {
     if (!/^\d{11}$/.test(phone)) return false;
-
-    const prefix3 = phone.substring(0, 3);
-    const prefix4 = phone.substring(0, 4);
-
-    // 三大运营商 + 广电 + 虚拟运营商个人号段（3位前缀）
-    const validPrefixes3 = [
+    var prefix3 = phone.substring(0, 3);
+    var prefix4 = phone.substring(0, 4);
+    var validPrefixes3 = [
       '130', '131', '132', '133', '135', '136', '137', '138', '139',
       '150', '151', '152', '153', '155', '156', '157', '158', '159',
       '162', '165', '166', '167', '171', '172', '173', '175', '176',
@@ -806,618 +521,1133 @@ document.addEventListener('DOMContentLoaded', function() {
       '187', '188', '189', '190', '191', '192', '193', '195', '196',
       '197', '198', '199'
     ];
-
-    // 特殊4位前缀：1340-1348（不含1349卫星号段）、1700-1709（虚拟运营商）
-    const validPrefixes4 = [];
-    for (let i = 0; i <= 8; i++) validPrefixes4.push('134' + i);
-    for (let i = 0; i <= 9; i++) validPrefixes4.push('170' + i);
-
-    return validPrefixes3.includes(prefix3) || validPrefixes4.includes(prefix4);
+    var validPrefixes4 = [];
+    for (var i = 0; i <= 8; i += 1) validPrefixes4.push('134' + i);
+    for (var j = 0; j <= 9; j += 1) validPrefixes4.push('170' + j);
+    return validPrefixes3.indexOf(prefix3) !== -1 || validPrefixes4.indexOf(prefix4) !== -1;
   }
 
-  // 验证步骤1表单
-  function validateStep1() {
-    let isValid = true;
-    
-    // 验证姓名（仅显示错误样式，不阻止提交）
-    const fullname = document.getElementById('fullname');
-    const fullnameError = document.getElementById('fullname-error');
-    if (!fullname.value.trim()) {
-      fullnameError.classList.remove('hidden');
-      fullname.classList.add('form-input-error');
-    } else {
-      fullnameError.classList.add('hidden');
-      fullname.classList.remove('form-input-error');
-    }
-    
-    // 验证电话（仅显示错误样式，不阻止提交）
-    const phone = document.getElementById('phone');
-    const phoneError = document.getElementById('phone-error');
-    if (phone.value.trim() && !isValidChinesePhone(phone.value.trim())) {
-      phoneError.classList.remove('hidden');
-      phone.classList.add('form-input-error');
-    } else {
-      phoneError.classList.add('hidden');
-      phone.classList.remove('form-input-error');
-    }
-    
-    // 验证邮箱（仅显示错误样式，不阻止提交）
-    const email = document.getElementById('email');
-    const emailError = document.getElementById('email-error');
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (email.value.trim() && !emailRegex.test(email.value.trim())) {
-      emailError.classList.remove('hidden');
-      email.classList.add('form-input-error');
-    } else {
-      emailError.classList.add('hidden');
-      email.classList.remove('form-input-error');
-    }
-    
+  // ---------- 稿件应用 ----------
+  function applyManuscript(manuscript) {
+    if (!manuscript) return;
+    var data = manuscript.data || {};
+    setFieldValue('fullname', data.fullname);
+    setFieldValue('age', data.age);
+    setFieldValue('political-status', data.politicalStatus);
+    setFieldValue('phone', data.phone);
+    setFieldValue('email', data.email);
+    setFieldValue('job-intention', data.jobIntention);
+    setFieldValue('address', data.address);
+    setFieldValue('website', data.website);
+    setFieldValue('self-intro', data.selfIntro);
+    setAvatar(data.avatar);
 
+    fillEntries('education', data.education);
+    fillEntries('experience', data.experience);
+    fillEntries('projects', data.projects);
+    fillEntries('campus', data.campus);
+    fillEntries('papers', data.papers);
+    fillEntries('patents', data.patents);
+    fillEntries('copyrights', data.copyrights);
+    fillChips('skills', data.skills, /[,，、;；\n]/);
+    fillChips('honors', data.honors, /\r?\n/);
+    fillChips('certificates', data.certificates, /\r?\n/);
 
-
-    
-    return isValid;
+    resetValidation();
+    previewPageIndex = 0;
+    $('form-scroll').scrollTop = 0;
+    updateHeader(manuscript);
+    setSaveState(autoSave ? '本机自动保存' : '仅本次会话');
   }
-  
-  // 保存步骤1的数据
-  function saveStep1Data() {
-    // 基本信息
-    formData.fullname = document.getElementById('fullname').value.trim();
-    formData.age = document.getElementById('age').value.trim();
-    formData.politicalStatus = document.getElementById('political-status').value.trim();
-    formData.phone = document.getElementById('phone').value.trim();
-    formData.email = document.getElementById('email').value.trim();
-    formData.jobIntention = document.getElementById('job-intention').value.trim();
-    formData.address = document.getElementById('address').value.trim();
-    formData.website = document.getElementById('website').value.trim();
-    
-    // 头像
-    formData.avatar = avatarPreview.classList.contains('hidden') ? null : avatarPreview.src;
-    
-    // 教育经历
-    formData.education = [];
-    document.querySelectorAll('.education-item').forEach(item => {
-      formData.education.push({
-        start: item.querySelector('.education-start').value.trim(),
-        end: item.querySelector('.education-end').value.trim(),
-        school: item.querySelector('.education-school').value.trim(),
-        major: item.querySelector('.education-major').value.trim(),
-        courses: item.querySelector('.education-courses').value.trim()
-      });
-    });
-    
-    // 工作经历
-    formData.experience = [];
-    document.querySelectorAll('.experience-item').forEach(item => {
-      formData.experience.push({
-        start: item.querySelector('.experience-start').value.trim(),
-        end: item.querySelector('.experience-end').value.trim(),
-        company: item.querySelector('.experience-company').value.trim(),
-        position: item.querySelector('.experience-position').value.trim(),
-        description: item.querySelector('.experience-description').value.trim()
-      });
-    });
-    
-    // 项目经历
-    formData.projects = [];
-    document.querySelectorAll('.project-item').forEach(item => {
-      formData.projects.push({
-        name: item.querySelector('.project-name').value.trim(),
-        start: item.querySelector('.project-start').value.trim(),
-        end: item.querySelector('.project-end').value.trim(),
-        role: item.querySelector('.project-role').value.trim(),
-        description: item.querySelector('.project-description').value.trim()
-      });
-    });
 
-    // 校园经历
-    formData.campus = [];
-    document.querySelectorAll('.campus-item').forEach(item => {
-      formData.campus.push({
-        name: item.querySelector('.campus-name').value.trim(),
-        start: item.querySelector('.campus-start').value.trim(),
-        end: item.querySelector('.campus-end').value.trim(),
-        role: item.querySelector('.campus-role').value.trim(),
-        description: item.querySelector('.campus-description').value.trim()
-      });
-    });
-
-    // 论文
-    formData.papers = [];
-    document.querySelectorAll('.paper-item').forEach(item => {
-      formData.papers.push({
-        title: item.querySelector('.paper-title').value.trim(),
-        journal: item.querySelector('.paper-journal').value.trim(),
-        date: item.querySelector('.paper-date').value.trim(),
-        authorOrder: item.querySelector('.paper-author-order').value.trim(),
-        indexType: item.querySelector('.paper-index-type').value,
-        doi: item.querySelector('.paper-doi').value.trim()
-      });
-    });
-
-    // 专利
-    formData.patents = [];
-    document.querySelectorAll('.patent-item').forEach(item => {
-      formData.patents.push({
-        name: item.querySelector('.patent-name').value.trim(),
-        number: item.querySelector('.patent-number').value.trim(),
-        date: item.querySelector('.patent-date').value.trim(),
-        type: item.querySelector('.patent-type').value,
-        status: item.querySelector('.patent-status').value,
-        inventorOrder: item.querySelector('.patent-inventor-order').value.trim()
-      });
-    });
-
-    // 著作权
-    formData.copyrights = [];
-    document.querySelectorAll('.copyright-item').forEach(item => {
-      formData.copyrights.push({
-        name: item.querySelector('.copyright-name').value.trim(),
-        number: item.querySelector('.copyright-number').value.trim(),
-        date: item.querySelector('.copyright-date').value.trim()
-      });
-    });
-
-    // 技能与证书
-    formData.skills = Array.from(document.querySelectorAll('.skill-input')).map(function(el) { return el.value.trim(); }).filter(Boolean).join(', ');
-    formData.honors = Array.from(document.querySelectorAll('.honor-input')).map(function(el) { return el.value.trim(); }).filter(Boolean).join('\n');
-    formData.certificates = Array.from(document.querySelectorAll('.cert-input')).map(function(el) { return el.value.trim(); }).filter(Boolean).join('\n');
-
-    // 自我评价
-    formData.selfIntro = document.getElementById('self-intro').value.trim();
+  function updateHeader(manuscript) {
+    if (!manuscript) {
+      $('editor-manuscript-name').textContent = '未命名稿件';
+      return;
+    }
+    $('editor-manuscript-name').textContent = manuscript.name;
+    $('editor-template-name').textContent = templateName(manuscript.templateId);
+    var chip = $('editor-template-chip');
+    var dot = chip.querySelector('.dot');
+    if (dot) dot.style.background = templateColor(manuscript.templateId);
   }
-  
-  // 生成简历预览（支持多页）
-  async function generateResumePreview() {
-    const container = document.getElementById('resume-preview-container');
-    container.innerHTML = '<div class="text-sm text-gray-500 py-10">正在排版…</div>';
 
-    try {
-      var rendered = await window.ResumeLayout.renderResume({
-        data: formData,
-        templateId: selectedTemplate
+  function updateActiveMeta(manuscript) {
+    var item = document.querySelector('[data-ms-id="' + manuscript.id + '"]');
+    if (!item) return;
+    var meta = item.querySelector('.manuscript-meta');
+    if (meta) meta.textContent = manuscriptMeta(manuscript);
+  }
+
+  function manuscriptMeta(manuscript) {
+    var pages = manuscript.pageCount ? ' · ' + manuscript.pageCount + ' 页' : '';
+    return templateName(manuscript.templateId) + pages + ' · ' + formatTimeAgo(manuscript.updatedAt);
+  }
+
+  // ---------- 稿件列表 ----------
+  function renderRail() {
+    closeManuscriptMenu();
+    var count = $('manuscript-count');
+    count.textContent = String(manuscripts.length);
+    var list = $('manuscript-list');
+    if (!manuscripts.length) {
+      list.innerHTML = '<div class="rail-empty">还没有稿件<br>点击右上角 + 新建</div>';
+      return;
+    }
+    list.innerHTML = manuscripts.map(function(manuscript) {
+      var active = manuscript.id === activeId ? ' is-active' : '';
+      return '<div class="manuscript-item' + active + '" data-ms-id="' + manuscript.id + '">' +
+        '<span class="manuscript-mark" style="background:' + templateColor(manuscript.templateId) + '"></span>' +
+        '<div class="min-w-0 flex-1">' +
+          '<div class="manuscript-name" title="' + escapeHtml(manuscript.name) + '">' + escapeHtml(manuscript.name) + '</div>' +
+          '<div class="manuscript-meta">' + escapeHtml(manuscriptMeta(manuscript)) + '</div>' +
+        '</div>' +
+        '<button class="manuscript-menu-btn flex items-center justify-center" data-menu-id="' + manuscript.id + '" aria-label="稿件操作">' +
+          '<i class="fa fa-ellipsis-v text-[11px]"></i>' +
+        '</button>' +
+      '</div>';
+    }).join('');
+
+    list.querySelectorAll('.manuscript-item').forEach(function(item) {
+      var id = item.getAttribute('data-ms-id');
+      item.addEventListener('click', function(event) {
+        if (event.target.closest('.manuscript-menu-btn')) return;
+        switchManuscript(id);
       });
-      container.innerHTML = '';
-      rendered.pages.forEach(function(page) {
-        container.appendChild(page);
-      });
-      if (rendered.warnings.length) {
-        var warning = document.createElement('div');
-        warning.className = 'w-full rounded-lg bg-amber-50 border border-amber-200 px-4 py-3 text-sm text-amber-800';
-        warning.textContent = rendered.warnings.join('；');
-        container.prepend(warning);
+      var menuButton = item.querySelector('.manuscript-menu-btn');
+      if (menuButton) {
+        menuButton.addEventListener('click', function(event) {
+          event.stopPropagation();
+          openManuscriptMenu(id, menuButton);
+        });
       }
-    } catch (error) {
-      console.error('简历排版失败:', error);
-      container.innerHTML = '<div class="text-sm text-red-600 py-10">简历排版失败，请返回后重试。</div>';
+    });
+  }
+
+  function switchManuscript(id) {
+    if (!id || id === activeId) return;
+    commitActive(true);
+    activeId = id;
+    closeManuscriptMenu();
+    var manuscript = activeManuscript();
+    if (!manuscript) return;
+    applyManuscript(manuscript);
+    renderRail();
+    schedulePreview();
+    if (autoSave) scheduleSnapshot();
+    setSaveState(autoSave ? '本机自动保存' : '仅本次会话');
+    closeMobilePanels();
+  }
+
+  function openManuscriptMenu(id, button) {
+    var menu = $('manuscript-menu');
+    menuManuscriptId = id;
+    menu.classList.remove('hidden');
+    menu.setAttribute('data-menu-ms', id);
+    var rect = button.getBoundingClientRect();
+    var width = 148;
+    menu.style.left = Math.max(10, Math.min(rect.right - width, window.innerWidth - width - 10)) + 'px';
+    menu.style.top = Math.min(rect.bottom + 6, window.innerHeight - 92) + 'px';
+  }
+
+  function closeManuscriptMenu() {
+    menuManuscriptId = null;
+    var menu = $('manuscript-menu');
+    if (menu) menu.classList.add('hidden');
+  }
+
+  function closeMobilePanels() {
+    var rail = document.querySelector('.rail');
+    var preview = document.querySelector('.preview-pane');
+    var backdrop = $('mobile-backdrop');
+    if (rail) rail.classList.remove('is-mobile-open');
+    if (preview) preview.classList.remove('is-mobile-open');
+    if (backdrop) backdrop.classList.remove('is-open');
+    document.body.classList.remove('mobile-panel-open');
+  }
+
+  function openMobileRail() {
+    closeMobilePanels();
+    var rail = document.querySelector('.rail');
+    var backdrop = $('mobile-backdrop');
+    if (!rail) return;
+    rail.classList.add('is-mobile-open');
+    if (backdrop) backdrop.classList.add('is-open');
+    document.body.classList.add('mobile-panel-open');
+  }
+
+  function openMobilePreview() {
+    closeMobilePanels();
+    var preview = document.querySelector('.preview-pane');
+    if (!preview) return;
+    preview.classList.add('is-mobile-open');
+    document.body.classList.add('mobile-panel-open');
+    closeManuscriptMenu();
+    setTimeout(fitPreview, 80);
+  }
+
+  function uniqueCopyName(base) {
+    var trimmed = text(base).slice(0, 36) || '未命名稿件';
+    var candidate = trimmed + '-copy';
+    var index = 2;
+    while (manuscripts.some(function(manuscript) { return manuscript.name === candidate; })) {
+      candidate = trimmed + '-copy-' + index;
+      index += 1;
+    }
+    return candidate.slice(0, 40);
+  }
+
+  function duplicateManuscript(id) {
+    var manuscript = findManuscript(id);
+    if (!manuscript) return;
+    commitActive(true);
+    var copy = createManuscript(uniqueCopyName(manuscript.name), manuscript.templateId, manuscript.data);
+    var index = manuscripts.indexOf(manuscript);
+    manuscripts.splice(index + 1, 0, copy);
+    activeId = copy.id;
+    applyManuscript(copy);
+    renderRail();
+    schedulePreview();
+    if (autoSave) scheduleSnapshot();
+    showToast('已复制为「' + copy.name + '」');
+  }
+
+  function deleteManuscript(id) {
+    var manuscript = findManuscript(id);
+    if (!manuscript) return;
+    pendingImport = null;
+    openConfirm({
+      title: '删除这份稿件？',
+      message: '「' + manuscript.name + '」及其全部填写内容会被删除，此操作无法撤销。',
+      confirmText: '删除稿件',
+      onConfirm: function() {
+        var index = manuscripts.indexOf(manuscript);
+        var wasActive = activeId === manuscript.id;
+        manuscripts.splice(index, 1);
+        if (!manuscripts.length) {
+          activeId = null;
+          previewPages = [];
+          previewSeq += 1;
+          $('preview-canvas').innerHTML = '';
+          renderRail();
+          updateAutoSaveUI();
+          showWelcome();
+          if (autoSave) writeSnapshotNow();
+          return;
+        }
+        if (wasActive) {
+          var next = manuscripts[Math.min(index, manuscripts.length - 1)];
+          activeId = next.id;
+          applyManuscript(next);
+          schedulePreview();
+        }
+        renderRail();
+        if (autoSave) writeSnapshotNow();
+        showToast('稿件已删除');
+      }
+    });
+  }
+
+  // ---------- 启动页 / 工作区 ----------
+  function showWelcome() {
+    $('app-shell').classList.add('hidden');
+    $('welcome-screen').classList.remove('hidden');
+    document.body.style.overflow = '';
+    closeManuscriptMenu();
+    updateWelcomeNote();
+  }
+
+  function updateWelcomeNote() {
+    var note = $('welcome-local-note');
+    if (!note) return;
+    var span = note.querySelector('span');
+    if (!span) return;
+    if (autoSave) {
+      span.textContent = '本机自动保存已开启。启动时会先检查这台电脑上的稿件；也可以随时导出 JSON 或导入备份。';
+    } else {
+      span.textContent = '内容只保存在当前页面。开启本机自动保存后可跨刷新恢复，也可以随时导出 JSON 到电脑。';
     }
   }
 
+  function enterWorkspace() {
+    $('welcome-screen').classList.add('hidden');
+    $('app-shell').classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+    renderRail();
+    var manuscript = activeManuscript();
+    if (manuscript) {
+      applyManuscript(manuscript);
+      schedulePreview();
+    }
+    updateAutoSaveUI();
+  }
 
+  // ---------- 新建稿件 ----------
+  function ensureCreateCards() {
+    var grid = $('create-template-grid');
+    if (!grid || grid.children.length) return;
+    var list = registry();
+    $('create-template-count').textContent = String(list.length);
+    if (!list.length) {
+      grid.innerHTML = '<div class="text-[12px] text-slate-400 py-8 col-span-full text-center">暂无可用模板</div>';
+      return;
+    }
+    if (!selectedCreateTemplate || !isValidTemplateId(selectedCreateTemplate)) {
+      selectedCreateTemplate = String(list[0].id);
+    }
+    grid.innerHTML = list.map(function(tmpl) {
+      var color = tmpl.colors ? tmpl.colors.main : '#165DFF';
+      return '<button type="button" class="create-card" data-template="' + tmpl.id + '" style="--card-color:' + color + '">' +
+        '<div class="create-card-preview" id="create-cover-' + tmpl.id + '">' +
+          '<div class="create-card-skeleton"></div>' +
+        '</div>' +
+        '<div class="create-card-info">' +
+          '<div class="min-w-0">' +
+            '<div class="create-card-name">' + escapeHtml(tmpl.name) + '</div>' +
+            '<div class="create-card-recommend">' + escapeHtml(tmpl.recommend || '') + '</div>' +
+          '</div>' +
+          '<span class="create-card-check"><i class="fa fa-check"></i></span>' +
+        '</div>' +
+      '</button>';
+    }).join('');
+    updateCreateSelection();
+    startCreateCovers();
+  }
 
-  // =========================================================
-  // 草稿保存 / 导入
-  // =========================================================
-  const DRAFT_FORMAT = 'resumecraft-draft';
-  const DRAFT_VERSION = 1;
-  const DRAFT_KEYS = [
-    'fullname', 'age', 'politicalStatus', 'phone', 'email', 'jobIntention',
-    'address', 'website', 'avatar', 'education', 'experience', 'projects',
-    'campus', 'papers', 'patents', 'copyrights', 'skills', 'honors',
-    'certificates', 'selfIntro'
-  ];
-  const draftFileInput = document.getElementById('draft-file-input');
-  let toastTimer = null;
+  function sampleForTemplate(tmpl) {
+    var samples = window.ResumeSamples || {};
+    var sidebar = SIDEBAR_TEMPLATE_IDS[String(tmpl.id)];
+    return sidebar ? samples.sidebar : samples.single;
+  }
 
-  function showDraftToast(message, isError) {
-    const old = document.getElementById('draft-toast');
-    if (old) old.remove();
+  function coverHtml(page, previewHeight) {
+    var height = previewHeight || 260;
+    var scale = height / 1123;
+    var width = Math.round(800 * scale);
+    return '<div style="width:' + width + 'px;height:' + height + 'px;overflow:hidden;background:#fff;pointer-events:none;">' +
+      '<div style="transform:scale(' + scale + ');transform-origin:top left;width:800px;">' +
+        page.outerHTML +
+      '</div>' +
+    '</div>';
+  }
 
-    const toast = document.createElement('div');
-    toast.id = 'draft-toast';
-    toast.textContent = message;
-    toast.style.cssText = [
-      'position:fixed', 'left:50%', 'bottom:32px', 'transform:translate(-50%, 8px)',
-      'max-width:calc(100vw - 48px)', 'padding:10px 18px', 'border-radius:8px',
-      'font-size:14px', 'line-height:20px', 'color:#fff', 'z-index:100',
-      'background:' + (isError ? '#B91C1C' : '#111827'),
-      'box-shadow:0 8px 24px rgba(15,23,42,.18)', 'opacity:0',
-      'transition:opacity .2s ease, transform .2s ease', 'pointer-events:none'
-    ].join(';');
-    document.body.appendChild(toast);
+  function startCreateCovers() {
+    if (createCoversStarted) return;
+    createCoversStarted = true;
+    var list = registry();
+    (async function() {
+      for (var i = 0; i < list.length; i += 1) {
+        var tmpl = list[i];
+        var target = $('create-cover-' + tmpl.id);
+        if (!target) continue;
+        try {
+          var sample = sampleForTemplate(tmpl);
+          var rendered = await window.ResumeLayout.renderResume({
+            data: sample,
+            templateId: tmpl.id
+          });
+          target.innerHTML = coverHtml(rendered.pages[0], target.clientHeight);
+        } catch (error) {
+          console.error('模板封面生成失败:', error);
+          if (target) target.innerHTML = '<div class="text-[10px] text-slate-400 flex items-center justify-center h-full">封面生成失败</div>';
+        }
+      }
+    })();
+  }
 
-    requestAnimationFrame(function() {
-      toast.style.opacity = '1';
-      toast.style.transform = 'translate(-50%, 0)';
+  function updateCreateSelection() {
+    document.querySelectorAll('.create-card').forEach(function(card) {
+      card.classList.toggle('is-selected', card.getAttribute('data-template') === selectedCreateTemplate);
     });
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(function() {
-      toast.style.opacity = '0';
-      toast.style.transform = 'translate(-50%, 8px)';
-      setTimeout(function() { toast.remove(); }, 250);
-    }, 2400);
+    updateCreateButton();
   }
 
-  function draftFileName() {
-    const rawName = (formData.fullname || '我的简历').replace(/[\\/:*?"<>|]/g, '').trim() || '我的简历';
-    const now = new Date();
-    const pad = function(n) { return String(n).padStart(2, '0'); };
-    return rawName + '-草稿-' + now.getFullYear() + pad(now.getMonth() + 1) + pad(now.getDate()) + '.json';
+  function createNameError() {
+    var input = $('manuscript-name-input');
+    var name = text(input.value);
+    if (!name) return '请填写稿件名称';
+    if (name.length > 40) return '稿件名称不能超过 40 个字符';
+    if (manuscripts.some(function(manuscript) { return manuscript.name === name; })) {
+      return '已有同名稿件，请换一个名称';
+    }
+    return '';
   }
 
-  function downloadDraft() {
-    saveStep1Data();
-    const payload = {
+  function setCreateNameError(message) {
+    var input = $('manuscript-name-input');
+    var error = $('manuscript-name-error');
+    input.classList.toggle('is-error', Boolean(message));
+    error.classList.toggle('show', Boolean(message));
+    if (message) error.textContent = message;
+  }
+
+  function updateCreateButton() {
+    var hasTemplate = Boolean(selectedCreateTemplate && isValidTemplateId(selectedCreateTemplate));
+    var name = text($('manuscript-name-input').value);
+    $('create-manuscript-confirm').disabled = !hasTemplate || !name || Boolean(createNameError());
+  }
+
+  function openCreateModal(origin) {
+    createOrigin = origin || 'workspace';
+    closeMobilePanels();
+    if (createOrigin === 'workspace') commitActive(true);
+    closeManuscriptMenu();
+    showModal('create-modal');
+    ensureCreateCards();
+    $('manuscript-name-input').value = '';
+    setCreateNameError('');
+    updateCreateSelection();
+    setTimeout(function() { $('manuscript-name-input').focus(); }, 120);
+  }
+
+  function createManuscriptFromModal() {
+    var name = text($('manuscript-name-input').value);
+    var error = createNameError();
+    if (error) {
+      setCreateNameError(error);
+      return;
+    }
+    if (!selectedCreateTemplate || !isValidTemplateId(selectedCreateTemplate)) {
+      showToast('请选择一个版式', true);
+      return;
+    }
+    var manuscript = createManuscript(name, selectedCreateTemplate, blankResume());
+    manuscripts.push(manuscript);
+    activeId = manuscript.id;
+    hideModal('create-modal');
+    enterWorkspace();
+    applyManuscript(manuscript);
+    renderRail();
+    schedulePreview();
+    if (autoSave) writeSnapshotNow();
+    showToast('已创建「' + manuscript.name + '」');
+  }
+
+  // ---------- 本机保存 ----------
+  function readAutoSaveSetting() {
+    try { return localStorage.getItem(AUTOSAVE_KEY) === '1'; } catch (error) { return false; }
+  }
+  function writeAutoSaveSetting(enabled) {
+    try { localStorage.setItem(AUTOSAVE_KEY, enabled ? '1' : '0'); return true; } catch (error) { return false; }
+  }
+  function readSnapshot() {
+    try {
+      var raw = localStorage.getItem(SNAPSHOT_KEY);
+      if (!raw) return null;
+      var parsed = JSON.parse(raw);
+      if (!parsed || parsed.format !== DRAFT_FORMAT || !Array.isArray(parsed.manuscripts)) return null;
+      var items = parsed.manuscripts.map(function(item) { return sanitizeManuscript(item, '恢复的简历', true); }).filter(Boolean);
+      if (!items.length) return null;
+      var active = items.some(function(item) { return item.id === parsed.activeId; }) ? parsed.activeId : items[0].id;
+      return { manuscripts: items, activeId: active };
+    } catch (error) {
+      return null;
+    }
+  }
+
+  function buildPayload() {
+    return {
       format: DRAFT_FORMAT,
       version: DRAFT_VERSION,
-      savedAt: new Date().toISOString(),
-      templateId: selectedTemplate,
-      data: formData
+      savedAt: nowIso(),
+      activeId: activeId,
+      manuscripts: manuscripts.map(function(manuscript) {
+        return {
+          id: manuscript.id,
+          name: manuscript.name,
+          templateId: manuscript.templateId,
+          createdAt: manuscript.createdAt,
+          updatedAt: manuscript.updatedAt,
+          data: manuscript.data
+        };
+      })
     };
-    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = draftFileName();
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    setTimeout(function() { URL.revokeObjectURL(url); }, 0);
-    showDraftToast('草稿已保存，正在下载 JSON 文件');
   }
 
-  function setDraftValue(id, value) {
-    const el = document.getElementById(id);
+  function writeSnapshotNow() {
+    if (!autoSave) return true;
+    try {
+      localStorage.setItem(SNAPSHOT_KEY, JSON.stringify(buildPayload()));
+      setSaveState('已保存 · ' + formatClock(), true);
+      return true;
+    } catch (error) {
+      console.error('本机自动保存失败:', error);
+      setSaveState('自动保存失败', false);
+      showToast('本机保存空间不足，请下载草稿 JSON 备份', true);
+      return false;
+    }
+  }
+
+  function scheduleSnapshot() {
+    if (!autoSave) return;
+    clearTimeout(snapshotTimer);
+    snapshotTimer = setTimeout(function() { writeSnapshotNow(); }, 600);
+  }
+
+  function setSaveState(message, saved) {
+    var el = $('save-state');
     if (!el) return;
-    el.value = value === undefined || value === null ? '' : String(value);
+    el.textContent = message;
+    el.classList.toggle('is-saved', Boolean(saved));
   }
 
-  function setDraftAvatar(src) {
-    const container = document.getElementById('avatar-preview-container');
-    const icon = container ? container.querySelector('i') : null;
-    const hint = container ? container.querySelector('span') : null;
+  function updateAutoSaveUI() {
+    var toggle = $('autosave-toggle');
+    var dot = $('autosave-dot');
+    var label = $('autosave-status-label');
+    var state = $('settings-autosave-state');
+    var count = $('settings-manuscript-count');
+    if (toggle) toggle.checked = autoSave;
+    if (dot) dot.classList.toggle('is-on', autoSave);
+    if (label) label.textContent = autoSave ? '本机自动保存 · 已开启' : '本地自动保存已关闭';
+    if (state) state.textContent = autoSave ? '已开启' : '已关闭';
+    if (count) count.textContent = manuscripts.length + ' 份';
+    updateWelcomeNote();
+    if (!autoSave) setSaveState('仅本次会话');
+  }
 
-    if (typeof src === 'string' && src.trim()) {
-      avatarPreview.src = src;
-      avatarPreview.classList.remove('hidden');
-      if (icon) icon.classList.add('hidden');
-      if (hint) hint.classList.add('hidden');
-    } else {
-      avatarPreview.removeAttribute('src');
-      avatarPreview.classList.add('hidden');
-      if (icon) icon.classList.remove('hidden');
-      if (hint) hint.classList.remove('hidden');
+  function toggleAutoSave() {
+    var toggle = $('autosave-toggle');
+    if (toggle.checked) {
+      autoSave = true;
+      if (!writeAutoSaveSetting(true)) {
+        autoSave = false;
+        toggle.checked = false;
+        showToast('当前浏览器无法使用本机保存', true);
+        updateAutoSaveUI();
+        return;
+      }
+      updateAutoSaveUI();
+      if (!writeSnapshotNow()) {
+        autoSave = false;
+        writeAutoSaveSetting(false);
+        toggle.checked = false;
+        updateAutoSaveUI();
+        return;
+      }
+      showToast('已开启本机自动保存');
+      return;
     }
-  }
 
-  function draftRecordList(value) {
-    if (!Array.isArray(value)) return [];
-    return value.filter(function(item) {
-      return item && typeof item === 'object' && !Array.isArray(item);
+    openConfirm({
+      title: '关闭本机自动保存？',
+      message: '关闭后刷新页面就不再保留当前稿件，已写入这台电脑的草稿也会清除。建议先下载草稿 JSON。',
+      confirmText: '关闭并清除',
+      onConfirm: function() {
+        autoSave = false;
+        writeAutoSaveSetting(false);
+        try { localStorage.removeItem(SNAPSHOT_KEY); } catch (error) {}
+        updateAutoSaveUI();
+        setSaveState('仅本次会话');
+        showToast('已关闭本机自动保存');
+      },
+      onCancel: function() {
+        toggle.checked = true;
+        updateAutoSaveUI();
+      }
     });
   }
 
-  function fillDraftEntries(config, records) {
-    const container = document.getElementById(config.container);
-    if (!container) return;
-    container.querySelectorAll('.' + config.itemClass).forEach(function(el) { el.remove(); });
+  // ---------- 预览 ----------
+  function schedulePreview() {
+    clearTimeout(previewTimer);
+    previewSeq += 1;
+    previewTimer = setTimeout(function() { renderPreviewNow(); }, 280);
+  }
 
-    const list = draftRecordList(records);
-    if (!list.length) list.push({});
+  function updatePreviewMeta() {
+    var total = Math.max(previewPages.length, 1);
+    $('preview-page-badge').textContent = total + ' 页';
+    $('page-total').textContent = String(total);
+    var select = $('page-select');
+    var options = '';
+    for (var i = 1; i <= total; i += 1) options += '<option value="' + i + '">' + i + '</option>';
+    select.innerHTML = options;
+    select.value = String(previewPageIndex + 1);
+    $('prev-page-btn').disabled = previewPageIndex <= 0;
+    $('next-page-btn').disabled = previewPageIndex >= total - 1;
+  }
 
-    list.forEach(function(record) {
-      document.getElementById(config.addButton).click();
-      const items = container.querySelectorAll('.' + config.itemClass);
-      const item = items[items.length - 1];
-      config.fields.forEach(function(pair) {
-        const input = item.querySelector(pair[0]);
-        if (input) input.value = record[pair[1]] === undefined || record[pair[1]] === null ? '' : String(record[pair[1]]);
+  function showPreviewPage(index) {
+    if (!previewPages.length) return;
+    previewPageIndex = Math.max(0, Math.min(index, previewPages.length - 1));
+    var canvas = $('preview-canvas');
+    canvas.innerHTML = '';
+    var frame = document.createElement('div');
+    frame.id = 'preview-frame';
+    var scaler = document.createElement('div');
+    scaler.id = 'preview-scaler';
+    scaler.appendChild(previewPages[previewPageIndex]);
+    frame.appendChild(scaler);
+    canvas.appendChild(frame);
+    updatePreviewMeta();
+    requestAnimationFrame(fitPreview);
+  }
+
+  function fitPreview() {
+    var stage = $('preview-stage');
+    var frame = $('preview-frame');
+    var scaler = $('preview-scaler');
+    if (!stage || !frame || !scaler) return;
+    var availableWidth = Math.max(200, stage.clientWidth - 36);
+    var availableHeight = Math.max(200, stage.clientHeight - 36);
+    var scale = Math.min(availableWidth / 800, availableHeight / 1123);
+    scale = Math.max(0.22, Math.min(scale, 1.22));
+    frame.style.width = Math.round(800 * scale) + 'px';
+    frame.style.height = Math.round(1123 * scale) + 'px';
+    scaler.style.transform = 'scale(' + scale + ')';
+  }
+
+  function updatePreviewWarning(warnings) {
+    var el = $('preview-warning');
+    var textEl = $('preview-warning-text');
+    if (!warnings || !warnings.length) {
+      el.classList.add('hidden');
+      return;
+    }
+    textEl.textContent = warnings[0];
+    el.classList.remove('hidden');
+  }
+
+  async function renderPreviewNow() {
+    var manuscript = activeManuscript();
+    if (!manuscript) return;
+    var id = manuscript.id;
+    var seq = ++previewSeq;
+    $('preview-page-badge').textContent = '排版中…';
+    try {
+      var rendered = await window.ResumeLayout.renderResume({
+        data: manuscript.data,
+        templateId: manuscript.templateId
       });
-    });
-  }
-
-  function draftTextList(value, pattern) {
-    if (Array.isArray(value)) {
-      return value.map(function(item) { return String(item || '').trim(); }).filter(Boolean);
+      if (seq !== previewSeq || id !== activeId) return;
+      previewPages = rendered.pages;
+      if (previewPageIndex >= previewPages.length) previewPageIndex = 0;
+      manuscript.pageCount = previewPages.length;
+      updatePreviewMeta();
+      showPreviewPage(previewPageIndex);
+      updatePreviewWarning(rendered.warnings);
+      updateActiveMeta(manuscript);
+    } catch (error) {
+      console.error('简历排版失败:', error);
+      $('preview-page-badge').textContent = '排版失败';
+      $('preview-canvas').innerHTML = '<div class="text-[12px] text-red-500 bg-white rounded-lg px-5 py-4 shadow-sm">排版失败，请检查内容后重试。</div>';
+      showToast('简历排版失败，请检查内容', true);
     }
-    if (typeof value === 'string') {
-      return value.split(pattern).map(function(item) { return item.trim(); }).filter(Boolean);
+  }
+
+  // ---------- 导入 ----------
+  function parseDraftFile(raw, fileName) {
+    var parsed;
+    try { parsed = JSON.parse(raw); } catch (error) { throw new Error('文件不是有效的 JSON'); }
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('草稿不是对象');
+
+    var items = [];
+    if (Array.isArray(parsed.manuscripts)) {
+      items = parsed.manuscripts;
+    } else if (parsed.format === LEGACY_DRAFT_FORMAT && parsed.data && typeof parsed.data === 'object') {
+      items = [{ name: parsed.data.fullname || '导入的简历', templateId: parsed.templateId, data: parsed.data }];
+    } else if (parsed.data && typeof parsed.data === 'object' && !Array.isArray(parsed.data)) {
+      items = [{ name: parsed.data.fullname || '导入的简历', templateId: parsed.templateId, data: parsed.data }];
+    } else if (DRAFT_KEYS.some(function(key) { return Object.prototype.hasOwnProperty.call(parsed, key); })) {
+      items = [{ name: parsed.fullname || '导入的简历', templateId: null, data: parsed }];
     }
-    return [];
+    if (!items.length) throw new Error('草稿中没有可识别的稿件');
+
+    var result = items.map(function(item) {
+      return sanitizeManuscript(item, fileName ? fileName.replace(/\.json$/i, '') : '导入的简历');
+    }).filter(Boolean);
+    if (!result.length) throw new Error('草稿中没有有效的简历数据');
+    return result;
   }
 
-  function fillDraftChips(containerId, itemClass, removeClass, values, pattern, addFn) {
-    const container = document.getElementById(containerId);
-    if (!container) return;
-    container.querySelectorAll('.' + itemClass).forEach(function(el) { el.remove(); });
-
-    const list = draftTextList(values, pattern);
-    if (!list.length) list.push('');
-    list.forEach(function(value) { addFn(value); });
-    updateRemoveButtons(container, itemClass, removeClass);
+  function sanitizeManuscript(raw, fallbackName, preserveId) {
+    if (!raw || typeof raw !== 'object') return null;
+    var source = raw.data && typeof raw.data === 'object' ? raw.data : raw;
+    var hasKnown = DRAFT_KEYS.some(function(key) { return Object.prototype.hasOwnProperty.call(source, key); });
+    if (!hasKnown) return null;
+    var data = window.ResumeLayout.normalizeResumeData(source);
+    var name = text(raw.name) || data.fullname || fallbackName || '导入的简历';
+    var templateId = isValidTemplateId(raw.templateId)
+      ? String(raw.templateId)
+      : String((registry()[0] || {}).id || '1');
+    return {
+      id: preserveId && text(raw.id) ? text(raw.id) : uid(),
+      name: name.slice(0, 40) || '导入的简历',
+      templateId: templateId,
+      data: data,
+      createdAt: nowIso(),
+      updatedAt: nowIso(),
+      pageCount: null
+    };
   }
 
-  function resetDraftValidation() {
-    document.querySelectorAll('.error-message').forEach(function(el) { el.classList.add('hidden'); });
-    document.querySelectorAll('.form-input-error').forEach(function(el) { el.classList.remove('form-input-error'); });
+  function openImportPicker() {
+    closeMobilePanels();
+    $('draft-file-input').value = '';
+    $('draft-file-input').click();
   }
 
-  function resetToStepOne() {
-    step2.classList.add('hidden');
-    step3.classList.add('hidden');
-    step1.classList.remove('hidden');
-
-    stepIndicator1.classList.add('step-active');
-    stepIndicator1.classList.remove('step-completed');
-    stepIndicator2.classList.remove('step-active');
-    stepIndicator2.classList.remove('step-completed');
-    stepIndicator3.classList.remove('step-active');
-    stepIndicator3.classList.remove('step-completed');
-    progress12.querySelector('div').classList.remove('w-full');
-    progress23.querySelector('div').classList.remove('w-full');
-
-    const preview = document.getElementById('resume-preview-container');
-    if (preview) preview.innerHTML = '';
-    if (mobileMenu) mobileMenu.classList.add('hidden');
-  }
-
-  function applyDraftTemplate(templateId) {
-    const container = document.getElementById('template-cards-container');
-    selectedTemplate = null;
-    toStep3Btn.disabled = true;
-    if (!container) return;
-
-    container.querySelectorAll('.template-item').forEach(function(item) {
-      item.style.borderColor = 'transparent';
-      item.classList.remove('template-selected');
-      const check = item.querySelector('.template-check');
-      if (check) check.classList.add('hidden');
-    });
-
-    if (templateId === undefined || templateId === null || templateId === '') return;
-
-    let match = null;
-    container.querySelectorAll('.template-item').forEach(function(item) {
-      if (!match && item.getAttribute('data-template') === String(templateId)) match = item;
-    });
-    if (!match) return;
-
-    match.style.borderColor = match.getAttribute('data-color');
-    match.classList.add('template-selected');
-    const check = match.querySelector('.template-check');
-    if (check) check.classList.remove('hidden');
-    selectedTemplate = match.getAttribute('data-template');
-    toStep3Btn.disabled = false;
-  }
-
-  function applyDraft(data, templateId) {
-    setDraftValue('fullname', data.fullname);
-    setDraftValue('age', data.age);
-    setDraftValue('political-status', data.politicalStatus);
-    setDraftValue('phone', data.phone);
-    setDraftValue('email', data.email);
-    setDraftValue('job-intention', data.jobIntention);
-    setDraftValue('address', data.address);
-    setDraftValue('website', data.website);
-    setDraftAvatar(data.avatar);
-
-    fillDraftEntries({
-      container: 'education-container', itemClass: 'education-item', addButton: 'add-education',
-      fields: [
-        ['.education-start', 'start'], ['.education-end', 'end'], ['.education-school', 'school'],
-        ['.education-major', 'major'], ['.education-courses', 'courses']
-      ]
-    }, data.education);
-
-    fillDraftEntries({
-      container: 'experience-container', itemClass: 'experience-item', addButton: 'add-experience',
-      fields: [
-        ['.experience-start', 'start'], ['.experience-end', 'end'], ['.experience-company', 'company'],
-        ['.experience-position', 'position'], ['.experience-description', 'description']
-      ]
-    }, data.experience);
-
-    fillDraftEntries({
-      container: 'project-container', itemClass: 'project-item', addButton: 'add-project',
-      fields: [
-        ['.project-name', 'name'], ['.project-start', 'start'], ['.project-end', 'end'],
-        ['.project-role', 'role'], ['.project-description', 'description']
-      ]
-    }, data.projects);
-
-    fillDraftEntries({
-      container: 'campus-container', itemClass: 'campus-item', addButton: 'add-campus',
-      fields: [
-        ['.campus-name', 'name'], ['.campus-start', 'start'], ['.campus-end', 'end'],
-        ['.campus-role', 'role'], ['.campus-description', 'description']
-      ]
-    }, data.campus);
-
-    fillDraftEntries({
-      container: 'paper-container', itemClass: 'paper-item', addButton: 'add-paper',
-      fields: [
-        ['.paper-title', 'title'], ['.paper-journal', 'journal'], ['.paper-date', 'date'],
-        ['.paper-author-order', 'authorOrder'], ['.paper-index-type', 'indexType'], ['.paper-doi', 'doi']
-      ]
-    }, data.papers);
-
-    fillDraftEntries({
-      container: 'patent-container', itemClass: 'patent-item', addButton: 'add-patent',
-      fields: [
-        ['.patent-name', 'name'], ['.patent-number', 'number'], ['.patent-date', 'date'],
-        ['.patent-type', 'type'], ['.patent-status', 'status'], ['.patent-inventor-order', 'inventorOrder']
-      ]
-    }, data.patents);
-
-    fillDraftEntries({
-      container: 'copyright-container', itemClass: 'copyright-item', addButton: 'add-copyright',
-      fields: [
-        ['.copyright-name', 'name'], ['.copyright-number', 'number'], ['.copyright-date', 'date']
-      ]
-    }, data.copyrights);
-
-    fillDraftChips('skills-container', 'skill-item', 'remove-skill', data.skills, /[,，、;；\n]/, addSkillItem);
-    fillDraftChips('honors-container', 'honor-item', 'remove-honor', data.honors, /\r?\n/, addHonorItem);
-    fillDraftChips('certificates-container', 'cert-item', 'remove-cert', data.certificates, /\r?\n/, addCertItem);
-
-    setDraftValue('self-intro', data.selfIntro);
-
-    resetDraftValidation();
-    resetToStepOne();
-    saveStep1Data();
-    applyDraftTemplate(templateId);
-    coversSignature = null;
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }
-
-  function openDraftPicker() {
-    draftFileInput.click();
-  }
-
-  function handleDraftFile(file) {
+  function handleImportFile(file) {
     if (!file) return;
-    const reader = new FileReader();
+    var reader = new FileReader();
     reader.onload = function() {
       try {
-        const parsed = JSON.parse(String(reader.result));
-        let data = parsed;
-        let templateId = null;
-
-        if (parsed && parsed.format === DRAFT_FORMAT) {
-          if (!parsed.data || typeof parsed.data !== 'object') throw new Error('草稿缺少 data 字段');
-          data = parsed.data;
-          templateId = parsed.templateId === undefined ? null : parsed.templateId;
-        } else if (parsed && parsed.data && typeof parsed.data === 'object' && !Array.isArray(parsed.data)) {
-          data = parsed.data;
-          templateId = parsed.templateId === undefined ? null : parsed.templateId;
-        }
-
-        if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('草稿不是对象');
-        const hasKnownKey = DRAFT_KEYS.some(function(key) { return Object.prototype.hasOwnProperty.call(data, key); });
-        if (!hasKnownKey) throw new Error('草稿没有可识别的简历字段');
-
-        if (!confirm('导入草稿会覆盖当前页面已填写的内容，是否继续？')) return;
-
-        applyDraft(data, templateId);
-        showDraftToast('草稿导入成功，内容已自动填写');
+        var items = parseDraftFile(String(reader.result), file.name);
+        pendingImport = { items: items, fileName: file.name };
+        $('import-summary-title').textContent = '已读取 ' + items.length + ' 份稿件';
+        $('import-file-name').textContent = file.name;
+        $('import-names').innerHTML = items.slice(0, 6).map(function(item) {
+          return '<span class="import-name-pill">' + escapeHtml(item.name) + '</span>';
+        }).join('') + (items.length > 6 ? '<span class="import-name-pill">+' + (items.length - 6) + '</span>' : '');
+        var hasExisting = manuscripts.length > 0;
+        $('import-options').classList.toggle('hidden', !hasExisting);
+        var overwrite = document.querySelector('input[name="import-mode"][value="overwrite"]');
+        var append = document.querySelector('input[name="import-mode"][value="append"]');
+        if (overwrite) overwrite.checked = !hasExisting;
+        if (append) append.checked = hasExisting;
+        showModal('import-modal');
       } catch (error) {
         console.error('草稿导入失败:', error);
-        showDraftToast('草稿导入失败：文件不是有效的 JSON 草稿', true);
+        showToast('导入失败：' + error.message, true);
       } finally {
-        draftFileInput.value = '';
+        $('draft-file-input').value = '';
       }
     };
     reader.onerror = function() {
-      showDraftToast('草稿读取失败，请重试', true);
-      draftFileInput.value = '';
+      showToast('草稿读取失败，请重试', true);
+      $('draft-file-input').value = '';
     };
     reader.readAsText(file, 'utf-8');
   }
 
-  draftFileInput.addEventListener('change', function() {
-    const file = this.files && this.files[0];
-    handleDraftFile(file);
-  });
-
-  ['save-draft-btn', 'save-draft-mobile-btn'].forEach(function(id) {
-    const btn = document.getElementById(id);
-    if (btn) btn.addEventListener('click', downloadDraft);
-  });
-  ['import-draft-btn', 'import-draft-mobile-btn'].forEach(function(id) {
-    const btn = document.getElementById(id);
-    if (btn) btn.addEventListener('click', openDraftPicker);
-  });
-
-  // =========================================================
-  // 演示数据（DEMO_MODE = true 时自动填充）
-  // =========================================================
-  if (DEMO_MODE) {
-    fillDemoData();
+  function confirmImport() {
+    if (!pendingImport) return;
+    var hasExisting = manuscripts.length > 0;
+    var mode = hasExisting
+      ? (document.querySelector('input[name="import-mode"]:checked') || {}).value || 'append'
+      : 'overwrite';
+    var items = pendingImport.items;
+    var previousLength = manuscripts.length;
+    if (mode === 'append') {
+      var appended = items.map(function(item) {
+        var copy = clone(item);
+        copy.id = uid();
+        return copy;
+      });
+      manuscripts = manuscripts.concat(appended);
+      activeId = appended[0].id;
+    } else {
+      manuscripts = items;
+      activeId = items[0].id;
+    }
+    pendingImport = null;
+    hideModal('import-modal');
+    enterWorkspace();
+    var manuscript = activeManuscript();
+    if (manuscript) applyManuscript(manuscript);
+    renderRail();
+    schedulePreview();
+    if (autoSave) writeSnapshotNow();
+    showToast('已导入 ' + items.length + ' 份稿件' + (mode === 'append' && previousLength ? '，追加到现有列表' : ''));
   }
 
-  function fillDemoData() {
-    // 基本信息
-    document.getElementById('fullname').value = '张三';
-    document.getElementById('age').value = '28';
-    document.getElementById('political-status').value = '中共党员';
-    document.getElementById('phone').value = '13800138000';
-    document.getElementById('email').value = 'san.zhang@example.com';
-    document.getElementById('job-intention').value = '前端开发工程师';
-    document.getElementById('address').value = '北京市海淀区中关村大街1号';
-    document.getElementById('website').value = 'https://github.com/zhangsan';
-
-    // 教育经历
-    document.querySelector('.education-start').value = '2018-09';
-    document.querySelector('.education-end').value = '2022-06';
-    document.querySelector('.education-school').value = '北京大学';
-    document.querySelector('.education-major').value = '计算机科学与技术';
-    document.querySelector('.education-courses').value = '数据结构, 操作系统, 计算机网络, 数据库原理';
-
-    // 实习/工作经历
-    document.querySelector('.experience-start').value = '2022-07';
-    document.querySelector('.experience-end').value = '2024-03';
-    document.querySelector('.experience-company').value = '字节跳动';
-    document.querySelector('.experience-position').value = '前端开发工程师';
-    document.querySelector('.experience-description').value = '负责抖音电商后台管理系统开发，基于 React + TypeScript 技术栈，服务日均百万级请求';
-
-    // 项目经历
-    document.querySelector('.project-name').value = '在线简历生成工具';
-    document.querySelector('.project-start').value = '2024-01';
-    document.querySelector('.project-end').value = '2024-03';
-    document.querySelector('.project-role').value = '项目负责人';
-    document.querySelector('.project-description').value = '独立开发 ResumeCraft 简历制作工具，支持7套模板切换、实时预览、PDF导出等功能';
-
-    // 校园经历
-    document.querySelector('.campus-name').value = 'ACM 程序设计竞赛';
-    document.querySelector('.campus-start').value = '2019-09';
-    document.querySelector('.campus-end').value = '2021-06';
-    document.querySelector('.campus-role').value = '队长';
-    document.querySelector('.campus-description').value = '带领团队获得 ICPC 亚洲区域赛银牌，负责算法策略制定与代码实现';
-
-    // 论文
-    document.querySelector('.paper-title').value = '基于深度学习的图像识别方法研究';
-    document.querySelector('.paper-journal').value = '计算机工程与应用';
-    document.querySelector('.paper-date').value = '2023-06';
-    document.querySelector('.paper-author-order').value = '第1作者';
-    document.querySelector('.paper-index-type').value = '核心';
-    document.querySelector('.paper-doi').value = 'https://doi.org/10.xxxxx';
-
-    // 专利
-    document.querySelector('.patent-name').value = '一种图像识别方法及系统';
-    document.querySelector('.patent-number').value = 'CN2023XXXXXX.X';
-    document.querySelector('.patent-date').value = '2023-09';
-    document.querySelector('.patent-type').value = '发明';
-    document.querySelector('.patent-status').value = '授权';
-    document.querySelector('.patent-inventor-order').value = '第1发明人';
-
-    // 著作权
-    document.querySelector('.copyright-name').value = 'ResumeCraft 简历制作系统';
-    document.querySelector('.copyright-number').value = '2023SRXXXXXX';
-    document.querySelector('.copyright-date').value = '2023-12';
-
-    // 技能与证书
-    // 技能（第一个框已存在，直接赋值，后续调用 addSkillItem）
-    document.querySelector('.skill-input').value = 'JavaScript';
-    addSkillItem('TypeScript');
-    addSkillItem('React');
-    addSkillItem('Vue');
-    addSkillItem('Node.js');
-    addSkillItem('HTML5 / CSS3');
-    addSkillItem('Webpack');
-    addSkillItem('Git');
-    addSkillItem('Docker');
-
-    // 荣誉证书
-    document.querySelector('.honor-input').value = '国家奖学金（2021年）';
-    addHonorItem('ACM-ICPC 亚洲区域赛银牌');
-    addHonorItem('校优秀毕业生');
-
-    // 技能证书
-    document.querySelector('.cert-input').value = '大学英语六级（CET-6）';
-    addCertItem('计算机等级考试三级（数据库技术）');
-
-    // 自我评价
-    document.getElementById('self-intro').value = '热爱前端技术，具备扎实的计算机基础和丰富的项目经验，善于团队协作和解决复杂问题，持续关注前沿技术发展。';
+  // ---------- 保存草稿 ----------
+  function exportWorkspace() {
+    if (!manuscripts.length) {
+      showToast('还没有可保存的稿件', true);
+      return;
+    }
+    commitActive(true);
+    var payload = buildPayload();
+    var blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    var url = URL.createObjectURL(blob);
+    var link = document.createElement('a');
+    link.href = url;
+    link.download = 'ResumeCraft-全部稿件-' + dateStamp() + '.json';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(function() { URL.revokeObjectURL(url); }, 0);
+    showToast('已导出 ' + manuscripts.length + ' 份稿件');
   }
-});
+
+  // ---------- 下载 PDF ----------
+  function selectedManuscripts() {
+    return manuscripts.filter(function(manuscript) { return downloadSelection.has(manuscript.id); });
+  }
+
+  function renderDownloadList() {
+    var list = $('download-list');
+    if (!manuscripts.length) {
+      list.innerHTML = '<div class="text-[11px] text-slate-400 py-6 text-center">还没有稿件</div>';
+      updateDownloadUI();
+      return;
+    }
+    list.innerHTML = manuscripts.map(function(manuscript) {
+      var selected = downloadSelection.has(manuscript.id) ? ' is-selected' : '';
+      return '<button type="button" class="download-row' + selected + '" data-download-id="' + manuscript.id + '" aria-pressed="' + (selected ? 'true' : 'false') + '">' +
+        '<span class="selection-dot"><i class="fa fa-check"></i></span>' +
+        '<span class="min-w-0 flex-1">' +
+          '<div class="download-row-name">' + escapeHtml(manuscript.name) + '</div>' +
+          '<div class="download-row-meta">' + escapeHtml(templateName(manuscript.templateId)) + (manuscript.pageCount ? ' · ' + manuscript.pageCount + ' 页' : '') + '</div>' +
+        '</span>' +
+      '</button>';
+    }).join('');
+    updateDownloadUI();
+  }
+
+  function updateDownloadUI() {
+    var rows = document.querySelectorAll('.download-row');
+    rows.forEach(function(row) {
+      var selected = downloadSelection.has(row.getAttribute('data-download-id'));
+      row.classList.toggle('is-selected', selected);
+      row.setAttribute('aria-pressed', selected ? 'true' : 'false');
+      row.disabled = downloadBusy;
+    });
+    var count = $('download-selected-count');
+    if (count) count.textContent = '已选 ' + downloadSelection.size + ' 份';
+    var all = $('download-select-all');
+    if (all) all.textContent = downloadSelection.size === manuscripts.length && manuscripts.length > 0 ? '取消全选' : '全选';
+    var separate = $('download-separate-btn');
+    var merge = $('download-merge-btn');
+    if (separate) separate.disabled = downloadBusy || !downloadSelection.size;
+    if (merge) merge.disabled = downloadBusy || !downloadSelection.size;
+    $('download-list').style.opacity = downloadBusy ? '0.6' : '1';
+  }
+
+  function openDownloadModal() {
+    if (!manuscripts.length) {
+      showToast('还没有可下载的稿件', true);
+      return;
+    }
+    closeMobilePanels();
+    commitActive(true);
+    downloadSelection = new Set(activeId ? [activeId] : []);
+    $('download-progress').textContent = '';
+    $('download-progress').classList.remove('is-error');
+    downloadBusy = false;
+    renderDownloadList();
+    showModal('download-modal');
+  }
+
+  function toggleDownloadSelection(id) {
+    if (downloadBusy) return;
+    if (downloadSelection.has(id)) downloadSelection.delete(id);
+    else downloadSelection.add(id);
+    updateDownloadUI();
+  }
+
+  function setDownloadBusy(busy, message, isError) {
+    downloadBusy = busy;
+    var progress = $('download-progress');
+    progress.textContent = message || '';
+    progress.classList.toggle('is-error', Boolean(isError));
+    $('download-cancel-btn').disabled = busy;
+    var closeButtons = document.querySelectorAll('#download-modal [data-close]');
+    closeButtons.forEach(function(button) { button.disabled = busy; });
+    updateDownloadUI();
+  }
+
+  function safeFileName(name) {
+    return String(name || '简历').replace(/[\/\\:*?"<>|]/g, '').replace(/\.+$/g, '').trim().slice(0, 60) || '简历';
+  }
+
+  function waitForPaint() {
+    return new Promise(function(resolve) {
+      requestAnimationFrame(function() { requestAnimationFrame(resolve); });
+    });
+  }
+
+  async function forEachPdfPage(manuscript, callback) {
+    var rendered = await window.ResumeLayout.renderResume({
+      data: manuscript.data,
+      templateId: manuscript.templateId
+    });
+    if (!rendered.pages.length) throw new Error('没有可导出的页面');
+    var host = $('pdf-host');
+    for (var index = 0; index < rendered.pages.length; index += 1) {
+      host.innerHTML = '';
+      host.appendChild(rendered.pages[index]);
+      await waitForPaint();
+      var canvas = await window.html2canvas(rendered.pages[index], {
+        scale: 2,
+        useCORS: true,
+        logging: false,
+        backgroundColor: '#FFFFFF',
+        width: 800,
+        height: 1123
+      });
+      await callback(canvas, index, rendered.pages.length);
+    }
+    host.innerHTML = '';
+  }
+
+  function addCanvasToPdf(pdf, canvas, newPage) {
+    if (newPage) pdf.addPage();
+    var image = canvas.toDataURL('image/jpeg', 1.0);
+    var height = canvas.height * 210 / canvas.width;
+    pdf.addImage(image, 'JPEG', 0, 0, 210, height);
+  }
+
+  async function generatePdf(merge) {
+    if (downloadBusy) return;
+    var selected = selectedManuscripts();
+    if (!selected.length) {
+      showToast('请至少选择一份稿件', true);
+      return;
+    }
+    if (typeof window.jspdf === 'undefined' || typeof window.html2canvas === 'undefined') {
+      showToast('PDF 组件未加载，请刷新页面重试', true);
+      return;
+    }
+    setDownloadBusy(true, '正在准备排版…');
+    try {
+      var jsPDF = window.jspdf.jsPDF;
+      if (merge) {
+        var merged = new jsPDF('p', 'mm', 'a4');
+        var added = 0;
+        for (var i = 0; i < selected.length; i += 1) {
+          var manuscript = selected[i];
+          setDownloadBusy(true, '正在生成《' + manuscript.name + '》…');
+          await forEachPdfPage(manuscript, async function(canvas) {
+            addCanvasToPdf(merged, canvas, added > 0);
+            added += 1;
+          });
+        }
+        if (!added) throw new Error('没有可导出的页面');
+        merged.save('ResumeCraft-合并稿件-' + dateStamp() + '.pdf');
+      } else {
+        var usedNames = {};
+        for (var j = 0; j < selected.length; j += 1) {
+          var item = selected[j];
+          setDownloadBusy(true, '正在生成《' + item.name + '》（' + (j + 1) + '/' + selected.length + '）…');
+          var pdf = new jsPDF('p', 'mm', 'a4');
+          var pageCount = 0;
+          await forEachPdfPage(item, async function(canvas) {
+            addCanvasToPdf(pdf, canvas, pageCount > 0);
+            pageCount += 1;
+          });
+          if (!pageCount) throw new Error('《' + item.name + '》没有可导出的页面');
+          var base = safeFileName(item.name);
+          if (usedNames[base]) {
+            usedNames[base] += 1;
+            base = base + '-' + usedNames[base];
+          } else {
+            usedNames[base] = 1;
+          }
+          pdf.save(base + '.pdf');
+          await new Promise(function(resolve) { setTimeout(resolve, 180); });
+        }
+      }
+      setDownloadBusy(false, '已生成 PDF');
+      showToast(merge ? '合并 PDF 已生成（' + selected.length + ' 份稿件）' : '已生成 ' + selected.length + ' 个 PDF');
+      setTimeout(function() {
+        if (!downloadBusy) hideModal('download-modal');
+      }, 650);
+    } catch (error) {
+      console.error('PDF 生成失败:', error);
+      setDownloadBusy(false, 'PDF 生成失败，请重试', true);
+      showToast('PDF 生成失败，请重试', true);
+    }
+  }
+
+  // ---------- 弹窗 / 提示 ----------
+  function showModal(id) {
+    var modal = $(id);
+    if (modal) modal.classList.remove('hidden');
+  }
+
+  function hideModal(id) {
+    if (id === 'download-modal' && downloadBusy) return;
+    var modal = $(id);
+    if (modal) modal.classList.add('hidden');
+    if (id === 'create-modal') createOrigin = 'workspace';
+    if (id === 'import-modal') pendingImport = null;
+  }
+
+  function openConfirm(options) {
+    $('confirm-title').textContent = options.title || '确认操作';
+    $('confirm-message').textContent = options.message || '';
+    var ok = $('confirm-ok-btn');
+    ok.textContent = options.confirmText || '确认';
+    ok.classList.add('btn-danger');
+    confirmAction = options.onConfirm || null;
+    confirmCancelAction = options.onCancel || null;
+    showModal('confirm-modal');
+  }
+
+  function closeConfirm(triggerCancel) {
+    var modal = $('confirm-modal');
+    if (modal) modal.classList.add('hidden');
+    var action = confirmAction;
+    var cancel = confirmCancelAction;
+    confirmAction = null;
+    confirmCancelAction = null;
+    if (triggerCancel && cancel) cancel();
+    else if (!triggerCancel && action) action();
+  }
+
+  function showToast(message, isError) {
+    var toast = $('toast');
+    if (!toast) return;
+    toast.textContent = message;
+    toast.classList.toggle('error', Boolean(isError));
+    toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function() { toast.classList.remove('show'); }, 2600);
+  }
+
+  // ---------- 初始化 ----------
+  function bindStaticEvents() {
+    $('welcome-create-btn').addEventListener('click', function() { openCreateModal('welcome'); });
+    $('welcome-import-btn').addEventListener('click', openImportPicker);
+    $('new-manuscript-btn').addEventListener('click', function() { openCreateModal('workspace'); });
+    $('import-draft-btn').addEventListener('click', openImportPicker);
+    $('save-draft-btn').addEventListener('click', exportWorkspace);
+    $('download-pdf-btn').addEventListener('click', openDownloadModal);
+    $('settings-btn').addEventListener('click', function() {
+      closeMobilePanels();
+      updateAutoSaveUI();
+      showModal('settings-modal');
+    });
+    $('mobile-rail-btn').addEventListener('click', function(event) {
+      event.stopPropagation();
+      if (document.querySelector('.rail').classList.contains('is-mobile-open')) closeMobilePanels();
+      else openMobileRail();
+    });
+    $('mobile-preview-btn').addEventListener('click', function(event) {
+      event.stopPropagation();
+      if (document.querySelector('.preview-pane').classList.contains('is-mobile-open')) closeMobilePanels();
+      else openMobilePreview();
+    });
+    $('mobile-backdrop').addEventListener('click', closeMobilePanels);
+    $('autosave-toggle').addEventListener('change', toggleAutoSave);
+
+    $('create-template-grid').addEventListener('click', function(event) {
+      var card = event.target.closest('.create-card');
+      if (!card) return;
+      selectedCreateTemplate = card.getAttribute('data-template');
+      updateCreateSelection();
+    });
+    $('manuscript-name-input').addEventListener('input', function() {
+      var error = createNameError();
+      setCreateNameError(error && this.value.trim() ? error : (this.value.trim() ? '' : ''));
+      updateCreateButton();
+    });
+    $('create-manuscript-confirm').addEventListener('click', createManuscriptFromModal);
+
+    $('draft-file-input').addEventListener('change', function() {
+      if (this.files && this.files[0]) handleImportFile(this.files[0]);
+    });
+    $('import-confirm-btn').addEventListener('click', confirmImport);
+
+    $('download-list').addEventListener('click', function(event) {
+      var row = event.target.closest('.download-row');
+      if (!row) return;
+      toggleDownloadSelection(row.getAttribute('data-download-id'));
+    });
+    $('download-select-all').addEventListener('click', function() {
+      if (downloadBusy) return;
+      if (downloadSelection.size === manuscripts.length) downloadSelection.clear();
+      else manuscripts.forEach(function(manuscript) { downloadSelection.add(manuscript.id); });
+      updateDownloadUI();
+    });
+    $('download-separate-btn').addEventListener('click', function() { generatePdf(false); });
+    $('download-merge-btn').addEventListener('click', function() { generatePdf(true); });
+
+    $('prev-page-btn').addEventListener('click', function() { showPreviewPage(previewPageIndex - 1); });
+    $('next-page-btn').addEventListener('click', function() { showPreviewPage(previewPageIndex + 1); });
+    $('page-select').addEventListener('change', function() { showPreviewPage(Number(this.value) - 1); });
+
+    $('confirm-ok-btn').addEventListener('click', function() { closeConfirm(false); });
+    $('confirm-cancel-btn').addEventListener('click', function() { closeConfirm(true); });
+
+    document.querySelectorAll('[data-close]').forEach(function(button) {
+      button.addEventListener('click', function() {
+        var id = button.getAttribute('data-close');
+        if (id === 'confirm-modal') closeConfirm(true);
+        else if (id === 'download-modal' && downloadBusy) return;
+        else hideModal(id);
+      });
+    });
+
+    document.querySelectorAll('.modal-backdrop').forEach(function(modal) {
+      modal.addEventListener('click', function(event) {
+        if (event.target !== modal) return;
+        if (modal.id === 'confirm-modal') closeConfirm(true);
+        else if (modal.id === 'download-modal' && downloadBusy) return;
+        else hideModal(modal.id);
+      });
+    });
+
+    document.addEventListener('click', function(event) {
+      if (!event.target.closest('#manuscript-menu') && !event.target.closest('.manuscript-menu-btn')) {
+        closeManuscriptMenu();
+      }
+    });
+    $('manuscript-menu').addEventListener('click', function(event) {
+      var action = event.target.closest('[data-menu-action]');
+      if (!action || !menuManuscriptId) return;
+      var id = menuManuscriptId;
+      closeManuscriptMenu();
+      if (action.getAttribute('data-menu-action') === 'duplicate') duplicateManuscript(id);
+      else if (action.getAttribute('data-menu-action') === 'delete') deleteManuscript(id);
+    });
+    $('manuscript-list').addEventListener('scroll', closeManuscriptMenu);
+
+    document.addEventListener('keydown', function(event) {
+      if (event.key !== 'Escape') return;
+      var visible = Array.prototype.slice.call(document.querySelectorAll('.modal-backdrop:not(.hidden)'));
+      if (!visible.length) return;
+      var top = visible[visible.length - 1];
+      if (top.id === 'confirm-modal') closeConfirm(true);
+      else if (top.id === 'download-modal' && downloadBusy) return;
+      else hideModal(top.id);
+    });
+
+    var stage = $('preview-stage');
+    if (window.ResizeObserver) {
+      new window.ResizeObserver(function() {
+        if (resizeFrame) cancelAnimationFrame(resizeFrame);
+        resizeFrame = requestAnimationFrame(fitPreview);
+      }).observe(stage);
+    }
+    window.addEventListener('resize', function() {
+      if (window.innerWidth > 900) closeMobilePanels();
+      requestAnimationFrame(fitPreview);
+    });
+    window.addEventListener('beforeunload', function() {
+      if (!autoSave) return;
+      commitActive(true);
+      writeSnapshotNow();
+    });
+  }
+
+  function init() {
+    capturePrototypes();
+    bindEntryButtons();
+    bindChipButtons();
+    bindFormEvents();
+    bindStaticEvents();
+    document.body.dataset.appReady = '1';
+
+    autoSave = readAutoSaveSetting();
+    updateAutoSaveUI();
+
+    if (autoSave) {
+      var restored = readSnapshot();
+      if (restored) {
+        manuscripts = restored.manuscripts;
+        activeId = restored.activeId;
+        enterWorkspace();
+        setSaveState('已恢复本机草稿', true);
+        return;
+      }
+    }
+
+    showWelcome();
+  }
+
+  document.addEventListener('DOMContentLoaded', init);
+})();

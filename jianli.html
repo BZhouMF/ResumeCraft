@@ -3,13 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ResumeCraft - 专业简历制作工具</title>
+  <title>ResumeCraft - 简历工作台</title>
   <script src="js/tailwindcss.js"></script>
   <link rel="stylesheet" href="vendor/fontawesome/css/font-awesome.min.css">
   <script src="js/jspdf.umd.min.js"></script>
   <script src="js/html2canvas.min.js"></script>
-  
-  <!-- Tailwind 配置 -->
+
   <script>
     tailwind.config = {
       theme: {
@@ -24,140 +23,440 @@
       }
     }
   </script>
-  
-  <style type="text/tailwindcss">
-    @layer utilities {
-      .content-auto {
-        content-visibility: auto;
-      }
-      .step-active {
-        @apply bg-primary text-white border-primary;
-      }
-      .step-completed {
-        @apply bg-green-500 text-white border-green-500;
-      }
-      .template-hover {
-        @apply transition-all duration-300 hover:shadow-xl hover:-translate-y-1;
-      }
-      .template-selected {
-        @apply shadow-lg;
-      }
-      .form-input-focus {
-        @apply focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none;
-      }
-      .form-input-error {
-        @apply border-red-500 focus:border-red-500 focus:ring-red-200;
-      }
-      .error-message {
-        @apply text-red-500 text-xs mt-1;
-      }
-      .resume-page {
-        width: 800px;
-        height: 1123px;
-      }
-      .resume-page:not(:last-child) {
-        margin-bottom: 20px;
-      }
-      @media print {
-        .resume-page {
-          width: 210mm !important;
-          height: 297mm !important;
-          box-shadow: none !important;
-          page-break-after: always;
-        }
-        .resume-page:last-child {
-          page-break-after: auto;
-        }
-      }
+
+  <style>
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      background: #F4F5F7;
+      color: #172033;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    * { box-sizing: border-box; }
+    .workspace-shell { height: 100vh; display: flex; flex-direction: column; background: #F4F5F7; }
+    .workspace-main { flex: 1; min-height: 0; display: flex; background: #E5E8ED; }
+    .rail { width: 248px; flex: 0 0 248px; min-height: 0; display: flex; flex-direction: column; background: #FBFBFC; border-right: 1px solid #E5E8ED; }
+    .editor { flex: 1 1 0; min-width: 0; min-height: 0; display: flex; flex-direction: column; background: #F4F5F7; }
+    .preview-pane { flex: 1 1 0; min-width: 0; min-height: 0; display: flex; flex-direction: column; background: #EEF0F3; border-left: 1px solid #E5E8ED; }
+    .scrollbar-thin { scrollbar-width: thin; scrollbar-color: #CBD2DC transparent; }
+    .scrollbar-thin::-webkit-scrollbar { width: 7px; height: 7px; }
+    .scrollbar-thin::-webkit-scrollbar-thumb { background: #D2D7DF; border-radius: 99px; }
+    .scrollbar-thin::-webkit-scrollbar-track { background: transparent; }
+
+    .welcome-bg {
+      background:
+        radial-gradient(900px 520px at 12% 8%, rgba(22, 93, 255, 0.08), transparent 66%),
+        radial-gradient(720px 500px at 92% 82%, rgba(15, 23, 42, 0.06), transparent 70%),
+        #F5F6F8;
+    }
+    .welcome-grid { background-image: linear-gradient(rgba(23,32,51,.035) 1px, transparent 1px), linear-gradient(90deg, rgba(23,32,51,.035) 1px, transparent 1px); background-size: 32px 32px; }
+    .welcome-sheet { position: absolute; width: 196px; height: 272px; border-radius: 10px; background: #fff; box-shadow: 0 22px 50px rgba(15,23,42,.14); overflow: hidden; }
+    .welcome-sheet::before { content: ""; display: block; height: 38px; background: currentColor; opacity: .93; }
+    .welcome-line { height: 5px; border-radius: 99px; background: #E6E9EF; margin: 0 18px 9px; }
+    .welcome-line.dark { background: #C8CED8; }
+    .welcome-line.short { width: 46%; }
+    .welcome-sheet.dark { color: #172033; }
+    .welcome-sheet.blue { color: #2563EB; }
+    .welcome-sheet.warm { color: #6F4E37; }
+
+    .rail-head { padding: 20px 18px 12px; border-bottom: 1px solid #EEF0F3; }
+    .rail-eyebrow { font-size: 10px; line-height: 14px; letter-spacing: .18em; text-transform: uppercase; color: #98A1AF; font-weight: 700; }
+    .rail-title { display: flex; align-items: center; gap: 8px; font-size: 17px; line-height: 24px; font-weight: 700; color: #172033; margin-top: 4px; }
+    .rail-count { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 20px; border-radius: 99px; background: #EDF1F7; color: #6B7480; font-size: 11px; font-weight: 600; padding: 0 7px; }
+    .rail-list { flex: 1; min-height: 0; overflow-y: auto; padding: 10px 10px 14px; }
+    .manuscript-item { position: relative; display: flex; align-items: center; gap: 10px; padding: 10px 8px 10px 11px; border-radius: 10px; cursor: pointer; transition: background .18s ease, box-shadow .18s ease; }
+    .manuscript-item:hover { background: #F2F4F7; }
+    .manuscript-item.is-active { background: #fff; box-shadow: inset 3px 0 0 #165DFF, 0 1px 2px rgba(15,23,42,.04); }
+    .manuscript-mark { width: 7px; height: 34px; border-radius: 99px; flex: 0 0 7px; opacity: .9; }
+    .manuscript-name { font-size: 13px; line-height: 18px; font-weight: 600; color: #263042; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .manuscript-meta { margin-top: 2px; font-size: 10.5px; line-height: 15px; color: #98A1AF; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .manuscript-menu-btn { width: 26px; height: 26px; border-radius: 6px; color: #98A1AF; flex: 0 0 26px; opacity: .65; }
+    .manuscript-item:hover .manuscript-menu-btn, .manuscript-item.is-active .manuscript-menu-btn { opacity: 1; }
+    .manuscript-menu-btn:hover { background: #EAEDF2; color: #334155; }
+    .rail-empty { padding: 28px 18px; text-align: center; color: #98A1AF; font-size: 12px; line-height: 20px; }
+    .rail-bottom { padding: 12px; border-top: 1px solid #EEF0F3; }
+    .settings-button { width: 100%; display: flex; align-items: center; gap: 10px; padding: 9px 9px; border-radius: 9px; text-align: left; transition: background .18s ease; }
+    .settings-button:hover { background: #F2F4F7; }
+    .settings-gear { width: 30px; height: 30px; border-radius: 8px; background: #EEF1F5; color: #6B7480; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 30px; }
+    .settings-copy { min-width: 0; }
+    .settings-copy strong { display: block; font-size: 12px; line-height: 16px; color: #334155; font-weight: 600; }
+    .settings-copy small { display: block; font-size: 10px; line-height: 14px; color: #98A1AF; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .settings-dot { width: 6px; height: 6px; border-radius: 99px; background: #CBD2DC; display: inline-block; margin-right: 5px; }
+    .settings-dot.is-on { background: #16A34A; box-shadow: 0 0 0 2px rgba(22,163,74,.12); }
+
+    .editor-head, .preview-head { height: 62px; flex: 0 0 62px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 18px; background: rgba(255,255,255,.9); border-bottom: 1px solid #E5E8ED; backdrop-filter: blur(8px); }
+    .pane-eyebrow { font-size: 9.5px; line-height: 13px; letter-spacing: .16em; text-transform: uppercase; color: #A0A8B4; font-weight: 700; }
+    .pane-title { margin-top: 2px; font-size: 15px; line-height: 20px; font-weight: 700; color: #172033; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .template-chip { display: inline-flex; align-items: center; gap: 6px; height: 24px; border-radius: 99px; padding: 0 9px; background: #F1F4F9; color: #526071; font-size: 10.5px; font-weight: 600; white-space: nowrap; }
+    .template-chip .dot { width: 6px; height: 6px; border-radius: 99px; background: #165DFF; }
+    .save-state { font-size: 10.5px; color: #98A1AF; white-space: nowrap; }
+    .save-state.is-saved { color: #15803D; }
+    #form-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 0 0 8px; }
+    #form-panel { max-width: 780px; margin: 0 auto; padding: 16px 16px 42px; }
+
+    #form-panel > .bg-white {
+      background: #fff;
+      border: 1px solid #E7EAEF;
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 12px;
+      box-shadow: 0 1px 2px rgba(15,23,42,.035);
+    }
+    #form-panel h2 { font-size: 14px; line-height: 20px; font-weight: 700; margin-bottom: 12px; display: flex; align-items: center; color: #263042; }
+    #form-panel h2 i { font-size: 13px; color: #165DFF; margin-right: 7px; }
+    #form-panel h3 { font-size: 12px; line-height: 18px; }
+    #form-panel label { display: block; font-size: 11.5px; line-height: 16px; color: #647184; font-weight: 500; margin-bottom: 4px; }
+    #form-panel input[type="text"], #form-panel input[type="number"], #form-panel input[type="tel"], #form-panel input[type="email"], #form-panel input[type="url"], #form-panel textarea, #form-panel select {
+      width: 100%; border: 1px solid #DDE2E9; border-radius: 8px; padding: 7px 9px; font-size: 12.5px; line-height: 18px; color: #172033; background: #fff; outline: none; transition: border-color .16s ease, box-shadow .16s ease;
+    }
+    #form-panel textarea { resize: vertical; min-height: 48px; }
+    #form-panel input:focus, #form-panel textarea:focus, #form-panel select:focus { border-color: #165DFF; box-shadow: 0 0 0 3px rgba(22,93,255,.09); }
+    #form-panel .form-input-error { border-color: #EF4444 !important; }
+    #form-panel .error-message { color: #DC2626; font-size: 10px; line-height: 14px; margin-top: 3px; }
+    #form-panel .grid { gap: 10px; }
+    #form-panel .basic-grid { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 14px; align-items: start; }
+    #form-panel .basic-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    #form-panel .basic-fields > .md\:col-span-2 { grid-column: 1 / -1; }
+    #form-panel .basic-grid > div:first-child { min-width: 0; }
+    #avatar-preview-container { width: 92px !important; height: 92px !important; border-width: 1.5px; }
+    #avatar-preview-container i { font-size: 19px; margin-bottom: 5px; }
+    #avatar-preview-container span { font-size: 10px; line-height: 14px; }
+    #form-panel .education-item, #form-panel .experience-item, #form-panel .project-item, #form-panel .campus-item, #form-panel .paper-item, #form-panel .patent-item, #form-panel .copyright-item {
+      border: 1px solid #EBEEF2; border-radius: 9px; padding: 11px; margin-bottom: 9px; background: #FCFCFD;
+    }
+    #form-panel .remove-item, #form-panel .remove-skill, #form-panel .remove-honor, #form-panel .remove-cert { font-size: 10.5px; }
+    #form-panel .remove-skill, #form-panel .remove-honor, #form-panel .remove-cert { color: #B7BEC8; padding: 6px; }
+    #form-panel .remove-skill:hover, #form-panel .remove-honor:hover, #form-panel .remove-cert:hover { color: #DC2626; }
+    #form-panel .skill-item, #form-panel .honor-item, #form-panel .cert-item { margin-bottom: 7px; gap: 6px; }
+    #form-panel .skill-item input, #form-panel .honor-item input, #form-panel .cert-item input { flex: 1; }
+    #form-panel .md\:col-span-2.flex.justify-end { margin-top: 1px; }
+    #form-panel button.text-primary { font-size: 11.5px; }
+    @media (max-width: 1280px) {
+      #form-panel .basic-fields { grid-template-columns: 1fr; }
+      #form-panel .basic-grid { grid-template-columns: 88px minmax(0, 1fr); }
+      #avatar-preview-container { width: 80px !important; height: 80px !important; }
+    }
+
+    .preview-stage { flex: 1; min-height: 0; overflow: auto; display: flex; align-items: flex-start; justify-content: center; padding: 18px; background-image: radial-gradient(rgba(100,116,139,.16) 1px, transparent 1px); background-size: 18px 18px; }
+    .preview-canvas-wrap { margin: auto; position: relative; }
+    #preview-canvas { display: flex; align-items: flex-start; justify-content: center; width: 100%; min-height: 40px; }
+    #preview-frame { position: relative; overflow: hidden; background: #fff; box-shadow: 0 18px 50px rgba(15,23,42,.18), 0 2px 6px rgba(15,23,42,.08); border-radius: 2px; }
+    #preview-scaler { position: absolute; top: 0; left: 0; width: 800px; height: 1123px; transform-origin: top left; }
+    .preview-footer { height: 58px; flex: 0 0 58px; display: flex; align-items: center; justify-content: center; gap: 12px; background: rgba(255,255,255,.92); border-top: 1px solid #E5E8ED; padding: 0 14px; }
+    .page-nav-btn { width: 30px; height: 30px; border-radius: 8px; border: 1px solid #E1E5EB; background: #fff; color: #475569; display: inline-flex; align-items: center; justify-content: center; transition: all .16s ease; }
+    .page-nav-btn:hover:not(:disabled) { border-color: #C8D0DB; background: #F8FAFC; color: #165DFF; }
+    .page-nav-btn:disabled { opacity: .35; cursor: default; }
+    #page-select { border: 1px solid #E1E5EB; border-radius: 7px; background: #fff; color: #334155; font-size: 11px; height: 28px; padding: 0 4px; outline: none; }
+    .page-counter { font-size: 11px; color: #64748B; white-space: nowrap; }
+    .preview-page-badge { display: inline-flex; align-items: center; height: 23px; padding: 0 9px; border-radius: 99px; background: #F1F4F9; color: #64748B; font-size: 10px; font-weight: 600; }
+    .preview-warning { display: inline-flex; align-items: center; gap: 4px; height: 23px; padding: 0 8px; border-radius: 99px; background: #FEF3C7; color: #92400E; font-size: 10px; font-weight: 600; max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    .modal-backdrop { position: fixed; inset: 0; z-index: 80; display: flex; align-items: center; justify-content: center; padding: 18px; background: rgba(15,23,42,.46); backdrop-filter: blur(5px); }
+    .modal-backdrop.hidden { display: none; }
+    .modal-panel { width: 100%; background: #fff; border-radius: 18px; box-shadow: 0 32px 90px rgba(15,23,42,.35); overflow: hidden; display: flex; flex-direction: column; max-height: calc(100vh - 36px); }
+    .modal-head { padding: 20px 24px 16px; border-bottom: 1px solid #EEF0F3; display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+    .modal-kicker { font-size: 10px; letter-spacing: .18em; text-transform: uppercase; color: #9AA3B0; font-weight: 700; }
+    .modal-title { margin-top: 3px; font-size: 21px; line-height: 28px; font-weight: 700; color: #111827; }
+    .modal-desc { margin-top: 5px; font-size: 12px; line-height: 18px; color: #7B8492; }
+    .modal-close { width: 32px; height: 32px; border-radius: 9px; color: #8B94A1; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 32px; }
+    .modal-close:hover { background: #F2F4F7; color: #334155; }
+    .modal-body { padding: 20px 24px; overflow-y: auto; }
+    .modal-foot { padding: 14px 24px; border-top: 1px solid #EEF0F3; background: #FCFCFD; display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
+    .modal-foot.split { justify-content: space-between; }
+    .btn-secondary { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 36px; padding: 0 14px; border: 1px solid #E1E5EB; border-radius: 9px; background: #fff; color: #475569; font-size: 12px; font-weight: 600; transition: all .16s ease; }
+    .btn-secondary:hover:not(:disabled) { background: #F8FAFC; border-color: #CBD3DE; }
+    .btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 36px; padding: 0 16px; border-radius: 9px; background: #165DFF; color: #fff; font-size: 12px; font-weight: 600; box-shadow: 0 4px 12px rgba(22,93,255,.22); transition: all .16s ease; }
+    .btn-primary:hover:not(:disabled) { background: #0E4FE0; box-shadow: 0 6px 16px rgba(22,93,255,.26); }
+    .btn-primary:disabled, .btn-secondary:disabled { opacity: .48; cursor: default; box-shadow: none; }
+    .btn-danger { background: #DC2626; box-shadow: 0 4px 12px rgba(220,38,38,.2); }
+    .btn-danger:hover:not(:disabled) { background: #B91C1C; }
+    .field-label { display: block; font-size: 12px; line-height: 17px; color: #334155; font-weight: 600; margin-bottom: 6px; }
+    .text-input { width: 100%; height: 40px; border: 1px solid #DDE2E9; border-radius: 9px; padding: 0 12px; font-size: 13px; color: #172033; outline: none; transition: border-color .16s ease, box-shadow .16s ease; }
+    .text-input:focus { border-color: #165DFF; box-shadow: 0 0 0 3px rgba(22,93,255,.09); }
+    .text-input.is-error { border-color: #EF4444; }
+    .field-error { display: none; margin-top: 5px; color: #DC2626; font-size: 11px; line-height: 16px; }
+    .field-error.show { display: block; }
+
+    .create-template-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    .create-card { position: relative; border: 1.5px solid #E5E8ED; border-radius: 13px; padding: 4px; background: #fff; cursor: pointer; transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease; }
+    .create-card:hover { border-color: #C9D1DB; transform: translateY(-1px); box-shadow: 0 8px 22px rgba(15,23,42,.07); }
+    .create-card.is-selected { border-color: #172033; box-shadow: 0 10px 26px rgba(15,23,42,.12); }
+    .create-card.is-selected .create-card-preview { box-shadow: inset 0 0 0 1px rgba(23,32,51,.06); }
+    .create-card-preview { height: 260px; border-radius: 9px; overflow: hidden; background: #F5F6F8; display: flex; align-items: flex-start; justify-content: center; }
+    .create-card-info { padding: 8px 7px 7px; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .create-card-name { font-size: 11.5px; line-height: 16px; font-weight: 700; color: #263042; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .create-card-recommend { font-size: 9.5px; line-height: 13px; color: #98A1AF; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .create-card-check { width: 18px; height: 18px; border-radius: 99px; display: none; align-items: center; justify-content: center; color: #fff; background: #172033; flex: 0 0 18px; font-size: 9px; }
+    .create-card.is-selected .create-card-check { display: inline-flex; }
+    .create-card-skeleton { width: 100%; height: 100%; background: linear-gradient(90deg,#F2F4F7 25%,#F8FAFC 37%,#F2F4F7 63%); background-size: 400% 100%; animation: shimmer 1.4s ease infinite; }
+    @keyframes shimmer { 0% { background-position: 100% 0; } 100% { background-position: 0 0; } }
+    @media (max-width: 1040px) { .create-template-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } .create-card-preview { height: 240px; } }
+    @media (min-width: 1041px) and (max-height: 920px) { .create-card-preview { height: 210px; } }
+    @media (max-width: 720px) { .create-template-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .create-card-preview { height: 220px; } }
+
+    .manuscript-menu { position: fixed; z-index: 70; min-width: 148px; padding: 5px; background: #fff; border: 1px solid #E5E8ED; border-radius: 10px; box-shadow: 0 16px 40px rgba(15,23,42,.18); }
+    .manuscript-menu.hidden { display: none; }
+    .menu-action { width: 100%; display: flex; align-items: center; gap: 8px; padding: 8px 9px; border-radius: 7px; font-size: 11.5px; color: #475569; text-align: left; }
+    .menu-action:hover { background: #F4F6F9; }
+    .menu-action.danger { color: #DC2626; }
+    .menu-action.danger:hover { background: #FEF2F2; }
+
+    .switch-row { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 14px; border: 1px solid #E9ECF1; border-radius: 11px; background: #FCFCFD; cursor: pointer; }
+    .switch-copy strong { display: block; font-size: 12.5px; line-height: 18px; color: #263042; }
+    .switch-copy small { display: block; margin-top: 3px; font-size: 10.5px; line-height: 16px; color: #8A94A3; max-width: 390px; }
+    .switch-control { width: 42px; height: 23px; border-radius: 99px; background: #D7DCE4; position: relative; flex: 0 0 42px; transition: background .18s ease; }
+    .switch-thumb { position: absolute; top: 2px; left: 2px; width: 19px; height: 19px; border-radius: 99px; background: #fff; box-shadow: 0 1px 3px rgba(15,23,42,.2); transition: left .18s ease; }
+    #autosave-toggle:checked + .switch-control { background: #165DFF; }
+    #autosave-toggle:checked + .switch-control .switch-thumb { left: 21px; }
+    #autosave-toggle { position: absolute; opacity: 0; pointer-events: none; }
+    .settings-note { margin-top: 12px; padding: 10px 12px; border-radius: 9px; background: #F6F8FB; color: #7B8492; font-size: 10.5px; line-height: 17px; }
+
+    .import-option { display: flex; align-items: flex-start; gap: 10px; padding: 12px; border: 1px solid #E9ECF1; border-radius: 10px; cursor: pointer; transition: all .16s ease; }
+    .import-option:hover { background: #FBFCFD; }
+    .import-option:has(input:checked) { border-color: #165DFF; background: #F5F8FF; }
+    .import-option input { margin-top: 2px; accent-color: #165DFF; }
+    .import-option strong { display: block; font-size: 12px; line-height: 17px; color: #263042; }
+    .import-option small { display: block; font-size: 10.5px; line-height: 16px; color: #8A94A3; margin-top: 2px; }
+    .import-summary { padding: 12px 14px; border-radius: 10px; background: #F7F8FA; border: 1px solid #EEF0F3; margin-bottom: 14px; }
+    .import-summary strong { font-size: 12px; color: #263042; }
+    .import-summary p { margin-top: 3px; font-size: 10.5px; line-height: 16px; color: #8A94A3; }
+    .import-names { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 5px; }
+    .import-name-pill { display: inline-flex; max-width: 100%; padding: 3px 7px; border-radius: 99px; background: #fff; border: 1px solid #E5E8ED; font-size: 10px; color: #64748B; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    .download-row { display: flex; align-items: center; gap: 11px; width: 100%; padding: 10px; border-radius: 9px; border: 1px solid transparent; text-align: left; transition: all .16s ease; }
+    .download-row:hover { background: #F8FAFC; }
+    .download-row.is-selected { background: #F5F8FF; border-color: #DCE7FF; }
+    .selection-dot { width: 19px; height: 19px; border-radius: 99px; border: 1.5px solid #CED5DF; color: transparent; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 19px; font-size: 9px; transition: all .16s ease; }
+    .download-row.is-selected .selection-dot { background: #165DFF; border-color: #165DFF; color: #fff; }
+    .download-row-name { font-size: 12.5px; line-height: 18px; color: #263042; font-weight: 600; }
+    .download-row-meta { font-size: 10px; line-height: 14px; color: #98A1AF; margin-top: 1px; }
+    .download-list { display: flex; flex-direction: column; gap: 2px; max-height: 300px; overflow-y: auto; }
+    .download-topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 2px 10px 8px; }
+    .download-topbar button { font-size: 10.5px; color: #165DFF; font-weight: 600; }
+    .download-progress { font-size: 10.5px; line-height: 16px; color: #64748B; min-height: 16px; }
+    .download-progress.is-error { color: #DC2626; }
+
+    .toast { position: fixed; left: 50%; bottom: 28px; transform: translate(-50%, 10px); z-index: 120; max-width: calc(100vw - 40px); padding: 9px 16px; border-radius: 9px; background: #111827; color: #fff; font-size: 12px; line-height: 18px; box-shadow: 0 10px 28px rgba(15,23,42,.2); opacity: 0; pointer-events: none; transition: opacity .2s ease, transform .2s ease; }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+    .toast.error { background: #B91C1C; }
+
+    .welcome-action { display: flex; align-items: center; gap: 14px; width: 100%; padding: 18px; border: 1px solid #E2E5EA; border-radius: 14px; background: #fff; text-align: left; transition: all .22s ease; }
+    .welcome-action:hover { border-color: #C8D1DD; transform: translateY(-2px); box-shadow: 0 16px 40px rgba(15,23,42,.09); }
+    .welcome-action-icon { width: 42px; height: 42px; border-radius: 11px; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 42px; }
+    .welcome-action-title { font-size: 15px; line-height: 22px; font-weight: 700; color: #172033; }
+    .welcome-action-desc { margin-top: 3px; font-size: 11px; line-height: 17px; color: #8A94A3; }
+    .welcome-action-arrow { margin-left: auto; color: #A8B0BC; }
+
+    .mobile-only { display: none; }
+    #mobile-backdrop { position: fixed; left: 0; right: 0; top: 60px; bottom: 0; z-index: 55; background: rgba(15,23,42,.28); backdrop-filter: blur(2px); display: none; }
+    #mobile-backdrop.is-open { display: block; }
+    body.mobile-panel-open { overflow: hidden; }
+    @media (max-width: 1180px) {
+      .rail { width: 220px; flex-basis: 220px; }
+      #form-panel { padding: 14px 12px 36px; }
+    }
+    @media (max-width: 900px) {
+      .mobile-only { display: inline-flex; }
+      .rail { display: flex; position: fixed; top: 60px; bottom: 0; left: 0; z-index: 60; width: 278px; flex-basis: 278px; transform: translateX(-102%); transition: transform .22s ease; box-shadow: 18px 0 50px rgba(15,23,42,.16); }
+      .rail.is-mobile-open { transform: none; }
+      .preview-pane { display: flex; position: fixed; top: 60px; bottom: 0; left: 0; right: 0; z-index: 65; transform: translateX(102%); transition: transform .22s ease; border-left: 0; }
+      .preview-pane.is-mobile-open { transform: none; }
+      .editor { background: #F4F5F7; }
+      #form-panel { max-width: 720px; }
+      .header-action-label { display: none; }
+      .header-action { padding: 0 10px; }
+    }
+    @media print {
+      @page { size: A4 portrait; margin: 0; }
+      .resume-page { width: 210mm !important; height: 297mm !important; box-shadow: none !important; page-break-after: always; }
     }
   </style>
 </head>
-<body class="bg-gray-50 font-inter text-gray-800">
-  <!-- 顶部导航 -->
-  <header class="bg-white shadow-sm sticky top-0 z-10">
-    <div class="container mx-auto px-4">
-      <div class="flex justify-between items-center py-4">
-        <div class="flex items-center space-x-2">
-          <i class="fa fa-file-text-o text-primary text-2xl"></i>
-          <h1 class="text-xl font-bold text-primary">ResumeCraft</h1>
+<body>
+  <!-- 启动页：新建 / 导入 -->
+  <div id="welcome-screen" class="welcome-bg min-h-screen flex flex-col">
+    <div class="welcome-grid flex-1 flex flex-col">
+      <div class="max-w-6xl w-full mx-auto px-6 lg:px-8 py-7 flex flex-col min-h-screen">
+        <header class="flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <span class="w-9 h-9 rounded-[11px] bg-slate-900 text-white flex items-center justify-center shadow-sm">
+              <i class="fa fa-file-text-o text-[15px]"></i>
+            </span>
+            <div>
+              <div class="text-[15px] font-bold tracking-[0.02em] text-slate-900">ResumeCraft</div>
+              <div class="text-[9px] tracking-[0.2em] uppercase text-slate-400 font-semibold">Resume workspace</div>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 text-[10px] text-slate-500 bg-white/80 border border-slate-200 rounded-full px-3 py-1.5 backdrop-blur">
+            <i class="fa fa-laptop text-[10px]"></i>
+            <span>本地工作台 · 无服务器</span>
+          </div>
+        </header>
+
+        <main class="flex-1 grid lg:grid-cols-[1.08fr_.92fr] gap-16 items-center py-10 lg:py-14">
+          <section class="max-w-xl">
+            <div class="inline-flex items-center gap-2 text-[10px] tracking-[0.18em] uppercase font-bold text-blue-600">
+              <span class="w-7 h-px bg-blue-600"></span>
+              把经历写成作品
+            </div>
+            <h1 class="mt-5 text-[38px] lg:text-[48px] leading-[1.18] font-bold tracking-[-0.035em] text-slate-900">
+              一份简历，<br><span class="text-slate-500">可以有很多种说法。</span>
+            </h1>
+            <p class="mt-5 text-[13px] leading-[24px] text-slate-600 max-w-lg">
+              为不同岗位准备不同稿件，共用同一套真实经历。左侧管理稿件，中间专注填写，右侧实时看到排版与分页。
+            </p>
+            <div class="mt-7 flex flex-wrap gap-2.5">
+              <span class="inline-flex items-center gap-1.5 rounded-full bg-white/75 border border-slate-200 px-3 py-1.5 text-[10px] text-slate-600"><i class="fa fa-columns text-slate-400"></i> 7 套版式</span>
+              <span class="inline-flex items-center gap-1.5 rounded-full bg-white/75 border border-slate-200 px-3 py-1.5 text-[10px] text-slate-600"><i class="fa fa-copy text-slate-400"></i> 多稿件管理</span>
+              <span class="inline-flex items-center gap-1.5 rounded-full bg-white/75 border border-slate-200 px-3 py-1.5 text-[10px] text-slate-600"><i class="fa fa-file-o text-slate-400"></i> 实时分页</span>
+            </div>
+
+            <div class="relative h-[300px] mt-9 hidden sm:block">
+              <div class="welcome-sheet dark" style="left:0;top:18px;transform:rotate(-8deg);">
+                <div class="welcome-line dark" style="margin-top:22px;width:68%;"></div>
+                <div class="welcome-line short"></div>
+                <div class="px-5 pt-4 space-y-2.5">
+                  <div class="h-[1px] bg-slate-100"></div><div class="h-[1px] bg-slate-100"></div><div class="h-[1px] bg-slate-100"></div>
+                </div>
+                <div class="welcome-line" style="margin-top:16px;width:58%;"></div>
+                <div class="welcome-line short"></div>
+              </div>
+              <div class="welcome-sheet blue" style="left:104px;top:0;transform:rotate(1.5deg);z-index:2;">
+                <div class="welcome-line dark" style="margin-top:22px;width:62%;"></div>
+                <div class="welcome-line short"></div>
+                <div class="px-5 pt-4 space-y-2.5">
+                  <div class="h-[1px] bg-slate-100"></div><div class="h-[1px] bg-slate-100"></div><div class="h-[1px] bg-slate-100"></div>
+                </div>
+                <div class="welcome-line" style="margin-top:16px;width:52%;"></div>
+                <div class="welcome-line short"></div>
+              </div>
+              <div class="welcome-sheet warm" style="left:212px;top:26px;transform:rotate(8deg);">
+                <div class="welcome-line dark" style="margin-top:22px;width:64%;"></div>
+                <div class="welcome-line short"></div>
+                <div class="px-5 pt-4 space-y-2.5">
+                  <div class="h-[1px] bg-slate-100"></div><div class="h-[1px] bg-slate-100"></div><div class="h-[1px] bg-slate-100"></div>
+                </div>
+                <div class="welcome-line" style="margin-top:16px;width:54%;"></div>
+                <div class="welcome-line short"></div>
+              </div>
+            </div>
+          </section>
+
+          <section class="w-full max-w-md justify-self-end">
+            <div class="text-[10px] tracking-[0.18em] uppercase font-bold text-slate-400 mb-3">开始</div>
+            <div class="space-y-3">
+              <button id="welcome-create-btn" class="welcome-action">
+                <span class="welcome-action-icon bg-slate-900 text-white"><i class="fa fa-plus text-[15px]"></i></span>
+                <span class="min-w-0">
+                  <span class="welcome-action-title block">新建简历</span>
+                  <span class="welcome-action-desc block">填写稿件名称，选择一套版式，从空白开始</span>
+                </span>
+                <i class="fa fa-long-arrow-right welcome-action-arrow text-[13px]"></i>
+              </button>
+              <button id="welcome-import-btn" class="welcome-action">
+                <span class="welcome-action-icon bg-blue-50 text-blue-600"><i class="fa fa-upload text-[14px]"></i></span>
+                <span class="min-w-0">
+                  <span class="welcome-action-title block">导入草稿</span>
+                  <span class="welcome-action-desc block">读取之前导出的 JSON，恢复全部稿件与版式</span>
+                </span>
+                <i class="fa fa-long-arrow-right welcome-action-arrow text-[13px]"></i>
+              </button>
+            </div>
+            <p id="welcome-local-note" class="mt-4 text-[10px] leading-[17px] text-slate-400 flex items-start gap-2">
+              <i class="fa fa-lock mt-1 text-[10px]"></i>
+              <span>内容只保存在这台电脑。开启本机自动保存后可跨刷新恢复，也可以随时导出 JSON。</span>
+            </p>
+          </section>
+        </main>
+
+        <footer class="py-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 border-t border-slate-200/70 text-[9.5px] text-slate-400">
+          <span>ResumeCraft · 纯前端简历工作台</span>
+          <span>草稿格式 v2 · 支持多稿件、头像与全部动态经历</span>
+        </footer>
+      </div>
+    </div>
+  </div>
+
+  <!-- 工作区 -->
+  <div id="app-shell" class="workspace-shell hidden">
+    <header class="h-[60px] flex-none bg-white border-b border-slate-200/80 flex items-center justify-between px-4 lg:px-5 gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <span class="w-8 h-8 rounded-[10px] bg-slate-900 text-white flex items-center justify-center flex-none">
+          <i class="fa fa-file-text-o text-[13px]"></i>
+        </span>
+        <div class="min-w-0 hidden sm:block">
+          <div class="text-[13px] font-bold text-slate-900 leading-[17px]">ResumeCraft</div>
+          <div class="text-[8.5px] tracking-[0.2em] uppercase text-slate-400 font-semibold leading-[11px]">Resume workspace</div>
         </div>
-        <div class="hidden md:flex items-center space-x-5">
-          <button id="import-draft-btn" class="flex items-center gap-1 text-sm text-gray-600 hover:text-primary transition-colors">
-            <i class="fa fa-upload"></i><span>导入草稿</span>
-          </button>
-          <button id="save-draft-btn" class="flex items-center gap-1 text-sm text-gray-600 hover:text-primary transition-colors">
-            <i class="fa fa-download"></i><span>保存草稿</span>
-          </button>
-          <a href="#" class="text-gray-600 hover:text-primary transition-colors">帮助</a>
-          <a href="#" class="text-gray-600 hover:text-primary transition-colors">模板库</a>
-          <button id="theme-toggle" class="p-2 rounded-full hover:bg-gray-100 transition-colors">
-            <i class="fa fa-moon-o text-gray-600"></i>
-          </button>
-        </div>
-        <input type="file" id="draft-file-input" accept=".json,application/json" class="hidden">
-        <button class="md:hidden text-gray-600" id="mobile-menu-button">
-          <i class="fa fa-bars text-xl"></i>
+        <span class="hidden lg:inline-flex items-center h-5 rounded-full bg-slate-50 border border-slate-200 px-2 text-[9px] text-slate-500 ml-1">本地工作区</span>
+        <button id="mobile-rail-btn" class="mobile-only w-8 h-8 rounded-lg text-slate-500 hover:bg-slate-50 items-center justify-center" title="打开稿件列表">
+          <i class="fa fa-bars text-[13px]"></i>
         </button>
       </div>
-      <!-- 移动端菜单 -->
-      <div id="mobile-menu" class="hidden md:hidden bg-white border-t">
-        <div class="container mx-auto px-4 py-3 flex flex-col space-y-3">
-          <button id="import-draft-mobile-btn" class="flex items-center space-x-2 text-gray-600 py-2">
-            <i class="fa fa-upload"></i><span>导入草稿</span>
-          </button>
-          <button id="save-draft-mobile-btn" class="flex items-center space-x-2 text-gray-600 py-2">
-            <i class="fa fa-download"></i><span>保存草稿</span>
-          </button>
-          <a href="#" class="text-gray-600 hover:text-primary transition-colors py-2">帮助</a>
-          <a href="#" class="text-gray-600 hover:text-primary transition-colors py-2">模板库</a>
-          <button class="flex items-center space-x-2 text-gray-600 py-2">
-            <i class="fa fa-moon-o"></i>
-            <span>切换主题</span>
-          </button>
-        </div>
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <button id="mobile-preview-btn" class="mobile-only w-8 h-8 rounded-lg text-slate-500 hover:bg-slate-50 items-center justify-center" title="打开预览">
+          <i class="fa fa-eye text-[13px]"></i>
+        </button>
+        <button id="import-draft-btn" class="header-action h-9 px-3 rounded-lg text-[11px] font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-50 inline-flex items-center gap-1.5" title="导入草稿 JSON">
+          <i class="fa fa-upload text-[11px]"></i><span class="header-action-label">导入</span>
+        </button>
+        <button id="save-draft-btn" class="header-action h-9 px-3 rounded-lg text-[11px] font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-50 inline-flex items-center gap-1.5" title="把全部稿件保存为一个 JSON 文件">
+          <i class="fa fa-floppy-o text-[11px]"></i><span class="header-action-label">保存草稿</span>
+        </button>
+        <button id="print-resume-btn" class="header-action h-9 px-3 rounded-lg text-[11px] font-medium text-slate-400 bg-slate-50 border border-slate-200 inline-flex items-center gap-1.5 cursor-not-allowed" disabled title="打印功能暂未开放">
+          <i class="fa fa-print text-[11px]"></i><span class="header-action-label">打印</span><span class="hidden xl:inline text-[9px] text-slate-400">暂未开放</span>
+        </button>
+        <button id="download-pdf-btn" class="h-9 px-4 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-semibold inline-flex items-center gap-1.5 shadow-sm transition-colors">
+          <i class="fa fa-file-pdf-o text-[11px]"></i><span>下载 PDF</span>
+        </button>
       </div>
-    </div>
-  </header>
+    </header>
 
-  <!-- 主内容区 -->
-  <main class="container mx-auto px-4 py-8">
-    <!-- 进度指示器 -->
-    <div class="mb-10">
-      <div class="flex items-center justify-between max-w-3xl mx-auto">
-        <div class="flex flex-col items-center">
-          <div id="step-indicator-1" class="w-10 h-10 rounded-full border-2 step-active flex items-center justify-center mb-2">
-            1
+    <main class="workspace-main">
+      <aside class="rail">
+        <div class="rail-head">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="rail-eyebrow">Documents</div>
+              <div class="rail-title">稿件 <span id="manuscript-count" class="rail-count">0</span></div>
+            </div>
+            <button id="new-manuscript-btn" class="w-8 h-8 rounded-lg bg-slate-900 text-white flex items-center justify-center hover:bg-slate-800 transition-colors mt-0.5" title="新建稿件">
+              <i class="fa fa-plus text-[11px]"></i>
+            </button>
           </div>
-          <span class="text-sm font-medium">填写信息</span>
         </div>
-        <div id="progress-1-2" class="flex-1 h-1 mx-4 bg-gray-200">
-          <div class="h-full bg-primary w-0 transition-all duration-500"></div>
+        <div id="manuscript-list" class="rail-list scrollbar-thin"></div>
+        <div class="rail-bottom">
+          <button id="settings-btn" class="settings-button">
+            <span class="settings-gear"><i class="fa fa-cog text-[13px]"></i></span>
+            <span class="settings-copy">
+              <strong>设置</strong>
+              <small><span id="autosave-dot" class="settings-dot"></span><span id="autosave-status-label">本地自动保存已关闭</span></small>
+            </span>
+          </button>
         </div>
-        <div class="flex flex-col items-center">
-          <div id="step-indicator-2" class="w-10 h-10 rounded-full border-2 border-gray-300 text-gray-500 flex items-center justify-center mb-2">
-            2
-          </div>
-          <span class="text-sm font-medium">选择模板</span>
-        </div>
-        <div id="progress-2-3" class="flex-1 h-1 mx-4 bg-gray-200">
-          <div class="h-full bg-primary w-0 transition-all duration-500"></div>
-        </div>
-        <div class="flex flex-col items-center">
-          <div id="step-indicator-3" class="w-10 h-10 rounded-full border-2 border-gray-300 text-gray-500 flex items-center justify-center mb-2">
-            3
-          </div>
-          <span class="text-sm font-medium">预览下载</span>
-        </div>
-      </div>
-    </div>
+      </aside>
 
-    <!-- 步骤1: 填写信息 -->
-    <section id="step-1" class="space-y-6">
+      <section class="editor">
+        <div class="editor-head">
+          <div class="min-w-0">
+            <div class="pane-eyebrow">Editing</div>
+            <h2 id="editor-manuscript-name" class="pane-title">未命名稿件</h2>
+          </div>
+          <div class="flex items-center gap-2.5 flex-none">
+            <span id="editor-template-chip" class="template-chip"><span class="dot"></span><span id="editor-template-name">版式</span></span>
+            <span id="save-state" class="save-state">仅本次会话</span>
+          </div>
+        </div>
+        <div id="form-scroll" class="scrollbar-thin">
+          <div id="form-panel">
+
       <div class="bg-white rounded-xl shadow-sm p-6 mb-6">
         <h2 class="text-xl font-semibold mb-4 flex items-center">
           <i class="fa fa-user-circle text-primary mr-2"></i>基本信息
         </h2>
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="basic-grid grid gap-4">
           <!-- 头像上传区域 -->
           <div class="md:col-span-1 flex flex-col items-center">
             <label class="block text-sm font-medium text-gray-700 mb-2 text-center">头像</label>
@@ -170,7 +469,7 @@
             <p class="text-xs text-gray-500 text-center">支持JPG、PNG格式，建议尺寸1:1</p>
           </div>
           
-          <div class="md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="basic-fields grid grid-cols-1 gap-4">
             <div>
               <label class="block text-sm font-medium text-gray-700 mb-1">姓名 <span class="text-red-500">*</span></label>
               <input type="text" id="fullname" class="w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="请输入您的姓名">
@@ -613,80 +912,210 @@
           <textarea id="self-intro" class="w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" rows="4" placeholder="请简要介绍自己的优势、职业规划等"></textarea>
         </div>
       </div>
-
-      <div class="flex justify-end">
-        <button id="to-step-2" class="bg-primary hover:bg-primary/90 text-white px-6 py-3 rounded-lg transition-colors flex items-center shadow-sm hover:shadow">
-          下一步 <i class="fa fa-arrow-right ml-2"></i>
-        </button>
-      </div>
-    </section>
-
-    <!-- 步骤2: 模板选择 -->
-    <section id="step-2" class="hidden space-y-6">
-      <h2 class="text-2xl font-semibold text-center mb-8">选择您喜欢的简历模板</h2>
-      
-      <div id="template-cards-container" class="flex justify-center flex-wrap items-start gap-6">
-        <!-- 模板卡片将由 JavaScript 从 templateRegistry 动态生成 -->
-      </div>
-      
-      <div class="flex justify-between">
-        <button id="back-to-step-1" class="border border-gray-300 bg-white hover:bg-gray-50 text-gray-700 px-6 py-3 rounded-lg transition-colors flex items-center shadow-sm">
-          <i class="fa fa-arrow-left mr-2"></i> 上一步
-        </button>
-        <button id="to-step-3" class="bg-primary hover:bg-primary/90 text-white px-6 py-3 rounded-lg transition-colors flex items-center shadow-sm hover:shadow" disabled>
-          下一步 <i class="fa fa-arrow-right ml-2"></i>
-        </button>
-      </div>
-    </section>
-
-    <!-- 步骤3: 简历预览与下载 -->
-    <section id="step-3" class="hidden space-y-6">
-      <h2 class="text-2xl font-semibold text-center mb-8">简历预览与下载</h2>
-      
-      <div class="bg-white p-4 rounded-xl shadow-sm mb-6 overflow-x-auto flex justify-center">
-        <div id="resume-preview-container" class="flex flex-col items-center">
-          <!-- 简历内容将通过JS动态生成 -->
+          </div>
         </div>
-      </div>
-      
-      <div class="flex justify-between">
-        <button id="back-to-step-2" class="border border-gray-300 bg-white hover:bg-gray-50 text-gray-700 px-6 py-3 rounded-lg transition-colors flex items-center shadow-sm">
-          <i class="fa fa-arrow-left mr-2"></i> 上一步
-        </button>
-        <div class="flex gap-4">
-          <button id="print-resume" class="border border-gray-300 bg-white hover:bg-gray-50 text-gray-700 px-6 py-3 rounded-lg transition-colors flex items-center shadow-sm">
-            <i class="fa fa-print mr-2"></i> 打印
-          </button>
-          <button id="download-pdf" class="bg-primary hover:bg-primary/90 text-white px-6 py-3 rounded-lg transition-colors flex items-center shadow-sm hover:shadow">
-            <i class="fa fa-download mr-2"></i> 下载PDF
-          </button>
-        </div>
-      </div>
-    </section>
-  </main>
+      </section>
 
-  <!-- 格式警告弹窗（手机号 + 邮箱共用） -->
-  <div id="format-warning-modal" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 hidden">
-    <div class="bg-white rounded-xl p-6 max-w-sm mx-4 shadow-2xl">
-      <div class="flex items-center mb-3">
-        <div class="w-10 h-10 rounded-full bg-yellow-100 flex items-center justify-center mr-3">
-          <i class="fa fa-exclamation-triangle text-yellow-600"></i>
+      <section class="preview-pane">
+        <div class="preview-head">
+          <div>
+            <div class="pane-eyebrow">Live preview</div>
+            <h2 class="pane-title">实时预览</h2>
+          </div>
+          <div class="flex items-center gap-1.5 flex-none">
+            <span id="preview-warning" class="preview-warning hidden"><i class="fa fa-exclamation-triangle"></i><span id="preview-warning-text"></span></span>
+            <span id="preview-page-badge" class="preview-page-badge">1 页</span>
+          </div>
         </div>
-        <h3 class="text-lg font-semibold text-gray-800">信息格式提示</h3>
+        <div id="preview-stage" class="preview-stage scrollbar-thin">
+          <div class="preview-canvas-wrap">
+            <div id="preview-canvas"></div>
+          </div>
+        </div>
+        <div class="preview-footer">
+          <button id="prev-page-btn" class="page-nav-btn" title="上一页" disabled><i class="fa fa-angle-left"></i></button>
+          <div class="page-counter">第 <select id="page-select"><option>1</option></select> / <span id="page-total">1</span> 页</div>
+          <button id="next-page-btn" class="page-nav-btn" title="下一页" disabled><i class="fa fa-angle-right"></i></button>
+        </div>
+      </section>
+    </main>
+    <div id="mobile-backdrop"></div>
+  </div>
+
+  <!-- 新建稿件 / 选择版式 -->
+  <div id="create-modal" class="modal-backdrop hidden">
+    <div class="modal-panel" style="max-width:1120px;">
+      <div class="modal-head">
+        <div>
+          <div class="modal-kicker">New document</div>
+          <h3 class="modal-title">新建一份简历稿件</h3>
+          <p class="modal-desc">先给稿件起个名字，再挑一套版式。模板封面使用示例内容展示真实效果，创建后表单保持空白。</p>
+        </div>
+        <button class="modal-close" data-close="create-modal" aria-label="关闭"><i class="fa fa-times"></i></button>
       </div>
-      <div id="warning-error-list" class="text-gray-600 mb-4 space-y-2">
-        <!-- 错误信息由 JS 动态填充 -->
+      <div class="modal-body scrollbar-thin">
+        <div class="max-w-md mb-6">
+          <label for="manuscript-name-input" class="field-label">稿件名称 <span class="text-red-500">*</span></label>
+          <input id="manuscript-name-input" type="text" class="text-input" maxlength="40" placeholder="例如：后端开发 · 成都">
+          <p id="manuscript-name-error" class="field-error">请填写稿件名称</p>
+        </div>
+        <div class="flex items-end justify-between gap-3 mb-3">
+          <div>
+            <div class="text-[12px] font-semibold text-slate-800">选择版式</div>
+            <div class="text-[10px] text-slate-400 mt-1">封面为示例内容，仅用于比较风格</div>
+          </div>
+          <div class="text-[10px] text-slate-400"><span id="create-template-count">7</span> 套可用</div>
+        </div>
+        <div id="create-template-grid" class="create-template-grid"></div>
       </div>
-      <p class="text-gray-500 text-sm mb-6">可点击"返回修改"修正，或直接"继续"下一步。</p>
-      <div class="flex justify-end gap-3">
-        <button id="warning-back" class="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors">返回修改</button>
-        <button id="warning-continue" class="px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary/90 transition-colors">继续</button>
+      <div class="modal-foot split">
+        <div class="text-[10px] text-slate-400 flex items-center gap-1.5"><i class="fa fa-info-circle"></i> 同一份稿件可在左侧随时复制成多个版本</div>
+        <div class="flex items-center gap-2">
+          <button class="btn-secondary" data-close="create-modal">取消</button>
+          <button id="create-manuscript-confirm" class="btn-primary" disabled><i class="fa fa-arrow-right"></i> 创建并开始填写</button>
+        </div>
       </div>
     </div>
   </div>
 
+  <!-- 设置 -->
+  <div id="settings-modal" class="modal-backdrop hidden">
+    <div class="modal-panel" style="max-width:480px;">
+      <div class="modal-head">
+        <div>
+          <div class="modal-kicker">Preferences</div>
+          <h3 class="modal-title">本机设置</h3>
+          <p class="modal-desc">所有设置只影响这台电脑，不会上传。</p>
+        </div>
+        <button class="modal-close" data-close="settings-modal" aria-label="关闭"><i class="fa fa-times"></i></button>
+      </div>
+      <div class="modal-body">
+        <label class="switch-row" for="autosave-toggle">
+          <span class="switch-copy">
+            <strong>本机自动保存</strong>
+            <small>开启后，稿件内容会保存在浏览器中；重新打开时自动恢复，仍有“保存草稿”按钮可导出 JSON。</small>
+          </span>
+          <input type="checkbox" id="autosave-toggle">
+          <span class="switch-control"><span class="switch-thumb"></span></span>
+        </label>
+        <div class="settings-note">
+          <div class="flex items-center justify-between gap-3">
+            <span>自动保存状态</span>
+            <strong id="settings-autosave-state" class="text-[11px] text-slate-700">已关闭</strong>
+          </div>
+          <div class="flex items-center justify-between gap-3 mt-1.5">
+            <span>当前稿件</span>
+            <strong id="settings-manuscript-count" class="text-[11px] text-slate-700">0 份</strong>
+          </div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn-secondary" data-close="settings-modal">完成</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 导入模式 -->
+  <div id="import-modal" class="modal-backdrop hidden">
+    <div class="modal-panel" style="max-width:540px;">
+      <div class="modal-head">
+        <div>
+          <div class="modal-kicker">Import</div>
+          <h3 class="modal-title">导入草稿</h3>
+          <p class="modal-desc">确认文件内容，再选择如何放入当前工作区。</p>
+        </div>
+        <button class="modal-close" data-close="import-modal" aria-label="关闭"><i class="fa fa-times"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="import-summary">
+          <strong id="import-summary-title">已读取 0 份稿件</strong>
+          <p id="import-file-name" class="break-all">—</p>
+          <div id="import-names" class="import-names"></div>
+        </div>
+        <div id="import-options" class="space-y-2.5">
+          <label class="import-option">
+            <input type="radio" name="import-mode" value="overwrite" checked>
+            <span><strong>覆盖当前全部稿件</strong><small>导入文件成为唯一内容，适合换设备后完整恢复。</small></span>
+          </label>
+          <label class="import-option">
+            <input type="radio" name="import-mode" value="append">
+            <span><strong>追加到现有列表</strong><small>保留当前稿件，把导入内容按顺序加到后面。</small></span>
+          </label>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn-secondary" data-close="import-modal">取消</button>
+        <button id="import-confirm-btn" class="btn-primary"><i class="fa fa-check"></i> 导入并打开</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 下载选择 -->
+  <div id="download-modal" class="modal-backdrop hidden">
+    <div class="modal-panel" style="max-width:560px;">
+      <div class="modal-head">
+        <div>
+          <div class="modal-kicker">Export</div>
+          <h3 class="modal-title">下载 PDF</h3>
+          <p class="modal-desc">选择要导出的稿件。可以分别下载，也可以合并成一份。</p>
+        </div>
+        <button class="modal-close" data-close="download-modal" aria-label="关闭"><i class="fa fa-times"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="download-topbar">
+          <button id="download-select-all" type="button">全选</button>
+          <span id="download-selected-count" class="text-[10.5px] text-slate-500">已选 0 份</span>
+        </div>
+        <div id="download-list" class="download-list scrollbar-thin"></div>
+        <div class="mt-3 flex items-start gap-2 text-[10px] leading-[16px] text-slate-400">
+          <i class="fa fa-info-circle mt-0.5"></i>
+          <span>分别下载会生成多个 PDF；合并下载会按列表顺序把所有选中稿件合成一个文件。当前导出为图片型 PDF，排版与右侧预览一致。</span>
+        </div>
+        <div id="download-progress" class="download-progress mt-3"></div>
+      </div>
+      <div class="modal-foot split">
+        <button class="btn-secondary" data-close="download-modal" id="download-cancel-btn">取消</button>
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+          <button id="download-separate-btn" class="btn-secondary"><i class="fa fa-files-o"></i> 分别下载</button>
+          <button id="download-merge-btn" class="btn-primary"><i class="fa fa-file-pdf-o"></i> 合并为一个</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 通用确认 -->
+  <div id="confirm-modal" class="modal-backdrop hidden" style="z-index:100;">
+    <div class="modal-panel" style="max-width:420px;">
+      <div class="modal-head">
+        <div>
+          <div class="modal-kicker">Confirm</div>
+          <h3 id="confirm-title" class="modal-title">确认操作</h3>
+        </div>
+        <button class="modal-close" data-close="confirm-modal" aria-label="关闭"><i class="fa fa-times"></i></button>
+      </div>
+      <div class="modal-body">
+        <p id="confirm-message" class="text-[12px] leading-[19px] text-slate-600">—</p>
+      </div>
+      <div class="modal-foot">
+        <button id="confirm-cancel-btn" class="btn-secondary">取消</button>
+        <button id="confirm-ok-btn" class="btn-primary btn-danger">确认删除</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="manuscript-menu" class="manuscript-menu hidden">
+    <button class="menu-action" data-menu-action="duplicate"><i class="fa fa-copy text-[11px] text-slate-400"></i> 复制稿件</button>
+    <button class="menu-action danger" data-menu-action="delete"><i class="fa fa-trash-o text-[11px]"></i> 删除稿件</button>
+  </div>
+
+  <div id="pdf-host" aria-hidden="true" style="position:fixed;left:0;top:0;width:800px;height:1123px;overflow:hidden;z-index:-1;pointer-events:none;background:#fff;"></div>
+
+  <input type="file" id="draft-file-input" accept=".json,application/json" class="hidden">
+  <div id="toast" class="toast" role="status"></div>
+
   <script src="Resume_Template/template-manifest.js"></script>
   <script src="js/resume-layout.js"></script>
+  <script src="js/sample-data.js"></script>
   <script src="js/jianliscript.js"></script>
 </body>
 </html>

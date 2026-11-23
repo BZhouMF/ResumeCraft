@@ -175,7 +175,7 @@ try {
   for (let attempt = 0; attempt < 80; attempt += 1) {
     await sleep(100);
     const ready = await send('Runtime.evaluate', {
-      expression: 'Boolean(window.templateRegistry && document.querySelector(".template-item"))',
+      expression: 'document.body.dataset.appReady === "1" && Boolean(document.getElementById("welcome-create-btn"))',
       returnByValue: true
     });
     if (ready.result.value) {
@@ -183,12 +183,27 @@ try {
       break;
     }
   }
-  if (!appReady) throw new Error('主应用模板预览未在 8 秒内完成');
+  if (!appReady) throw new Error('主应用启动页未在 8 秒内就绪');
 
   const appSmoke = await send('Runtime.evaluate', {
     awaitPromise: true,
     returnByValue: true,
     expression: `(async () => {
+      document.getElementById('welcome-create-btn').click();
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      const nameInput = document.getElementById('manuscript-name-input');
+      nameInput.value = '集成测试稿件';
+      nameInput.dispatchEvent(new Event('input', { bubbles: true }));
+      const template = document.querySelector('.create-card');
+      if (!template) throw new Error('模板卡片不存在');
+      template.click();
+      document.getElementById('create-manuscript-confirm').click();
+
+      for (let attempt = 0; attempt < 80; attempt += 1) {
+        if (!document.getElementById('app-shell').classList.contains('hidden')) break;
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      }
+
       document.getElementById('fullname').value = '集成测试';
       document.getElementById('phone').value = '13800138000';
       document.getElementById('job-intention').value = '平台工程师';
@@ -196,19 +211,16 @@ try {
       document.querySelector('.experience-position').value = '工程师';
       document.querySelector('.experience-description').value =
         '这是一段用于验证主应用接入统一排版引擎的长文本。'.repeat(120);
-      document.getElementById('to-step-2').click();
-      await new Promise((resolve) => setTimeout(resolve, 100));
-      const template = document.querySelector('.template-item');
-      if (!template) throw new Error('模板卡片不存在');
-      template.click();
-      document.getElementById('to-step-3').click();
-      for (let attempt = 0; attempt < 80; attempt += 1) {
-        const pages = document.querySelectorAll('#resume-preview-container .resume-page');
-        if (pages.length > 0) {
+      document.querySelector('.experience-description').dispatchEvent(new Event('input', { bubbles: true }));
+
+      for (let attempt = 0; attempt < 100; attempt += 1) {
+        const total = Number(document.getElementById('page-total').textContent || 0);
+        const pages = document.querySelectorAll('#preview-canvas .resume-page');
+        if (total > 0 && pages.length > 0) {
           return {
-            passed: pages.length >= 2,
-            pages: pages.length,
-            textPresent: document.getElementById('resume-preview-container').textContent.includes('排版验证公司')
+            passed: total >= 2,
+            pages: total,
+            textPresent: document.getElementById('preview-canvas').textContent.includes('排版验证公司')
           };
         }
         await new Promise((resolve) => setTimeout(resolve, 100));
