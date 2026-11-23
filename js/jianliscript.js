@@ -28,8 +28,8 @@ document.addEventListener('DOMContentLoaded', function() {
     });
     var templateHtml = rendered.pages[0].outerHTML;
 
-    // A4 尺寸：800×1123px，缩放适配卡片封面区（高 480px）
-    var previewHeight = 480;
+    // A4 尺寸：800×1123px，缩放适配卡片封面区（高 356px，一排 4 张）
+    var previewHeight = 356;
     var scale = previewHeight / 1123;
     var scaledWidth = Math.round(800 * scale);
 
@@ -41,7 +41,7 @@ document.addEventListener('DOMContentLoaded', function() {
   }
 
   function coverPlaceholder(text) {
-    return '<div class="text-center text-sm text-gray-400" style="height:480px;line-height:480px;">' + text + '</div>';
+    return '<div class="text-center text-sm text-gray-400" style="height:356px;line-height:356px;">' + text + '</div>';
   }
 
   /** 根据 templateRegistry 动态生成模板选择 UI（只建骨架，封面进入第二步时渲染） */
@@ -84,7 +84,7 @@ document.addEventListener('DOMContentLoaded', function() {
       var c = tmpl.colors;
       var outerDiv = document.createElement('div');
       outerDiv.className = 'template-item bg-white rounded-xl shadow-sm overflow-hidden template-hover cursor-pointer border-2 border-transparent';
-      outerDiv.style.width = '376px';
+      outerDiv.style.width = '288px';
       outerDiv.setAttribute('data-template', tmpl.id);
       outerDiv.setAttribute('data-color', c.main);
 
@@ -92,11 +92,11 @@ document.addEventListener('DOMContentLoaded', function() {
       outerDiv.innerHTML =
         '<div style="padding:3px;background:linear-gradient(135deg,' + c.main + ',' + (c.accent || c.main) + ');border-radius:12px;">' +
           '<div class="bg-white" style="border-radius:10px;">' +
-            '<div class="relative flex items-center justify-center px-8 border-b" style="height:48px;">' +
+            '<div class="relative flex items-center justify-center px-8 border-b" style="height:44px;">' +
               '<h3 class="font-bold text-base leading-6 truncate" style="color:' + c.main + '">' + tmpl.name + '</h3>' +
               '<i class="fa fa-check-circle hidden template-check absolute right-3" style="color:' + c.main + '"></i>' +
             '</div>' +
-            '<div class="template-preview p-3" style="height:504px;">' +
+            '<div class="template-preview p-3" style="height:380px;">' +
               coverPlaceholder('进入后生成封面…') +
             '</div>' +
           '</div>' +
