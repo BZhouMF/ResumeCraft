@@ -20,17 +20,17 @@ window.templateRegistry = [
   },
   {
     id: '3',
-    name: '青绿清新',
-    description: '青绿渐变页眉与圆角卡片，亲和有活力',
-    colors: { main: '#0D9488', accent: '#10B981', light: '#ECFDF5', dark: '#134E4A' },
-    recommend: '互联网、产品、运营',
+    name: '奶油暖棕',
+    description: '奶油纸底、圆角描边侧栏与胶囊标题，温柔耐看',
+    colors: { main: '#6F4E37', accent: '#B08968', light: '#F6EFE7', dark: '#3E2C20' },
+    recommend: '通用、行政、教育',
 
     file: 'template3.js'
   },
   {
     id: '4',
     name: '墨金商务',
-    description: '海军蓝侧栏配金线点缀，沉稳有格调',
+    description: '深蓝侧栏、图标章节与金色时间线，沉稳高级',
     colors: { main: '#14213D', accent: '#C8A24B', light: '#FAF6EC', dark: '#0C1729' },
     recommend: '金融、管理、咨询',
 
@@ -38,17 +38,17 @@ window.templateRegistry = [
   },
   {
     id: '5',
-    name: '撞色创意',
-    description: '深墨页眉、橙紫撞色与编号章节，个性突出',
-    colors: { main: '#F97316', accent: '#7C3AED', light: '#FFF3EA', dark: '#1E293B' },
-    recommend: '设计、市场、新媒体',
+    name: '活力橙黑',
+    description: '炭黑色带包裹版面，橙色图标章节，明快干练',
+    colors: { main: '#F97316', accent: '#FBBF24', light: '#FFF7ED', dark: '#2B3440' },
+    recommend: '互联网、运营、市场',
 
     file: 'template5.js'
   },
   {
     id: '6',
     name: '杂志衬线',
-    description: '米白纸感与衬线字体，罗马编号章节，文艺优雅',
+    description: '米白纸感、居中刊头与双线分隔，文艺优雅',
     colors: { main: '#9A3412', accent: '#7C5C3E', light: '#F5EFE4', dark: '#2B2118' },
     recommend: '学术、编辑、文化',
 
@@ -56,10 +56,10 @@ window.templateRegistry = [
   },
   {
     id: '7',
-    name: '深色暗夜',
-    description: '深色页底、右侧信息栏与霓虹蓝点缀，科技氛围',
-    colors: { main: '#38BDF8', accent: '#818CF8', light: '#1E293B', dark: '#0B1120' },
-    recommend: '技术、设计（偏好深色）',
+    name: '极夜极简',
+    description: '纯炭黑灰阶层次，细线分隔，安静高级',
+    colors: { main: '#A1A1AA', accent: '#E4E4E7', light: '#26262A', dark: '#121214' },
+    recommend: '设计、技术（偏好深色）',
 
     file: 'template7.js'
   }

@@ -3,7 +3,9 @@
 
   var PAGE_WIDTH = 800;
   var PAGE_HEIGHT = 1123;
-  var FIT_TOLERANCE = 2;
+  // 拟合容差取 0：scrollHeight/clientHeight 为取整值，若允许 1–2px 容差，
+  // 实际溢出可达 3px，末行文字会越出槽位边界（逐元素检查容差为 2px）。
+  var FIT_TOLERANCE = 0;
 
   var SECTION_TITLES = {
     education: '教育背景',
@@ -409,6 +411,19 @@
     return {
       warm: async function(plan, fullname) {
         host.innerHTML = template.renderPage(pageModel(1, plan.main, plan.sidebar, fullname));
+        await new Promise(function(resolve) { setTimeout(resolve, 50); });
+        // 续页预热：页眉/页脚与「（续）」标签的样式类必须在同步测量前
+        // 由 Tailwind JIT 生成，否则续页会被按偏小的样式装填导致最终溢出。
+        var sample = [];
+        var seen = {};
+        (plan.main || []).concat(plan.sidebar || []).forEach(function(block) {
+          var labelTypes = { paragraph: 1, bullet: 1, link: 1, chips: 1, line: 1 };
+          if (!labelTypes[block.type] || seen[block.type]) return;
+          seen[block.type] = true;
+          sample.push(Object.assign({}, block, { slot: 'main', continued: true, contextLabel: '样式预热' }));
+          sample.push(Object.assign({}, block, { slot: 'sidebar', continued: true, contextLabel: '样式预热' }));
+        });
+        host.innerHTML = template.renderPage(pageModel(2, sample, [], fullname));
         await new Promise(function(resolve) { setTimeout(resolve, 50); });
         host.innerHTML = '';
       },

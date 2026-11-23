@@ -155,6 +155,10 @@
       });
       assert(result.pages.length >= 2, '超长简历应至少生成 2 页，实际为 ' + result.pages.length + ' 页');
       assert(result.warnings.length === 0, '超长简历不应产生排版警告：' + result.warnings.join('；'));
+      assert(
+        visibleText(result.pages[0]).includes(window.ResumeFixtures.longDescription.fullname),
+        '第一页必须展示姓名（个人信息不能被挤出首页页眉）'
+      );
       const content = allVisibleText(result);
       assert(content.includes('新成员可以在完成训练后独立承担常规值班'), '工作经历末段丢失');
       assert(content.includes('在没有影响线上结算的情况下完成任务'), '第二段工作经历末段丢失');
