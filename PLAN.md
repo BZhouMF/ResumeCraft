@@ -13,6 +13,7 @@
 ## 当前状态
 
 - 这是纯前端、单人本地使用的三步式简历生成器，已有 7 套模板接入，风格覆盖专业侧栏、极简黑白灰、奶油暖棕、墨金商务、活力橙黑、杂志衬线和极夜极简。模板 2–7 于 2026-11-23 按真实简历设计素材重写视觉，每套都专门设计了续页（同款色带/页眉/页脚）；预览图（每套第 1、2 页，头像用根目录 `text.png`）在 `test-img/`。
+- 批量预览已改为数据驱动：`node tools/render-previews.mjs` 读取 `tools/preview.config.json` 与 `tests/examples/*.json`，按任务渲染并输出整页 PNG；改内容只需改 JSON，不需要改脚本。用法见 `tools/README.md`。
 - 正式入口是 `jianli.html`；业务逻辑主要在 `js/jianliscript.js`；模板在 `Resume_Template/template1.js` ~ `template7.js`；模板注册表是 `Resume_Template/template-manifest.js`；模板公共工具（转义、安全链接、续段标签）在 `Resume_Template/template-shared.js`。
 - Tailwind 和 Font Awesome 已改为本地资源，Google Fonts 已移除。实测冷启动约 186–201ms，启动阶段没有外部请求。
 - 本地 Git 当前基线：
@@ -309,3 +310,4 @@ renderResume({
 - 2026-11-23：模板卡片调小为一排 4 张：封面高 356px，卡片统一 288×434。
 - 2026-11-23：新增真人内容示例：`tests/render-real-examples.mjs` 通过 `tests/preview-render.html` 调用正式 `ResumeLayout` 渲染两套履历，应届生（1 页）输出到 `test-img/单页/`，资深工程师（2 页，含 4 段经历、4 个项目、2 项著作权）输出到 `test-img/多页/`，用于对比单页与多页效果。
 - 2026-11-23：应要求加厚单页示例：应届生技能补至 9 项，实习与项目描述补充交接文档、接口权限等细节，荣誉新增数学建模省三等奖、证书新增软考中级；7 套模板重渲后仍全部 1 页、0 警告。
+- 2026-11-23：新增通用预览工具 `tools/render-previews.mjs`：任务与数据改用 `tools/preview.config.json` + `tests/examples/*.json`，支持 `--job`、`--templates`、`--max-pages`、`--data/--out` 等参数；自动清理同模板旧 PNG，渲染后显式退出；`tests/render-real-examples.mjs` 改为转发入口，旧硬编码数据删除。

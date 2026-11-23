@@ -1,0 +1,16 @@
+{
+  "jobs": [
+    {
+      "name": "单页示例",
+      "data": "tests/examples/single-page.json",
+      "out": "test-img/单页",
+      "maxPages": 1
+    },
+    {
+      "name": "多页示例",
+      "data": "tests/examples/multi-page.json",
+      "out": "test-img/多页",
+      "maxPages": "all"
+    }
+  ]
+}
