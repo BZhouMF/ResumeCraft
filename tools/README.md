@@ -19,7 +19,7 @@ node tools/render-previews.mjs --job 多页示例 --templates 2,5,6
 node tools/render-previews.mjs --data tests/examples/single-page.json --out test-img/单页 --max-pages 1
 ```
 
-依赖：Node 18+、本机安装 Chrome。Chrome 路径可用 `--chrome` 或环境变量 `CHROME_PATH` 指定。
+依赖：Node 22+（使用内置 WebSocket）、本机安装 Chrome。Chrome 路径可用 `--chrome` 或环境变量 `CHROME_PATH` 指定。
 
 ## 数据文件
 
