@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>真人示例渲染（临时）</title>
+  <script src="../js/tailwindcss.js"></script>
+  <link rel="stylesheet" href="../vendor/fontawesome/css/font-awesome.min.css">
+  <style>body { margin: 0; background: #fff; }</style>
+</head>
+<body>
+  <div id="stage"></div>
+  <script src="../Resume_Template/template-manifest.js"></script>
+  <script src="../js/resume-layout.js"></script>
+  <script>
+    window.__render = async function(data, templateId) {
+      const result = await window.ResumeLayout.renderResume({ data: data, templateId: templateId });
+      window.__pages = result.pages;
+      return { pages: result.pages.length, warnings: result.warnings };
+    };
+    window.__showPage = async function(index) {
+      const stage = document.getElementById('stage');
+      stage.replaceChildren(window.__pages[index]);
+      await new Promise((r) => setTimeout(r, 150));
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      const rect = stage.firstElementChild.getBoundingClientRect();
+      return { x: rect.x, y: rect.y, width: rect.width, height: rect.height };
+    };
+    window.__ready = true;
+  </script>
+</body>
+</html>
