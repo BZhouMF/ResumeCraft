@@ -83,6 +83,14 @@
   var previewPageIndex = 0;
   var previewSeq = 0;
   var previewTimer = null;
+  var previewZoomScale = null;
+  var previewFitScale = 1;
+  var previewResetScrollPending = false;
+  var PREVIEW_ZOOM_STEPS = [
+    0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1,
+    1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 2
+  ];
+  var PREVIEW_MAX_ZOOM = PREVIEW_ZOOM_STEPS[PREVIEW_ZOOM_STEPS.length - 1];
   var formDebounce = null;
   var snapshotTimer = null;
   var toastTimer = null;
@@ -555,6 +563,7 @@
 
     resetValidation();
     previewPageIndex = 0;
+    previewResetScrollPending = true;
     $('form-scroll').scrollTop = 0;
     updateHeader(manuscript);
     setSaveState(autoSave ? '本机自动保存' : '仅本次会话');
@@ -683,7 +692,7 @@
     preview.classList.add('is-mobile-open');
     document.body.classList.add('mobile-panel-open');
     closeManuscriptMenu();
-    setTimeout(fitPreview, 80);
+    setTimeout(function() { fitPreview({ preserveScroll: true }); }, 80);
   }
 
   function uniqueCopyName(base) {
@@ -1067,7 +1076,106 @@
     $('next-page-btn').disabled = previewPageIndex >= total - 1;
   }
 
-  function showPreviewPage(index) {
+  function capturePreviewScroll() {
+    var stage = $('preview-stage');
+    if (!stage) return null;
+    var maxTop = Math.max(0, stage.scrollHeight - stage.clientHeight);
+    var maxLeft = Math.max(0, stage.scrollWidth - stage.clientWidth);
+    return {
+      top: maxTop > 0 ? Math.max(0, Math.min(1, stage.scrollTop / maxTop)) : 0,
+      left: maxLeft > 0 ? Math.max(0, Math.min(1, stage.scrollLeft / maxLeft)) : 0
+    };
+  }
+
+  function restorePreviewScroll(state) {
+    if (!state) return;
+    var stage = $('preview-stage');
+    if (!stage) return;
+    var maxTop = Math.max(0, stage.scrollHeight - stage.clientHeight);
+    var maxLeft = Math.max(0, stage.scrollWidth - stage.clientWidth);
+    stage.scrollTop = Math.round((state.top || 0) * maxTop);
+    stage.scrollLeft = Math.round((state.left || 0) * maxLeft);
+  }
+
+  function resetPreviewScroll() {
+    var stage = $('preview-stage');
+    if (!stage) return;
+    stage.scrollTop = 0;
+    stage.scrollLeft = 0;
+  }
+
+  function previewFitScaleFor(stage) {
+    var availableWidth = Math.max(200, stage.clientWidth - 36);
+    var availableHeight = Math.max(200, stage.clientHeight - 36);
+    var scale = Math.min(availableWidth / 800, availableHeight / 1123);
+    return Math.max(0.22, Math.min(scale, 1.22));
+  }
+
+  function updatePreviewZoomUI(scale) {
+    var label = $('zoom-reset-btn');
+    var zoomOut = $('zoom-out-btn');
+    var zoomIn = $('zoom-in-btn');
+    var percent = Math.round(scale * 100);
+    if (label) {
+      label.textContent = percent + '%';
+      label.title = previewZoomScale === null ? '当前为适应窗口，页面已完整显示' : '点击恢复适应窗口';
+      label.setAttribute('aria-label', percent + '%，' + (previewZoomScale === null ? '当前为适应窗口' : '点击恢复适应窗口'));
+    }
+    if (zoomOut) zoomOut.disabled = previewZoomScale === null || scale <= previewFitScale + 0.001;
+    if (zoomIn) zoomIn.disabled = scale >= PREVIEW_MAX_ZOOM - 0.001;
+  }
+
+  function fitPreview(options) {
+    var stage = $('preview-stage');
+    var frame = $('preview-frame');
+    var scaler = $('preview-scaler');
+    if (!stage || !frame || !scaler) return;
+    var preserveScroll = Boolean(options && typeof options === 'object' && options.preserveScroll);
+    var scrollState = preserveScroll ? capturePreviewScroll() : null;
+    previewFitScale = previewFitScaleFor(stage);
+    if (previewZoomScale !== null && previewZoomScale < previewFitScale) previewZoomScale = null;
+    var scale = previewZoomScale === null ? previewFitScale : Math.min(previewZoomScale, PREVIEW_MAX_ZOOM);
+    frame.style.width = Math.round(800 * scale) + 'px';
+    frame.style.height = Math.round(1123 * scale) + 'px';
+    scaler.style.transform = 'scale(' + scale + ')';
+    updatePreviewZoomUI(scale);
+    if (scrollState) restorePreviewScroll(scrollState);
+  }
+
+  function stepPreviewZoom(direction) {
+    var stage = $('preview-stage');
+    if (!stage || !$('preview-frame')) return;
+    previewFitScale = previewFitScaleFor(stage);
+    var current = previewZoomScale === null ? previewFitScale : previewZoomScale;
+    var target = null;
+    var i;
+    if (direction > 0) {
+      for (i = 0; i < PREVIEW_ZOOM_STEPS.length; i += 1) {
+        if (PREVIEW_ZOOM_STEPS[i] > current + 0.001) {
+          target = PREVIEW_ZOOM_STEPS[i];
+          break;
+        }
+      }
+    } else {
+      for (i = PREVIEW_ZOOM_STEPS.length - 1; i >= 0; i -= 1) {
+        if (PREVIEW_ZOOM_STEPS[i] < current - 0.001 && PREVIEW_ZOOM_STEPS[i] >= previewFitScale - 0.001) {
+          target = PREVIEW_ZOOM_STEPS[i];
+          break;
+        }
+      }
+      if (target === null) target = previewFitScale;
+    }
+    if (target === null) return;
+    previewZoomScale = Math.abs(target - previewFitScale) < 0.001 ? null : Math.min(target, PREVIEW_MAX_ZOOM);
+    fitPreview({ preserveScroll: true });
+  }
+
+  function resetPreviewZoom() {
+    previewZoomScale = null;
+    fitPreview({ preserveScroll: true });
+  }
+
+  function showPreviewPage(index, scrollState) {
     if (!previewPages.length) return;
     previewPageIndex = Math.max(0, Math.min(index, previewPages.length - 1));
     var canvas = $('preview-canvas');
@@ -1080,21 +1188,11 @@
     frame.appendChild(scaler);
     canvas.appendChild(frame);
     updatePreviewMeta();
-    requestAnimationFrame(fitPreview);
-  }
-
-  function fitPreview() {
-    var stage = $('preview-stage');
-    var frame = $('preview-frame');
-    var scaler = $('preview-scaler');
-    if (!stage || !frame || !scaler) return;
-    var availableWidth = Math.max(200, stage.clientWidth - 36);
-    var availableHeight = Math.max(200, stage.clientHeight - 36);
-    var scale = Math.min(availableWidth / 800, availableHeight / 1123);
-    scale = Math.max(0.22, Math.min(scale, 1.22));
-    frame.style.width = Math.round(800 * scale) + 'px';
-    frame.style.height = Math.round(1123 * scale) + 'px';
-    scaler.style.transform = 'scale(' + scale + ')';
+    requestAnimationFrame(function() {
+      fitPreview();
+      if (scrollState) restorePreviewScroll(scrollState);
+      else resetPreviewScroll();
+    });
   }
 
   function updatePreviewWarning(warnings) {
@@ -1113,6 +1211,8 @@
     if (!manuscript) return;
     var id = manuscript.id;
     var seq = ++previewSeq;
+    var previousPageIndex = previewPageIndex;
+    var previousScroll = capturePreviewScroll();
     $('preview-page-badge').textContent = '排版中…';
     try {
       var rendered = await window.ResumeLayout.renderResume({
@@ -1124,7 +1224,9 @@
       if (previewPageIndex >= previewPages.length) previewPageIndex = 0;
       manuscript.pageCount = previewPages.length;
       updatePreviewMeta();
-      showPreviewPage(previewPageIndex);
+      var keepScroll = !previewResetScrollPending && previewPageIndex === previousPageIndex;
+      showPreviewPage(previewPageIndex, keepScroll ? previousScroll : null);
+      previewResetScrollPending = false;
       updatePreviewWarning(rendered.warnings);
       updateActiveMeta(manuscript);
     } catch (error) {
@@ -1558,6 +1660,9 @@
     $('prev-page-btn').addEventListener('click', function() { showPreviewPage(previewPageIndex - 1); });
     $('next-page-btn').addEventListener('click', function() { showPreviewPage(previewPageIndex + 1); });
     $('page-select').addEventListener('change', function() { showPreviewPage(Number(this.value) - 1); });
+    $('zoom-out-btn').addEventListener('click', function() { stepPreviewZoom(-1); });
+    $('zoom-in-btn').addEventListener('click', function() { stepPreviewZoom(1); });
+    $('zoom-reset-btn').addEventListener('click', resetPreviewZoom);
 
     $('confirm-ok-btn').addEventListener('click', function() { closeConfirm(false); });
     $('confirm-cancel-btn').addEventListener('click', function() { closeConfirm(true); });
@@ -1609,12 +1714,12 @@
     if (window.ResizeObserver) {
       new window.ResizeObserver(function() {
         if (resizeFrame) cancelAnimationFrame(resizeFrame);
-        resizeFrame = requestAnimationFrame(fitPreview);
+        resizeFrame = requestAnimationFrame(function() { fitPreview({ preserveScroll: true }); });
       }).observe(stage);
     }
     window.addEventListener('resize', function() {
       if (window.innerWidth > 900) closeMobilePanels();
-      requestAnimationFrame(fitPreview);
+      requestAnimationFrame(function() { fitPreview({ preserveScroll: true }); });
     });
     window.addEventListener('beforeunload', function() {
       if (!autoSave) return;

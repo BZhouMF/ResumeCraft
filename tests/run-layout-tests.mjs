@@ -217,10 +217,44 @@ try {
         const total = Number(document.getElementById('page-total').textContent || 0);
         const pages = document.querySelectorAll('#preview-canvas .resume-page');
         if (total > 0 && pages.length > 0) {
+          const stage = document.getElementById('preview-stage');
+          const zoomLabel = document.getElementById('zoom-reset-btn');
+          const zoomIn = document.getElementById('zoom-in-btn');
+          const fitWidth = Math.round(document.getElementById('preview-frame').getBoundingClientRect().width);
+          for (let step = 0; step < 8 && zoomLabel.textContent.trim() !== '100%'; step += 1) {
+            zoomIn.click();
+            await new Promise((resolve) => setTimeout(resolve, 60));
+          }
+          await new Promise((resolve) => setTimeout(resolve, 120));
+          const zoomedWidth = Math.round(document.getElementById('preview-frame').getBoundingClientRect().width);
+          const zoomedLabel = zoomLabel.textContent.trim();
+          const scrollable = stage.scrollWidth > stage.clientWidth;
+          const zoomOutEnabled = !document.getElementById('zoom-out-btn').disabled;
+          document.getElementById('zoom-out-btn').click();
+          await new Promise((resolve) => setTimeout(resolve, 120));
+          const zoomedOutWidth = Math.round(document.getElementById('preview-frame').getBoundingClientRect().width);
+          const zoomedOutLabel = zoomLabel.textContent.trim();
+          document.getElementById('zoom-reset-btn').click();
+          await new Promise((resolve) => setTimeout(resolve, 160));
+          const resetWidth = Math.round(document.getElementById('preview-frame').getBoundingClientRect().width);
+          const zoom = {
+            fitWidth,
+            zoomedWidth,
+            zoomedOutWidth,
+            resetWidth,
+            zoomedLabel,
+            zoomedOutLabel,
+            scrollable,
+            zoomOutEnabled,
+            zoomed: zoomedWidth > fitWidth,
+            zoomOutWorks: zoomedOutWidth < zoomedWidth && zoomedOutLabel !== zoomedLabel,
+            reset: Math.abs(resetWidth - fitWidth) <= 1 && document.getElementById('zoom-out-btn').disabled
+          };
           return {
-            passed: total >= 2,
+            passed: total >= 2 && zoom.zoomed && zoom.zoomOutWorks && zoom.scrollable && zoom.zoomOutEnabled && zoom.reset,
             pages: total,
-            textPresent: document.getElementById('preview-canvas').textContent.includes('排版验证公司')
+            textPresent: document.getElementById('preview-canvas').textContent.includes('排版验证公司'),
+            zoom
           };
         }
         await new Promise((resolve) => setTimeout(resolve, 100));
@@ -233,7 +267,9 @@ try {
   }
   console.log(
     `PASS  main app integration: ${appSmoke.result.value.pages} pages, ` +
-    `content ${appSmoke.result.value.textPresent ? 'present' : 'missing'}`
+    `content ${appSmoke.result.value.textPresent ? 'present' : 'missing'}, ` +
+    `zoom ${appSmoke.result.value.zoom.fitWidth}px -> ${appSmoke.result.value.zoom.zoomedWidth}px -> ${appSmoke.result.value.zoom.resetWidth}px` +
+    `${appSmoke.result.value.zoom.scrollable ? ', scrollable' : ''}`
   );
 
   if (!result.passed) process.exitCode = 1;
