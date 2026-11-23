@@ -20,42 +20,16 @@ document.addEventListener('DOMContentLoaded', function() {
   
   // ========== 模板系统：从 templateRegistry 动态加载 ==========
 
-  /** 返回用于模板预览的演示数据 */
-  function getDemoFormData() {
-    return {
-      fullname: '张三',
-      age: '28',
-      politicalStatus: '中共党员',
-      phone: '13800138000',
-      email: 'san.zhang@example.com',
-      jobIntention: '前端开发工程师',
-      address: '北京市海淀区中关村大街1号',
-      website: 'https://github.com/zhangsan',
-      avatar: null,
-      education: [{ start: '2018-09', end: '2022-06', school: '北京大学', major: '计算机科学与技术', courses: '数据结构, 操作系统, 计算机网络, 数据库原理' }],
-      experience: [{ start: '2022-07', end: '2024-03', company: '字节跳动', position: '前端开发工程师', description: '负责抖音电商后台管理系统开发，基于 React + TypeScript 技术栈，服务日均百万级请求' }],
-      projects: [{ name: '在线简历生成工具', start: '2024-01', end: '2024-03', role: '项目负责人', description: '独立开发 ResumeCraft 简历制作工具，支持7套模板切换、实时预览、PDF导出等功能' }],
-      campus: [{ name: 'ACM 程序设计竞赛', start: '2019-09', end: '2021-06', role: '队长', description: '带领团队获得 ICPC 亚洲区域赛银牌，负责算法策略制定与代码实现' }],
-      papers: [{ title: '基于深度学习的图像识别方法研究', journal: '计算机工程与应用', date: '2023-06', authorOrder: '第1作者', indexType: '核心', doi: 'https://doi.org/10.xxxxx' }],
-      patents: [{ name: '一种图像识别方法及系统', number: 'CN2023XXXXXX.X', date: '2023-09', type: '发明', status: '授权', inventorOrder: '第1发明人' }],
-      copyrights: [{ name: 'ResumeCraft 简历制作系统', number: '2023SRXXXXXX', date: '2023-12' }],
-      skills: 'JavaScript, TypeScript, React, Vue, Node.js, HTML5 / CSS3, Webpack, Git, Docker',
-      honors: '国家奖学金（2021年）\nACM-ICPC 亚洲区域赛银牌\n校优秀毕业生',
-      certificates: '大学英语六级（CET-6）\n计算机等级考试三级（数据库技术）',
-      selfIntro: '热爱前端技术，具备扎实的计算机基础和丰富的项目经验，善于团队协作和解决复杂问题，持续关注前沿技术发展。'
-    };
-  }
-
-  /** 生成单个模板卡片的 HTML 预览内容（.bg-white 内部） */
+  /** 生成单个模板卡片的封面：用用户已填写的数据渲染第一页 */
   async function generatePreviewInnerHTML(tmpl) {
     var rendered = await window.ResumeLayout.renderResume({
-      data: getDemoFormData(),
+      data: formData,
       templateId: tmpl.id
     });
     var templateHtml = rendered.pages[0].outerHTML;
 
-    // A4 尺寸：800×1123px，缩放适配卡片预览区（高 240px）
-    var previewHeight = 240;
+    // A4 尺寸：800×1123px，缩放适配卡片封面区（高 480px）
+    var previewHeight = 480;
     var scale = previewHeight / 1123;
     var scaledWidth = Math.round(800 * scale);
 
@@ -66,8 +40,12 @@ document.addEventListener('DOMContentLoaded', function() {
       '</div>';
   }
 
-  /** 根据 templateRegistry 动态生成模板选择 UI */
-  async function initTemplateCards() {
+  function coverPlaceholder(text) {
+    return '<div class="text-center text-sm text-gray-400" style="height:480px;line-height:480px;">' + text + '</div>';
+  }
+
+  /** 根据 templateRegistry 动态生成模板选择 UI（只建骨架，封面进入第二步时渲染） */
+  function initTemplateCards() {
     var container = document.getElementById('template-cards-container');
     if (!container) return;
 
@@ -79,7 +57,7 @@ document.addEventListener('DOMContentLoaded', function() {
     container.innerHTML = '';
 
     // 委托事件：点击卡片选中模板。先绑定再渲染，
-    // 保证预览尚未全部生成时，已出现的卡片就能响应点击。
+    // 保证封面尚未全部生成时，已出现的卡片就能响应点击。
     // 选中描边使用各模板自己的主题色，避免统一蓝边与卡片渐变框撞色。
     container.addEventListener('click', function(e) {
       var item = e.target.closest('.template-item');
@@ -104,44 +82,62 @@ document.addEventListener('DOMContentLoaded', function() {
     for (var i = 0; i < window.templateRegistry.length; i++) {
       var tmpl = window.templateRegistry[i];
       var c = tmpl.colors;
-      var recommend = '推荐用于：' + (tmpl.recommend || '通用');
       var outerDiv = document.createElement('div');
-      outerDiv.className = 'template-item bg-white rounded-xl shadow-sm overflow-hidden template-hover cursor-pointer border-2 border-transparent w-80';
+      outerDiv.className = 'template-item bg-white rounded-xl shadow-sm overflow-hidden template-hover cursor-pointer border-2 border-transparent';
+      outerDiv.style.width = '376px';
       outerDiv.setAttribute('data-template', tmpl.id);
       outerDiv.setAttribute('data-color', c.main);
 
-      // 三段固定高度（标题 74 / 预览 264 / 页脚 44），长文案单行截断，
-      // 保证所有卡片外框尺寸完全一致，不随文案行数变化。
+      // 只有标题 + 大封面两段，固定高度保证所有卡片外框一致。
       outerDiv.innerHTML =
         '<div style="padding:3px;background:linear-gradient(135deg,' + c.main + ',' + (c.accent || c.main) + ');border-radius:12px;">' +
           '<div class="bg-white" style="border-radius:10px;">' +
-            '<div class="text-center px-4 border-b flex flex-col justify-center" style="height:74px;">' +
-              '<h3 class="font-bold text-lg leading-6 truncate" style="color:' + c.main + '">' + tmpl.name + '</h3>' +
-              '<p class="text-sm text-gray-500 leading-5 truncate" title="' + tmpl.description + '">' + tmpl.description + '</p>' +
+            '<div class="relative flex items-center justify-center px-8 border-b" style="height:48px;">' +
+              '<h3 class="font-bold text-base leading-6 truncate" style="color:' + c.main + '">' + tmpl.name + '</h3>' +
+              '<i class="fa fa-check-circle hidden template-check absolute right-3" style="color:' + c.main + '"></i>' +
             '</div>' +
-            '<div class="template-preview p-3" style="height:264px;">' +
-              '<div class="text-center text-sm text-gray-400" style="height:240px;line-height:240px;">正在生成预览…</div>' +
-            '</div>' +
-            '<div class="flex justify-between items-center px-4" style="height:44px;">' +
-              '<span class="text-sm truncate" style="color:' + c.main + '" title="' + recommend + '">' + recommend + '</span>' +
-              '<i class="fa fa-check-circle hidden template-check flex-shrink-0 ml-2" style="color:' + c.main + '"></i>' +
+            '<div class="template-preview p-3" style="height:504px;">' +
+              coverPlaceholder('进入后生成封面…') +
             '</div>' +
           '</div>' +
         '</div>';
 
       container.appendChild(outerDiv);
-      try {
-        outerDiv.querySelector('.template-preview').innerHTML = await generatePreviewInnerHTML(tmpl);
-      } catch (error) {
-        console.error('模板预览生成失败:', error);
-        outerDiv.querySelector('.template-preview').innerHTML =
-          '<div class="text-center text-sm text-gray-400" style="height:240px;line-height:240px;">预览生成失败</div>';
-      }
     }
   }
 
   // 初始化模板卡片
   initTemplateCards();
+
+  /** 进入第二步时用当前表单数据刷新全部封面；数据未变则跳过 */
+  var coversSignature = null;
+  var coversRefreshSeq = 0;
+  async function refreshTemplateCovers() {
+    var container = document.getElementById('template-cards-container');
+    if (!container || !window.templateRegistry) return;
+
+    var signature = JSON.stringify(formData);
+    if (signature === coversSignature) return;
+    coversSignature = signature;
+    var seq = ++coversRefreshSeq;
+
+    var items = container.querySelectorAll('.template-item');
+    for (var i = 0; i < items.length; i++) {
+      var item = items[i];
+      var preview = item.querySelector('.template-preview');
+      preview.innerHTML = coverPlaceholder('正在生成封面…');
+      var tmpl = window.templateRegistry[i];
+      try {
+        var html = await generatePreviewInnerHTML(tmpl);
+        if (seq !== coversRefreshSeq) return; // 数据又变了，交给新一轮刷新
+        preview.innerHTML = html;
+      } catch (error) {
+        console.error('模板封面生成失败:', error);
+        if (seq !== coversRefreshSeq) return;
+        preview.innerHTML = coverPlaceholder('封面生成失败');
+      }
+    }
+  }
 
   // 移动端菜单切换
   const mobileMenuButton = document.getElementById('mobile-menu-button');
@@ -651,8 +647,9 @@ document.addEventListener('DOMContentLoaded', function() {
     stepIndicator2.classList.add('step-active');
     progress12.querySelector('div').classList.add('w-full');
 
-    // 保存步骤1的数据
+    // 保存步骤1的数据，并用真实数据刷新模板封面
     saveStep1Data();
+    refreshTemplateCovers();
   }
 
   toStep2Btn.addEventListener('click', function() {

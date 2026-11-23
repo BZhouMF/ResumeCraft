@@ -175,7 +175,7 @@ try {
   for (let attempt = 0; attempt < 80; attempt += 1) {
     await sleep(100);
     const ready = await send('Runtime.evaluate', {
-      expression: 'Boolean(document.querySelector(".template-preview .resume-page"))',
+      expression: 'Boolean(window.templateRegistry && document.querySelector(".template-item"))',
       returnByValue: true
     });
     if (ready.result.value) {
