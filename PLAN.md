@@ -313,3 +313,4 @@ renderResume({
 - 2026-11-23：新增通用预览工具 `tools/render-previews.mjs`：任务与数据改用 `tools/preview.config.json` + `tests/examples/*.json`，支持 `--job`、`--templates`、`--max-pages`、`--data/--out` 等参数；自动清理同模板旧 PNG，渲染后显式退出；`tests/render-real-examples.mjs` 改为转发入口，旧硬编码数据删除。
 - 2026-11-23：单页示例按布局拆分数据：`single-page-sidebar.json` 增加第二段实习、3 个项目、校园经历与软著，填满侧栏模板主栏；单栏模板沿用 `single-page.json`，避免荣誉/证书/自评进主栏后溢出。7 套单页示例仍全部 1 页、0 警告。
 - 2026-11-23：整理出独立版本 `create-resume-v1/`：只含入口页、运行脚本、7 套模板与 Font Awesome 字体（18 个文件，约 1.31MB），附 README；已用无头 Chrome 打开验证页面正常渲染，不含 tests/tools/test-img 与开发记录。
+- 2026-11-23：按用户要求删除独立副本 `create-resume-v1/`，项目回到根目录单一版本；今后不再维护手工副本，避免与主项目漂移。
