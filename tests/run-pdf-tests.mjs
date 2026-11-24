@@ -122,6 +122,18 @@ function hasImageOf(data) {
   return /\/Subtype\s*\/Image/.test(data.toString('latin1'));
 }
 
+// 取出每页图片的放置矩阵 [宽, 高, x, y]（单位 pt，A4 为 595.28 × 841.89）
+function imagePlacements(data) {
+  const text = data.toString('latin1');
+  const matrices = [];
+  const regex = /([0-9.]+)\s+0\s+0\s+([0-9.]+)\s+([0-9.]+)\s+([0-9.]+)\s+cm/g;
+  let match;
+  while ((match = regex.exec(text)) !== null) {
+    matrices.push(match.slice(1, 5).map(Number));
+  }
+  return matrices;
+}
+
 async function waitForDownload(expected, timeout = 40000) {
   const started = Date.now();
   while (Date.now() - started < timeout) {
@@ -269,6 +281,14 @@ try {
     merged.map((entry) => entry.name).join(' | ') || 'none');
   record('头像：data URL 头像写入 PDF 图像对象', merged.some((entry) => hasImageOf(entry.data)),
     merged.map((entry) => `${entry.name} images=${hasImageOf(entry.data)}`).join(', ') || 'none');
+  // 每页图片必须铺满整张 A4：宽 595.28pt、高 ≥841.5pt、x/y 均为 0（否则内容会在页面上偏移或被居中）
+  const placements = merged.reduce((all, entry) => all.concat(imagePlacements(entry.data)), []);
+  const placementsOk = placements.length > 0 && placements.every((box) => {
+    const [width, height, x, y] = box;
+    return Math.abs(width - 595.28) < 1 && height >= 841.5 && Math.abs(x) < 0.5 && Math.abs(y) < 0.5;
+  });
+  record('版式：页面图铺满整页 A4（无偏移/居中留白）', placementsOk,
+    placements.map((box) => box.map((value) => value.toFixed(2)).join('×')).join(', ') || 'none');
   record('结构：控制台无异常', consoleErrors.length === 0, consoleErrors.join(' | '));
 
   const failed = results.filter((item) => !item.ok);

@@ -11,10 +11,10 @@ node tests/run-switch-tests.mjs
 
 `run-switch-tests.mjs` 覆盖稿件切换（10 项）：连续切换后预览内容必须对应目标稿件；点击到排版开始的延迟 <100ms（防止又走回输入防抖）；来回切 3 次只触发 1 次重排（缓存生效）；编辑姓名后预览立即更新、切走再切回仍是新内容；0 个 JS 异常。切换耗时只打 INFO（本机负载会影响绝对值，断言只看结构性指标）。
 
-`run-pdf-tests.mjs` 覆盖 PDF 打包下载端到端（16 项），ZIP 结构约定为「分开版本=每页一个 PDF、合并版本=每份稿件只合并自己的页面」：
+`run-pdf-tests.mjs` 覆盖 PDF 打包下载端到端（17 项），ZIP 结构约定为「分开版本=每页一个 PDF、合并版本=每份稿件只合并自己的页面」：
 
 - 用例 1（`tests/fixtures/pdf-path-avatar.json`，头像仍是本地路径 `text.png`）：导入后在英文界面只选默认一份，点「打包下载」应落地一个 ZIP，内含 `Separate/` 与 `Merged/`，各 1 页，无失败提示、无控制台异常（验证 canvas 污染兜底）。
-- 用例 2（`tests/fixtures/pdf-bundle.json`，头像为内嵌 data URL，1 份单页 + 1 份双页）：全选导出后 `Separate/` 应为 3 个各 1 页的 PDF（`<稿件>-page-N.pdf`），`Merged/` 应为 2 个（1 页与 2 页，不跨稿件），合并件文件名与分开件同源，且 PDF 内含图像对象（头像真正写入）。
+- 用例 2（`tests/fixtures/pdf-bundle.json`，头像为内嵌 data URL，1 份单页 + 1 份双页）：全选导出后 `Separate/` 应为 3 个各 1 页的 PDF（`<稿件>-page-N.pdf`），`Merged/` 应为 2 个（1 页与 2 页，不跨稿件），合并件文件名与分开件同源，PDF 内含图像对象（头像真正写入），且每页图片放置矩阵为 `595.28 × 841.89 @ 0,0`（铺满整张 A4，不允许偏移或居中留白）。
 
 测试用 Node 直接读 ZIP 中央目录（应用写的是 store 模式）校验文件名与页数。**该脚本故意不传 `--allow-file-access-from-files`**：带上这个参数会关闭 canvas 污染检查，从而漏掉「本地路径图片让 `toDataURL` 抛 `SecurityError`」的回归。
 

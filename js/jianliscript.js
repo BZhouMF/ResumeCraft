@@ -2186,10 +2186,12 @@
     host.innerHTML = '';
   }
 
+  // 纸面严格按 A4（210 × 297mm）铺满：之前按宽度等比算出 294.83mm 高，
+  // 会在页底留下 2.2mm 空白、图片顶到页首，看起来像内容整体被挤到上方/居中。
+  // 这里直接铺满整页，正文位置与右侧预览一一对应，不再出现偏移。
   function addImageToPdf(pdf, canvas, newPage, image) {
     if (newPage) pdf.addPage();
-    var height = canvas.height * 210 / canvas.width;
-    pdf.addImage(image, 'JPEG', 0, 0, 210, height);
+    pdf.addImage(image, 'JPEG', 0, 0, 210, 297);
   }
 
   function crc32Of(bytes) {
