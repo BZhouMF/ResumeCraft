@@ -209,6 +209,31 @@
 
     .manuscript-menu { position: fixed; z-index: 70; min-width: 148px; padding: 5px; background: #fff; border: 1px solid #E5E8ED; border-radius: 10px; box-shadow: 0 16px 40px rgba(15,23,42,.18); }
     .manuscript-menu.hidden { display: none; }
+
+    /* 切换模板弹窗：左侧模板清单，右侧当前稿件预览 */
+    .template-switch { display: flex; gap: 16px; align-items: stretch; --switch-h: clamp(320px, calc(100vh - 285px), 580px); }
+    .template-switch-grid { width: 244px; flex: 0 0 244px; max-height: var(--switch-h); overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding-right: 4px; }
+    .template-chip { display: flex; align-items: center; gap: 9px; padding: 9px 10px; border: 1.5px solid #E5E8ED; border-radius: 10px; background: #fff; font-size: 12.5px; color: #263042; text-align: left; transition: border-color .16s ease, background .16s ease; }
+    .template-chip:hover { border-color: #C9D1DB; background: #FAFBFC; }
+    .template-chip.is-selected { border-color: #172033; background: #F7F8FA; }
+    .template-chip-dot { width: 9px; height: 9px; border-radius: 99px; flex: 0 0 9px; }
+    .template-chip-name { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .template-chip-tag { font-size: 10.5px; color: #8A94A3; flex: 0 0 auto; }
+    .template-chip-check { color: #172033; font-size: 10px; display: none; }
+    .template-chip.is-selected .template-chip-check { display: inline-block; }
+    .template-switch-preview { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+    .template-switch-stage { height: var(--switch-h); border-radius: 10px; background: #F1F3F6; border: 1px solid #E5E8ED; overflow: hidden; display: flex; align-items: flex-start; justify-content: center; }
+    .template-switch-stage .template-switch-scaler { transform-origin: top center; }
+    .template-switch-status { min-height: 17px; font-size: 11.5px; color: #8A94A3; text-align: center; }
+    .template-switch-skeleton { width: 100%; height: 100%; background: linear-gradient(90deg,#F2F4F7 25%,#F8FAFC 37%,#F2F4F7 63%); background-size: 400% 100%; animation: shimmer 1.4s ease infinite; }
+    /* 停用态用中性灰，避免和可点击的主按钮撞色 */
+    #template-switch-apply:disabled { opacity: 1; background: #EDF0F5; color: #98A1AF; }
+    /* 页眉模板名可点，点了直接开「切换模板」 */
+    #editor-template-chip { cursor: pointer; transition: background .16s ease; }
+    #editor-template-chip:hover { background: #E8EEFB; }
+    #editor-template-chip:focus-visible { outline: 2px solid #165DFF; outline-offset: 2px; }
+    @media (max-width: 860px) { .template-switch { flex-direction: column; } .template-switch-grid { width: 100%; flex: 0 0 auto; max-height: 190px; } .template-switch-stage { height: 320px; } }
+
     .menu-action { width: 100%; display: flex; align-items: center; gap: 8px; padding: 8px 9px; border-radius: 7px; font-size: 12.5px; color: #475569; text-align: left; }
     .menu-action:hover { background: #F4F6F9; }
     .menu-action.danger { color: #DC2626; }
@@ -476,7 +501,7 @@
             <h2 id="editor-manuscript-name" class="pane-title" data-i18n-skip>未命名稿件</h2>
           </div>
           <div class="flex items-center gap-2.5 flex-none">
-            <span id="editor-template-chip" class="template-chip"><span class="dot"></span><span id="editor-template-name" data-i18n-skip>版式</span></span>
+            <span id="editor-template-chip" class="template-chip" role="button" tabindex="0" title="切换模板"><span class="dot"></span><span id="editor-template-name" data-i18n-skip>版式</span></span>
             <span id="save-state" class="save-state" data-i18n-skip>仅本次会话</span>
           </div>
         </div>
@@ -1174,8 +1199,39 @@
 
   <div id="manuscript-menu" class="manuscript-menu hidden">
     <button class="menu-action" data-menu-action="rename"><i class="fa fa-pencil text-[12px] text-slate-400"></i> 重命名</button>
+    <button class="menu-action" data-menu-action="template"><i class="fa fa-th-large text-[12px] text-slate-400"></i> 切换模板</button>
     <button class="menu-action" data-menu-action="duplicate"><i class="fa fa-copy text-[12px] text-slate-400"></i> 复制稿件</button>
     <button class="menu-action danger" data-menu-action="delete"><i class="fa fa-trash-o text-[12px]"></i> 删除稿件</button>
+  </div>
+
+  <!-- 切换模板 -->
+  <div id="template-modal" class="modal-backdrop hidden" style="z-index:100;">
+    <div class="modal-panel" style="max-width:780px;">
+      <div class="modal-head">
+        <div>
+          <div class="modal-kicker">Template</div>
+          <h3 class="modal-title">切换模板</h3>
+          <p class="modal-desc">只换版式，不改内容：姓名、经历、技能等填好的内容全部保留，右侧是这份稿件套用所选模板的第一页。</p>
+        </div>
+        <button class="modal-close" data-close="template-modal" aria-label="关闭"><i class="fa fa-times"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="template-switch">
+          <div id="template-switch-grid" class="template-switch-grid scrollbar-thin" data-i18n-skip></div>
+          <div class="template-switch-preview">
+            <div id="template-switch-preview" class="template-switch-stage" data-i18n-skip></div>
+            <div id="template-switch-status" class="template-switch-status" data-i18n-skip></div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-foot split">
+        <div class="text-[11px] text-slate-400 flex items-center gap-1.5"><i class="fa fa-info-circle"></i> 内容与页数会按新模板重新排版</div>
+        <div class="flex items-center gap-2">
+          <button id="template-switch-cancel" class="btn-secondary" data-close="template-modal">取消</button>
+          <button id="template-switch-apply" class="btn-primary"><i class="fa fa-check"></i> 使用此模板</button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <div id="pdf-host" aria-hidden="true" style="position:fixed;left:0;top:0;width:800px;height:1123px;overflow:hidden;z-index:-1;pointer-events:none;background:#fff;"></div>

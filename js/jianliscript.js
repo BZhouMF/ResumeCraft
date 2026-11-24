@@ -134,6 +134,9 @@
   var confirmCancelAction = null;
   var menuManuscriptId = null;
   var renameManuscriptId = null;
+  var templateSwitchId = null;
+  var templateSwitchTemplate = null;
+  var templateSwitchSeq = 0;
   var prototypes = {};
   var resizeFrame = null;
   var I18N = window.ResumeI18n || null;
@@ -648,6 +651,7 @@
     var chip = $('editor-template-chip');
     var dot = chip.querySelector('.dot');
     if (dot) dot.style.background = templateColor(manuscript.templateId);
+    chip.title = t('template.switch');
   }
 
   function updateActiveMeta(manuscript) {
@@ -900,6 +904,126 @@
     showToast(t('toast.renamed', { name: manuscript.name }));
   }
 
+  // ---------- 切换模板 ----------
+  // 只改版式不改内容：用当前稿件数据在所选模板下渲染第一页作为预览，确认后写回 templateId。
+  function openTemplateSwitchModal(id) {
+    var manuscript = findManuscript(id);
+    if (!manuscript) return;
+    var list = registry();
+    if (list.length < 2) {
+      showToast(t('template.onlyOne'), true);
+      return;
+    }
+    if (id === activeId) commitActive(true);
+    templateSwitchId = id;
+    templateSwitchTemplate = String(manuscript.templateId || list[0].id);
+    renderTemplateSwitchChips();
+    showModal('template-modal');
+    renderTemplateSwitchPreview(templateSwitchTemplate);
+  }
+
+  function renderTemplateSwitchChips() {
+    var grid = $('template-switch-grid');
+    if (!grid) return;
+    var manuscript = findManuscript(templateSwitchId);
+    var currentTemplate = manuscript ? String(manuscript.templateId) : '';
+    grid.innerHTML = registry().map(function(tmpl) {
+      var selected = String(tmpl.id) === String(templateSwitchTemplate) ? ' is-selected' : '';
+      var tag = String(tmpl.id) === currentTemplate
+        ? '<span class="template-chip-tag">' + t('template.current') + '</span>'
+        : '';
+      return '<button type="button" class="template-chip' + selected + '" data-template="' + tmpl.id + '">' +
+        '<span class="template-chip-dot" style="background:' + templateColor(tmpl.id) + '"></span>' +
+        '<span class="template-chip-name">' + escapeHtml(templateName(tmpl.id)) + '</span>' +
+        tag +
+        '<i class="fa fa-check template-chip-check"></i>' +
+      '</button>';
+    }).join('');
+    grid.querySelectorAll('.template-chip').forEach(function(chip) {
+      chip.addEventListener('click', function() {
+        var templateId = chip.getAttribute('data-template');
+        if (templateId === templateSwitchTemplate) return;
+        templateSwitchTemplate = templateId;
+        renderTemplateSwitchChips();
+        renderTemplateSwitchPreview(templateId);
+      });
+    });
+    updateTemplateSwitchApply();
+  }
+
+  function updateTemplateSwitchApply() {
+    var button = $('template-switch-apply');
+    if (!button) return;
+    var manuscript = findManuscript(templateSwitchId);
+    var unchanged = Boolean(manuscript) && String(manuscript.templateId) === String(templateSwitchTemplate);
+    button.disabled = unchanged;
+    button.textContent = unchanged ? t('template.inUse') : t('template.apply');
+    var icon = document.createElement('i');
+    icon.className = unchanged ? 'fa fa-check-circle-o' : 'fa fa-check';
+    button.insertBefore(icon, button.firstChild);
+  }
+
+  async function renderTemplateSwitchPreview(templateId) {
+    var manuscript = findManuscript(templateSwitchId);
+    var stage = $('template-switch-preview');
+    if (!manuscript || !stage) return;
+    var seq = ++templateSwitchSeq;
+    var status = $('template-switch-status');
+    if (status) status.textContent = t('template.rendering');
+    stage.innerHTML = '<div class="template-switch-skeleton"></div>';
+    try {
+      var rendered = await window.ResumeLayout.renderResume({
+        data: manuscript.data,
+        templateId: templateId,
+        lang: resumeLang()
+      });
+      if (seq !== templateSwitchSeq) return;
+      var page = rendered.pages[0];
+      if (!page) throw new Error(t('download.noPages'));
+      var width = stage.clientWidth || 420;
+      var height = stage.clientHeight || 460;
+      // 整页塞进预览框（按宽高两者取小的比例），避免只看到页头
+      var scale = Math.min(width / 800, height / 1123);
+      stage.innerHTML = '';
+      var scaler = document.createElement('div');
+      scaler.className = 'template-switch-scaler';
+      scaler.style.width = '800px';
+      scaler.style.transform = 'scale(' + scale + ')';
+      scaler.appendChild(page);
+      stage.appendChild(scaler);
+      if (status) status.textContent = t('template.pageCount', { n: rendered.pages.length });
+    } catch (error) {
+      if (seq !== templateSwitchSeq) return;
+      console.error('模板预览生成失败:', error);
+      stage.innerHTML = '<div class="text-[12px] text-slate-400 p-6">' + t('template.previewFailed') + '</div>';
+      if (status) status.textContent = '';
+    }
+  }
+
+  function applyTemplateSwitch() {
+    var manuscript = findManuscript(templateSwitchId);
+    if (!manuscript || !templateSwitchTemplate) {
+      hideModal('template-modal');
+      return;
+    }
+    if (String(manuscript.templateId) === String(templateSwitchTemplate)) {
+      hideModal('template-modal');
+      return;
+    }
+    manuscript.templateId = String(templateSwitchTemplate);
+    // 模板变了要立刻失效预览缓存（key 含 templateId，renderVersion 再兜一层）
+    manuscript.renderVersion = (manuscript.renderVersion || 0) + 1;
+    manuscript.updatedAt = nowIso();
+    hideModal('template-modal');
+    renderRail();
+    if (manuscript.id === activeId) {
+      updateHeader(manuscript);
+      schedulePreview(true);
+    }
+    if (autoSave) writeSnapshotNow();
+    showToast(t('toast.templateChanged', { name: manuscript.name, template: templateName(manuscript.templateId) }));
+  }
+
   // ---------- 启动页 / 工作区 ----------
   function showWelcome() {
     $('app-shell').classList.add('hidden');
@@ -978,6 +1102,10 @@
     }
     if (pendingImport) {
       $('import-summary-title').textContent = t('import.summary', { n: pendingImport.items.length });
+    }
+    if (!$('template-modal').classList.contains('hidden') && templateSwitchId) {
+      renderTemplateSwitchChips();
+      renderTemplateSwitchPreview(templateSwitchTemplate);
     }
     document.title = t('app.title');
   }
@@ -2370,6 +2498,12 @@
     if (modal) modal.classList.add('hidden');
     if (id === 'create-modal') createOrigin = 'workspace';
     if (id === 'import-modal') pendingImport = null;
+    if (id === 'template-modal') {
+      // 关弹窗即中止还在跑的模板预览，避免回到旧渲染结果
+      templateSwitchSeq += 1;
+      templateSwitchId = null;
+      templateSwitchTemplate = null;
+    }
   }
 
   function openConfirm(options) {
@@ -2486,6 +2620,21 @@
       if (event.key === 'Enter') confirmRename();
     });
 
+    $('template-switch-apply').addEventListener('click', applyTemplateSwitch);
+
+    // 页眉的模板名也能点，直接开「切换模板」（给当前稿件）
+    var headerTemplateChip = $('editor-template-chip');
+    if (headerTemplateChip) {
+      headerTemplateChip.addEventListener('click', function() {
+        if (activeId) openTemplateSwitchModal(activeId);
+      });
+      headerTemplateChip.addEventListener('keydown', function(event) {
+        if (event.key !== 'Enter' && event.key !== ' ') return;
+        event.preventDefault();
+        if (activeId) openTemplateSwitchModal(activeId);
+      });
+    }
+
     document.querySelectorAll('[data-close]').forEach(function(button) {
       button.addEventListener('click', function() {
         var id = button.getAttribute('data-close');
@@ -2516,6 +2665,7 @@
       closeManuscriptMenu();
       if (action.getAttribute('data-menu-action') === 'duplicate') duplicateManuscript(id);
       else if (action.getAttribute('data-menu-action') === 'rename') openRenameModal(id);
+      else if (action.getAttribute('data-menu-action') === 'template') openTemplateSwitchModal(id);
       else if (action.getAttribute('data-menu-action') === 'delete') deleteManuscript(id);
     });
     $('manuscript-list').addEventListener('scroll', closeManuscriptMenu);

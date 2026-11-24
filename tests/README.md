@@ -1,13 +1,16 @@
 # ResumeCraft 测试
 
-四个入口都使用本机无头 Chrome，不依赖开发服务器：
+五个入口都使用本机无头 Chrome，不依赖开发服务器：
 
 ```powershell
 node tests/run-layout-tests.mjs
 node tests/run-locator-tests.mjs
 node tests/run-pdf-tests.mjs
 node tests/run-switch-tests.mjs
+node tests/run-template-switch-tests.mjs
 ```
+
+`run-template-switch-tests.mjs` 覆盖「在当前草稿中切换模板」（15 项）：左栏三点菜单与页眉模板名 chip 两个入口都能打开弹窗；弹窗列出 10 套模板并标出「当前」；停在当前模板时应用按钮禁用；弹窗右侧用这份稿件自己的内容（姓名等）在该模板下渲染第一页且给出页数；选另一套后选中态唯一、按钮恢复可用；应用后页眉模板名、左栏元信息、右侧预览一起换到新模板并出现 toast；取消不改动；对非活跃稿件换模板不会影响当前稿件的页眉；0 个 JS 异常。
 
 `run-switch-tests.mjs` 覆盖稿件切换（10 项）：连续切换后预览内容必须对应目标稿件；点击到排版开始的延迟 <100ms（防止又走回输入防抖）；来回切 3 次只触发 1 次重排（缓存生效）；编辑姓名后预览立即更新、切走再切回仍是新内容；0 个 JS 异常。切换耗时只打 INFO（本机负载会影响绝对值，断言只看结构性指标）。
 

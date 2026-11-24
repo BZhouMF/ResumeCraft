@@ -238,7 +238,12 @@
     '保存': 'Save',
     '重命名': 'Rename',
     '复制稿件': 'Duplicate',
-    '删除稿件': 'Delete'
+    '删除稿件': 'Delete',
+    '切换模板': 'Switch template',
+    '只换版式，不改内容：姓名、经历、技能等填好的内容全部保留，右侧是这份稿件套用所选模板的第一页。':
+      'Change the layout only — your name, experience, skills and all other content stay as they are. The right side shows page 1 of this draft in the selected template.',
+    '内容与页数会按新模板重新排版': 'Content is re-flowed and paginated for the new template',
+    '使用此模板': 'Use this template'
   };
 
   var PHRASES = {
@@ -295,6 +300,18 @@
     'name.tooLong': { zh: '稿件名称不能超过 40 个字符', en: 'Keep the name under 40 characters' },
     'name.duplicate': { zh: '已有同名稿件，请换一个名称', en: 'Another manuscript already uses that name' },
     'toast.renamed': { zh: '已重命名为「{name}」', en: 'Renamed to “{name}”' },
+    'toast.templateChanged': {
+      zh: '「{name}」已套用「{template}」，内容保持不变',
+      en: '“{name}” now uses “{template}”, content unchanged'
+    },
+    'template.current': { zh: '当前', en: 'Current' },
+    'template.switch': { zh: '切换模板', en: 'Switch template' },
+    'template.apply': { zh: '使用此模板', en: 'Use this template' },
+    'template.inUse': { zh: '当前模板', en: 'Already in use' },
+    'template.rendering': { zh: '正在预览这份稿件…', en: 'Rendering this draft…' },
+    'template.pageCount': { zh: '共 {n} 页 · 内容与工作区预览一致', en: '{n} page(s) · content matches the workspace preview' },
+    'template.previewFailed': { zh: '预览生成失败，仍可直接套用该模板', en: 'Preview failed — you can still apply this template' },
+    'template.onlyOne': { zh: '只有一套模板，暂时无法切换', en: 'Only one template is available' },
 
     'welcome.noteAutosave': {
       zh: '本机自动保存已开启。启动时会先检查这台电脑上的稿件；也可以随时导出 JSON 或导入备份。',
