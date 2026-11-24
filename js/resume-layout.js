@@ -401,6 +401,44 @@
     };
   }
 
+  // 等待 Tailwind JIT 完成本轮类编译：样式表规则数与槽位几何连续两轮不变即就绪。
+  // 相比固定 50ms 等待，样式已就绪时约 40ms 内返回，冷启动大批编译时最多等 300ms。
+  function waitForStyleSettle(host) {
+    return new Promise(function(resolve) {
+      var lastKey = '';
+      var stableRounds = 0;
+      var startedAt = performance.now();
+
+      function snapshot() {
+        var ruleCount = 0;
+        Array.prototype.forEach.call(document.querySelectorAll('style'), function(style) {
+          try {
+            if (style.sheet && style.sheet.cssRules) ruleCount += style.sheet.cssRules.length;
+          } catch (error) {}
+        });
+        var geometry = Array.prototype.map.call(host.querySelectorAll('[data-slot]'), function(slot) {
+          return slot.scrollHeight + 'x' + slot.clientHeight;
+        }).join(',');
+        return ruleCount + '|' + geometry;
+      }
+
+      function tick() {
+        var key = snapshot();
+        if (key === lastKey) {
+          stableRounds += 1;
+          if (stableRounds >= 2) { resolve(); return; }
+        } else {
+          lastKey = key;
+          stableRounds = 0;
+        }
+        if (performance.now() - startedAt > 300) { resolve(); return; }
+        setTimeout(tick, 20);
+      }
+
+      tick();
+    });
+  }
+
   function createMeasurer(template) {
     var host = document.createElement('div');
     host.setAttribute('aria-hidden', 'true');
@@ -410,21 +448,42 @@
 
     return {
       warm: async function(plan, fullname) {
-        host.innerHTML = template.renderPage(pageModel(1, plan.main, plan.sidebar, fullname));
-        await new Promise(function(resolve) { setTimeout(resolve, 50); });
-        // 续页预热：页眉/页脚与「（续）」标签的样式类必须在同步测量前
-        // 由 Tailwind JIT 生成，否则续页会被按偏小的样式装填导致最终溢出。
+        // 预热策略：不再整页重渲染全部块，改为两个低成本渲染——
+        // 1) 页 1 骨架（真实页框 + 头部 profile/contact），覆盖仅页 1 出现的结构类；
+        // 2) 合成样品页：每类块 × 主/侧槽 × 续段/非续段 × 弱化/正常，
+        //    覆盖正文所有块级样式类（续页页眉/页脚与「（续）」标签类必须
+        //    在同步测量前生成，否则续页会按偏小的样式装填导致最终溢出）。
+        // 每步以样式稳定轮询替代固定等待。
+        var pageOneSidebar = (plan.sidebar || []).slice(0, 2);
+        host.innerHTML = template.renderPage(pageModel(1, [], pageOneSidebar, fullname));
+        await waitForStyleSettle(host);
+
         var sample = [];
         var seen = {};
         (plan.main || []).concat(plan.sidebar || []).forEach(function(block) {
-          var labelTypes = { paragraph: 1, bullet: 1, link: 1, chips: 1, line: 1 };
-          if (!labelTypes[block.type] || seen[block.type]) return;
+          if (seen[block.type]) return;
           seen[block.type] = true;
-          sample.push(Object.assign({}, block, { slot: 'main', continued: true, contextLabel: '样式预热' }));
-          sample.push(Object.assign({}, block, { slot: 'sidebar', continued: true, contextLabel: '样式预热' }));
+          [true, false].forEach(function(continued) {
+            ['main', 'sidebar'].forEach(function(slot) {
+              sample.push(Object.assign({}, block, {
+                slot: slot,
+                continued: continued,
+                muted: false,
+                contextLabel: '样式预热'
+              }));
+              if (!block.muted) {
+                sample.push(Object.assign({}, block, {
+                  slot: slot,
+                  continued: continued,
+                  muted: true,
+                  contextLabel: '样式预热'
+                }));
+              }
+            });
+          });
         });
         host.innerHTML = template.renderPage(pageModel(2, sample, [], fullname));
-        await new Promise(function(resolve) { setTimeout(resolve, 50); });
+        await waitForStyleSettle(host);
         host.innerHTML = '';
       },
       fits: function(model, slot) {
