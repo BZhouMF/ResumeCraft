@@ -8,7 +8,6 @@
   var LEGACY_DRAFT_FORMAT = 'resumecraft-draft';
   var SNAPSHOT_KEY = 'resumecraft.workspace.v2';
   var AUTOSAVE_KEY = 'resumecraft.autosave';
-  var RESUME_LANG_KEY = 'resumecraft.resumeLang';
   var AVATAR_KEY_PREFIX = 'resumecraft.avatar.';
   var DRAFT_KEYS = [
     'fullname', 'age', 'politicalStatus', 'phone', 'email', 'jobIntention',
@@ -104,7 +103,6 @@
   var createOrigin = 'workspace';
   var createCoversStarted = false;
   var autoSave = false;
-  var resumeLang = 'zh';
   var previewPages = [];
   var previewPageIndex = 0;
   var previewSeq = 0;
@@ -951,6 +949,8 @@
     if (!I18N) return;
     I18N.setLang(next);
     refreshDynamicCopy();
+    // 界面语言即简历语言：预览与 PDF 都按当前语言重排
+    schedulePreview();
   }
 
   function bindLanguageSwitches() {
@@ -963,45 +963,10 @@
     });
   }
 
-  // ---------- 简历语言（版式层，可独立于界面语言） ----------
-  function readResumeLang() {
-    try { return localStorage.getItem(RESUME_LANG_KEY) === 'en' ? 'en' : 'zh'; } catch (error) { return 'zh'; }
-  }
-
-  function writeResumeLang(next) {
-    try { localStorage.setItem(RESUME_LANG_KEY, next); return true; } catch (error) { return false; }
-  }
-
-  function updateResumeLangSwitches() {
-    document.querySelectorAll('[data-resume-lang]').forEach(function(button) {
-      var active = button.getAttribute('data-resume-lang') === resumeLang;
-      button.classList.toggle('is-active', active);
-      button.setAttribute('aria-pressed', active ? 'true' : 'false');
-    });
-  }
-
-  function setResumeLang(next) {
-    next = next === 'en' ? 'en' : 'zh';
-    if (next === resumeLang) {
-      updateResumeLangSwitches();
-      return;
-    }
-    resumeLang = next;
-    writeResumeLang(next);
-    updateResumeLangSwitches();
-    // 预览与 PDF 都按 resumeLang 重排；这里只重渲染预览，导出时同样读取该值
-    schedulePreview();
-    showToast(t(next === 'en' ? 'resume.langEn' : 'resume.langZh'));
-  }
-
-  function bindResumeLangSwitch() {
-    var group = $('settings-resume-lang-switch');
-    if (!group) return;
-    group.addEventListener('click', function(event) {
-      var button = event.target.closest('[data-resume-lang]');
-      if (!button) return;
-      setResumeLang(button.getAttribute('data-resume-lang'));
-    });
+  // 界面语言与简历语言共用同一个偏好（resumecraft.lang）；
+  // 排版层只认这一份语言，避免「界面英文、导出还是中文」这类不一致。
+  function resumeLang() {
+    return I18N && typeof I18N.getLang === 'function' && I18N.getLang() === 'en' ? 'en' : 'zh';
   }
 
   // ---------- 新建稿件 ----------
@@ -1804,7 +1769,7 @@
       var rendered = await window.ResumeLayout.renderResume({
         data: manuscript.data,
         templateId: manuscript.templateId,
-        lang: resumeLang
+        lang: resumeLang()
       });
       if (seq !== previewSeq || id !== activeId || previewRenderPending) return;
       previewPages = rendered.pages;
@@ -2077,7 +2042,7 @@
     var rendered = await window.ResumeLayout.renderResume({
       data: manuscript.data,
       templateId: manuscript.templateId,
-      lang: resumeLang
+      lang: resumeLang()
     });
     if (!rendered.pages.length) throw new Error(t('download.noPages'));
     var host = $('pdf-host');
@@ -2374,9 +2339,8 @@
     bindStaticEvents();
     bindLanguageSwitches();
     updateLanguageSwitches();
-    resumeLang = readResumeLang();
-    bindResumeLangSwitch();
-    updateResumeLangSwitches();
+    // 语言已合并为一份偏好，清掉历史上单独的简历语言键，避免两套语言打架
+    try { localStorage.removeItem('resumecraft.resumeLang'); } catch (error) { /* ignore */ }
     document.body.dataset.appReady = '1';
 
     autoSave = readAutoSaveSetting();

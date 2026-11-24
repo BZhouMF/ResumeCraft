@@ -331,9 +331,10 @@ try {
       document.getElementById('settings-btn').click();
       await wait(240);
       document.querySelector('#settings-lang-switch [data-lang="en"]').click();
-      await wait(360);
+      await wait(900);
       push('设置内切英文', window.ResumeI18n.getLang() === 'en' && document.documentElement.lang === 'en' && localStorage.getItem('resumecraft.lang') === 'en',
         document.documentElement.lang + ' / ' + localStorage.getItem('resumecraft.lang'));
+      const previewText = () => txt('#preview-canvas');
       push('外壳文案转英文', txt('.rail-title').includes('Manuscripts') && txt('#save-draft-btn') === 'Save draft' && txt('#editor-template-name') === 'Professional Sidebar',
         txt('.rail-title') + ' | ' + txt('#save-draft-btn') + ' | ' + txt('#editor-template-name'));
       push('表单文案转英文', txt('#form-panel label') === 'Photo' && (document.getElementById('fullname').getAttribute('placeholder') === 'Your full name'),
@@ -342,6 +343,9 @@ try {
       push('预览与设置文案转英文', txt('.preview-head .pane-title') === 'Live preview' && txt('.page-counter').startsWith('Page') &&
         (autosaveStateEn === 'On' || autosaveStateEn === 'Off') && txt('.settings-lang-copy strong') === 'Interface language',
         txt('.preview-head .pane-title') + ' / ' + txt('.page-counter') + ' / ' + autosaveStateEn);
+      push('简历排版随界面语言转英文', previewText().includes('Experience') && !previewText().includes('实习工作经历'),
+        previewText().slice(0, 160));
+      push('英文简历正文保持用户原文', previewText().includes('排版验证公司'), previewText().slice(0, 160));
 
       push('英文后关闭设置弹窗', closeSettings() >= 2, document.getElementById('settings-modal').classList.contains('hidden'));
       await wait(200);
@@ -354,37 +358,20 @@ try {
       document.getElementById('settings-btn').click();
       await wait(220);
       document.querySelector('#settings-lang-switch [data-lang="zh"]').click();
-      await wait(360);
+      await wait(900);
       push('切回中文文案', window.ResumeI18n.getLang() === 'zh' && txt('.rail-title').includes('稿件') &&
         txt('#save-draft-btn') === '保存草稿' && txt('.page-counter').startsWith('第'),
         txt('.rail-title') + ' | ' + txt('#save-draft-btn') + ' | ' + txt('.page-counter'));
+      push('简历排版同步切回中文', previewText().includes('实习工作经历') && !previewText().includes('Experience'),
+        previewText().slice(0, 160));
+      push('界面语言已合并、无独立简历语言控件', document.querySelectorAll('[data-resume-lang]').length === 0,
+        String(document.querySelectorAll('[data-resume-lang]').length));
       push('英文模式下建的条目切回中文', entryLabels().includes('开始年月'), entryLabels().join(','));
       push('中文后关闭设置弹窗', closeSettings() >= 2, document.getElementById('settings-modal').classList.contains('hidden'));
       await wait(200);
 
-      // 简历语言：界面仍为中文时，可单独把简历排版切成英文
-      const previewText = () => ((document.querySelector('#preview-canvas') || {}).textContent || '').replace(/\\s+/g, ' ');
-      document.getElementById('settings-btn').click();
-      await wait(240);
-      const resumeZhDefault = localStorage.getItem('resumecraft.resumeLang');
-      document.querySelector('#settings-resume-lang-switch [data-resume-lang="en"]').click();
-      await wait(700);
-      push('默认简历语言为中文', resumeZhDefault === null || resumeZhDefault === 'zh', String(resumeZhDefault));
-      push('设置内切英文简历语言',
-        localStorage.getItem('resumecraft.resumeLang') === 'en' &&
-        document.querySelector('#settings-resume-lang-switch [data-resume-lang="en"]').classList.contains('is-active'),
-        String(localStorage.getItem('resumecraft.resumeLang')));
-      push('英文简历预览：板块标题转英文且界面仍为中文', previewText().includes('Experience') && !previewText().includes('实习工作经历') &&
-        txt('.rail-title').includes('稿件'),
-        previewText().slice(0, 160));
-      push('英文简历正文保持用户原文', previewText().includes('排版验证公司'), previewText().slice(0, 160));
-      document.querySelector('#settings-resume-lang-switch [data-resume-lang="zh"]').click();
-      await wait(700);
-      push('切回中文简历预览', previewText().includes('实习工作经历') && !previewText().includes('Experience'),
-        previewText().slice(0, 160));
-      push('中文简历语言后关闭设置', closeSettings() >= 2, document.getElementById('settings-modal').classList.contains('hidden'));
-      await wait(200);
-
+      // 模拟历史数据：留一个独立的简历语言键，重载后应被合并清理
+      localStorage.setItem('resumecraft.resumeLang', 'en');
       localStorage.setItem('resumecraft.lang', 'en');
       return { checks };
     })()`
@@ -419,6 +406,8 @@ try {
       await wait(300);
       push('重载后保持英文', window.ResumeI18n.getLang() === 'en' && txt('.welcome-bg header .rounded-full span') === 'Local workspace · No server',
         txt('.welcome-bg header .rounded-full span'));
+      push('旧简历语言键已清理', localStorage.getItem('resumecraft.resumeLang') === null,
+        String(localStorage.getItem('resumecraft.resumeLang')));
       push('欢迎页文案英文', txt('.welcome-bg h1').includes('One résumé') && txt('#welcome-create-btn .welcome-action-title') === 'New résumé',
         txt('.welcome-bg h1'));
       document.querySelector('#welcome-lang-switch [data-lang="zh"]').click();

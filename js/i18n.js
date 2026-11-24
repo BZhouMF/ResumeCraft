@@ -15,11 +15,8 @@
     // 启动页
     '本地工作台 · 无服务器': 'Local workspace · No server',
     '界面语言': 'Interface language',
-    '切换后立即生效，只影响这台电脑上的界面文案，不会改变简历内容。':
-      'Applies immediately — it only changes the interface copy on this computer, never the résumé content.',
-    '简历语言': 'Resume language',
-    '只改变右侧预览与导出 PDF 的简历排版：板块标题、字段标签和日期格式按所选语言呈现，正文仍是你填写的原文。':
-      'Only affects the résumé layout in the preview and exported PDF: section titles, field labels and date formats follow the chosen language; your own body text stays as written.',
+    '切换后立即生效，界面文案与简历排版（板块标题、字段标签、日期格式）一并切换；正文仍是你填写的原文。':
+      'Applies immediately — interface copy and the résumé layout (section titles, field labels, date formats) all switch together; your own body text stays as written.',
     '把经历写成作品': 'Turn experience into a portfolio',
     '一份简历，': 'One résumé, ',
     '可以有很多种说法。': 'many ways to tell it.',
@@ -249,8 +246,6 @@
     'app.title': { zh: 'ResumeCraft - 简历工作台', en: 'ResumeCraft - Résumé workspace' },
     'lang.zh': { zh: '中文', en: '中文' },
     'lang.en': { zh: 'EN', en: 'English' },
-    'resume.langZh': { zh: '简历排版已切换为中文', en: 'Résumé layout switched to Chinese' },
-    'resume.langEn': { zh: '简历排版已切换为英文', en: 'Résumé layout switched to English' },
 
     'time.justNow': { zh: '刚刚', en: 'just now' },
     'meta.pages': { zh: ' · {n} 页', en: ' · {n} p' },
