@@ -107,6 +107,9 @@
   var previewPageIndex = 0;
   var previewSeq = 0;
   var previewTimer = null;
+  // 最近几次排版结果缓存（键含稿件/模板/语言/数据版本），切回看过的稿件时省掉一次重排
+  var previewCache = new Map();
+  var PREVIEW_CACHE_LIMIT = 4;
   var previewRenderInFlight = false;
   var previewRenderPending = false;
   var previewZoomScale = null;
@@ -484,12 +487,26 @@
   function commitActive(silent) {
     var manuscript = activeManuscript();
     if (!manuscript) return null;
-    manuscript.data = collectFormData();
+    var next = collectFormData();
+    var fingerprint = dataFingerprint(next);
+    if (manuscript.fingerprint !== fingerprint) {
+      manuscript.data = next;
+      manuscript.fingerprint = fingerprint;
+      manuscript.renderVersion = (manuscript.renderVersion || 0) + 1;
+    }
     manuscript.updatedAt = nowIso();
     updateActiveMeta(manuscript);
     if (autoSave) scheduleSnapshot();
     if (!silent) setSaveState(autoSave ? t('save.saving') : t('save.sessionOnly'));
     return manuscript;
+  }
+
+  // 用内容指纹判断数据是否真的变了：头像可能很大，只取长度与前缀参与比较
+  function dataFingerprint(data) {
+    var copy = Object.assign({}, data || {});
+    var avatar = copy.avatar;
+    copy.avatar = avatar ? String(avatar.length) + ':' + String(avatar).slice(0, 24) : '';
+    return JSON.stringify(copy);
   }
 
   function resetValidation() {
@@ -687,17 +704,31 @@
 
   function switchManuscript(id) {
     if (!id || id === activeId) return;
+    var previousId = activeId;
     commitActive(true);
     activeId = id;
     closeManuscriptMenu();
     var manuscript = activeManuscript();
     if (!manuscript) return;
     applyManuscript(manuscript);
-    renderRail();
-    schedulePreview();
+    syncRailSelection(previousId);
+    // 稿件切换是明确的一次性动作，不需要等输入防抖，立即重排
+    schedulePreview(true);
     if (autoSave) scheduleSnapshot();
     setSaveState(autoSave ? t('save.autosave') : t('save.sessionOnly'));
     closeMobilePanels();
+  }
+
+  // 只同步高亮与元信息，避免每次切换都重建整个稿件列表和事件监听
+  function syncRailSelection(previousId) {
+    closeManuscriptMenu();
+    $('manuscript-count').textContent = String(manuscripts.length);
+    document.querySelectorAll('.manuscript-item').forEach(function(item) {
+      item.classList.toggle('is-active', item.getAttribute('data-ms-id') === activeId);
+    });
+    manuscripts.forEach(function(manuscript) {
+      if (manuscript.id === activeId || manuscript.id === previousId) updateActiveMeta(manuscript);
+    });
   }
 
   function openManuscriptMenu(id, button) {
@@ -1185,7 +1216,11 @@
       manuscripts.forEach(function(manuscript) {
         var avatar = manuscript.data && manuscript.data.avatar;
         if (avatar && avatar.indexOf('data:image/') === 0) {
-          try { localStorage.setItem(AVATAR_KEY_PREFIX + manuscript.id, avatar); } catch (error) { /* 空间不足时保留在快照内 */ }
+          // 头像很少变，已存且内容一致时跳过，避免每次快照都重写几 MB 字符串
+          var key = AVATAR_KEY_PREFIX + manuscript.id;
+          try {
+            if (localStorage.getItem(key) !== avatar) localStorage.setItem(key, avatar);
+          } catch (error) { /* 空间不足时保留在快照内 */ }
         }
       });
       // 清理已删除稿件的孤儿头像键
@@ -1283,10 +1318,10 @@
   }
 
   // ---------- 预览 ----------
-  function schedulePreview() {
+  function schedulePreview(immediate) {
     clearTimeout(previewTimer);
     previewSeq += 1;
-    previewTimer = setTimeout(function() { renderPreviewNow(); }, 280);
+    previewTimer = setTimeout(function() { renderPreviewNow(); }, immediate ? 0 : 280);
   }
 
   function updatePreviewMeta() {
@@ -1298,10 +1333,14 @@
     if (prefix) prefix.textContent = t('preview.pagePrefix');
     if (suffix) suffix.textContent = t('preview.pageSuffix');
     var select = $('page-select');
-    var options = '';
-    for (var i = 1; i <= total; i += 1) options += '<option value="' + i + '">' + i + '</option>';
-    select.innerHTML = options;
-    select.value = String(previewPageIndex + 1);
+    // 页数没变时只改选中项，避免每次重排都重建一遍 option
+    if (select && select.getAttribute('data-total') !== String(total)) {
+      var options = '';
+      for (var i = 1; i <= total; i += 1) options += '<option value="' + i + '">' + i + '</option>';
+      select.innerHTML = options;
+      select.setAttribute('data-total', String(total));
+    }
+    if (select) select.value = String(previewPageIndex + 1);
     $('prev-page-btn').disabled = previewPageIndex <= 0;
     $('next-page-btn').disabled = previewPageIndex >= total - 1;
   }
@@ -1760,6 +1799,19 @@
     }
   }
 
+  function previewCacheKey(manuscript) {
+    return manuscript.id + '|' + manuscript.templateId + '|' + resumeLang() + '|' + (manuscript.renderVersion || 0);
+  }
+
+  function rememberPreview(key, rendered) {
+    previewCache.delete(key);
+    previewCache.set(key, { pages: rendered.pages, warnings: rendered.warnings || [] });
+    while (previewCache.size > PREVIEW_CACHE_LIMIT) {
+      var oldest = previewCache.keys().next().value;
+      previewCache.delete(oldest);
+    }
+  }
+
   async function doRenderPreview() {
     var manuscript = activeManuscript();
     if (!manuscript) {
@@ -1772,11 +1824,21 @@
     var previousScroll = capturePreviewScroll();
     $('preview-page-badge').textContent = t('preview.rendering');
     try {
-      var rendered = await window.ResumeLayout.renderResume({
-        data: manuscript.data,
-        templateId: manuscript.templateId,
-        lang: resumeLang()
-      });
+      var cacheKey = previewCacheKey(manuscript);
+      var cached = previewCache.get(cacheKey);
+      var rendered;
+      if (cached) {
+        // 命中缓存：把已排好的页面直接挂回预览，省掉一次完整重排
+        rendered = cached;
+      } else {
+        rendered = await window.ResumeLayout.renderResume({
+          data: manuscript.data,
+          templateId: manuscript.templateId,
+          lang: resumeLang()
+        });
+        if (seq !== previewSeq || id !== activeId || previewRenderPending) return;
+        rememberPreview(cacheKey, rendered);
+      }
       if (seq !== previewSeq || id !== activeId || previewRenderPending) return;
       previewPages = rendered.pages;
       if (previewPageIndex >= previewPages.length) previewPageIndex = 0;

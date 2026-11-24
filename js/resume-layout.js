@@ -532,7 +532,7 @@
           stableRounds = 0;
         }
         if (performance.now() - startedAt > 300) { resolve(); return; }
-        setTimeout(tick, 20);
+        setTimeout(tick, 8);
       }
 
       tick();
@@ -861,10 +861,15 @@
     return warnings;
   }
 
+  // 同一套模板的样式只需预热一次：样式表注入、类名生成都是页面级、持久的，
+  // 后续重排直接复用，省掉每次约两个样式稳定轮询的等待。
+  var warmedTemplates = Object.create(null);
+
   async function renderResume(options) {
     var startedAt = performance.now();
     var lang = setLang((options && options.lang) || 'zh');
     var template = resolveTemplate(options.templateId);
+    var templateKey = String(template.id || (options && options.templateId) || '');
     var data = normalizeResumeData(options.data);
     var blockPlan = buildBlockPlan(data, template);
 
@@ -875,7 +880,10 @@
     var warnings = [];
 
     try {
-      await measurer.warm(blockPlan, data.fullname);
+      if (!warmedTemplates[templateKey]) {
+        await measurer.warm(blockPlan, data.fullname);
+        warmedTemplates[templateKey] = true;
+      }
       var sidebarPacked = packPage(
         blockPlan.sidebar,
         1,

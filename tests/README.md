@@ -1,12 +1,15 @@
 # ResumeCraft 测试
 
-三个入口都使用本机无头 Chrome，不依赖开发服务器：
+四个入口都使用本机无头 Chrome，不依赖开发服务器：
 
 ```powershell
 node tests/run-layout-tests.mjs
 node tests/run-locator-tests.mjs
 node tests/run-pdf-tests.mjs
+node tests/run-switch-tests.mjs
 ```
+
+`run-switch-tests.mjs` 覆盖稿件切换（10 项）：连续切换后预览内容必须对应目标稿件；点击到排版开始的延迟 <100ms（防止又走回输入防抖）；来回切 3 次只触发 1 次重排（缓存生效）；编辑姓名后预览立即更新、切走再切回仍是新内容；0 个 JS 异常。切换耗时只打 INFO（本机负载会影响绝对值，断言只看结构性指标）。
 
 `run-pdf-tests.mjs` 覆盖 PDF 打包下载端到端（12 项）：导入 20 份测试稿、英文界面下仅选默认一份（该稿头像为相对路径 `text.png`），点「打包下载」应落地一个 ZIP，内含 `Separate/` 与 `Merged/` 两个文件夹，且分开版 1 份 1 页、合并版 1 份 1 页、无失败提示、无控制台异常；再选中两份，ZIP 内分开版 2 份、合并版 1 份 2 页。测试用 Node 直接读 ZIP 中央目录（应用写的是 store 模式）校验文件名与页数。**该脚本故意不传 `--allow-file-access-from-files`**：带上这个参数会关闭 canvas 污染检查，从而漏掉「本地路径图片让 `toDataURL` 抛 `SecurityError`」的回归。
 
