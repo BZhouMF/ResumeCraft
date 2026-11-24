@@ -26,15 +26,15 @@
   function renderProfile(block) {
     var avatar = block.avatar
       ? '<div class="w-28 h-28 mx-auto rounded-full overflow-hidden mb-3 border-4 border-white/20 flex-shrink-0">' +
-          '<img src="' + escapeHtml(block.avatar) + '" alt="头像" class="w-full h-full object-cover">' +
+          '<img src="' + escapeHtml(block.avatar) + '" alt="' + S.t('头像', 'Profile photo') + '" class="w-full h-full object-cover">' +
         '</div>'
       : '<div class="w-28 h-28 mx-auto rounded-full bg-white/15 flex items-center justify-center mb-3 flex-shrink-0">' +
           '<span class="text-white/35 text-4xl">+</span>' +
         '</div>';
     return '<div class="resume-block text-center mb-4 border-b border-white/20 pb-3">' +
       avatar +
-      '<h2 class="text-[24px] leading-[30px] font-bold mb-1 break-words">' + escapeHtml(block.fullname || '姓名') + '</h2>' +
-      (block.age ? '<p class="text-[12px] leading-5 text-white/75">' + escapeHtml(block.age) + ' 岁</p>' : '') +
+      '<h2 class="text-[24px] leading-[30px] font-bold mb-1 break-words">' + escapeHtml(block.fullname || S.t('姓名', 'Your Name')) + '</h2>' +
+      (block.age ? '<p class="text-[12px] leading-5 text-white/75">' + escapeHtml(S.ageText(block.age)) + '</p>' : '') +
       (block.jobIntention ? '<p class="text-[13px] leading-5 text-white/90 mt-1 break-words">' + escapeHtml(block.jobIntention) + '</p>' : '') +
       (block.politicalStatus ? '<p class="inline-block mt-2 px-2.5 py-0.5 rounded-full bg-white/15 text-[11px] leading-5 text-white/85 break-words">' + escapeHtml(block.politicalStatus) + '</p>' : '') +
     '</div>';
@@ -53,7 +53,7 @@
       '</div>';
     }).join('');
     return '<div class="resume-block mb-4">' +
-      '<h3 class="text-[11px] font-bold tracking-wider text-white/65 uppercase mb-1.5">联系方式</h3>' +
+      '<h3 class="text-[11px] font-bold tracking-wider text-white/65 uppercase mb-1.5">' + S.t('联系方式', 'Contact') + '</h3>' +
       '<div class="space-y-1">' + rows + '</div>' +
     '</div>';
   }
@@ -190,7 +190,7 @@
       '<div style="display:flex;flex-direction:column;height:100%;min-width:0;">' +
         '<header class="bg-blue-600 text-white px-6 py-1.5" style="display:flex;align-items:center;flex-shrink:0;">' +
           '<span class="text-[12px] font-medium break-words">' + escapeHtml(model.fullname || '') + '</span>' +
-          '<span class="text-white/50 text-[10.5px] ml-2 flex-shrink-0">· 简历续页</span>' +
+          '<span class="text-white/50 text-[10.5px] ml-2 flex-shrink-0">' + S.t('· 简历续页', '· Continued') + '</span>' +
         '</header>' +
         '<div class="resume-main" style="flex:1;min-height:0;padding:20px;box-sizing:border-box;overflow:hidden;">' +
           '<div class="resume-slot-content" data-slot="main" style="height:100%;min-width:0;overflow:visible;">' +
@@ -198,7 +198,7 @@
           '</div>' +
         '</div>' +
         '<footer class="px-6 py-1.5 text-right text-[10.5px] text-gray-400 border-t border-gray-200" style="flex-shrink:0;">' +
-          '第 ' + model.number + ' 页</footer>' +
+          S.pageText(model.number) + '</footer>' +
       '</div>' +
     '</div>';
   }

@@ -21,17 +21,17 @@
   function renderProfile(block) {
     var avatar = block.avatar
       ? '<div style="width:62px;height:62px;border-radius:50%;overflow:hidden;border:1px solid #D1D5DB;flex-shrink:0;">' +
-          '<img src="' + S.escapeHtml(block.avatar) + '" alt="头像" style="width:100%;height:100%;object-fit:cover;">' +
+          '<img src="' + S.escapeHtml(block.avatar) + '" alt="' + S.t('头像', 'Profile photo') + '" style="width:100%;height:100%;object-fit:cover;">' +
         '</div>'
       : '';
     var meta = [];
-    if (block.age) meta.push(block.age + ' 岁');
+    if (block.age) meta.push(S.ageText(block.age));
     if (block.politicalStatus) meta.push(block.politicalStatus);
     return '<div class="resume-block flex items-center gap-5 min-w-0 flex-1">' +
       avatar +
       '<div class="min-w-0 flex-1">' +
         '<h2 class="text-[30px] leading-[38px] font-semibold tracking-[0.04em] text-gray-900 break-words">' +
-          S.escapeHtml(block.fullname || '姓名') +
+          S.escapeHtml(block.fullname || S.t('姓名', 'Your Name')) +
         '</h2>' +
         (block.jobIntention
           ? '<div class="mt-0.5 text-[13px] leading-5 tracking-[0.12em] text-gray-500 break-words">' +
@@ -177,7 +177,7 @@
       '<div style="display:flex;flex-direction:column;height:100%;min-width:0;">' +
         '<header style="display:flex;align-items:baseline;justify-content:space-between;flex-shrink:0;padding:20px 48px 12px;border-bottom:2px solid #111827;">' +
           '<span class="text-[13px] font-semibold tracking-[0.2em] text-gray-900 break-words">' + S.escapeHtml(model.fullname || '') + '</span>' +
-          '<span class="text-gray-400 text-[10px] tracking-[0.3em] flex-shrink-0 ml-3">简历 · 续</span>' +
+          '<span class="text-gray-400 text-[10px] tracking-[0.3em] flex-shrink-0 ml-3">' + S.t('简历 · 续', 'Continued') + '</span>' +
         '</header>' +
         '<div class="resume-main" style="flex:1;min-height:0;overflow:hidden;padding:10px 48px 16px;box-sizing:border-box;">' +
           '<div class="resume-slot-content" data-slot="main" style="height:100%;min-width:0;overflow:visible;">' +
@@ -186,7 +186,7 @@
         '</div>' +
         '<footer style="flex-shrink:0;padding:10px 48px;display:flex;justify-content:space-between;align-items:center;border-top:1px solid #E5E7EB;">' +
           '<span class="text-[9.5px] tracking-[0.3em] text-gray-300">RESUME</span>' +
-          '<span class="text-[10px] tracking-[0.2em] text-gray-400">第 ' + model.number + ' 页</span>' +
+          '<span class="text-[10px] tracking-[0.2em] text-gray-400">' + S.pageText(model.number) + '</span>' +
         '</footer>' +
       '</div>' +
     '</div>';

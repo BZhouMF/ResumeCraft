@@ -12,8 +12,8 @@
   <script src="../Resume_Template/template-manifest.js"></script>
   <script src="../js/resume-layout.js"></script>
   <script>
-    window.__render = async function(data, templateId) {
-      const result = await window.ResumeLayout.renderResume({ data: data, templateId: templateId });
+    window.__render = async function(data, templateId, lang) {
+      const result = await window.ResumeLayout.renderResume({ data: data, templateId: templateId, lang: lang || 'zh' });
       window.__pages = result.pages;
       return { pages: result.pages.length, warnings: result.warnings };
     };

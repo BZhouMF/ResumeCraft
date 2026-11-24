@@ -350,6 +350,122 @@
       honors: '',
       certificates: '',
       selfIntro: ''
+    },
+
+    // 英文简历夹具：正文英文（含长单词与长网址），日期用 2022-09 / 至今 这类中文输入，
+    // 用于验证 options.lang='en' 时板块标题、字段标签、日期与页脚全部转为英文且不越界。
+    english: {
+      fullname: 'Alex Chen',
+      age: '29',
+      politicalStatus: '',
+      phone: '+86 138 0013 8000',
+      email: 'alex.chen@example.com',
+      jobIntention: 'Senior Backend Engineer · Platform & Reliability',
+      address: 'Chengdu, China',
+      website: 'https://example.com/portfolio/backend-platform-observability-and-distributed-systems',
+      education: [
+        {
+          start: '2014-09',
+          end: '2018-06',
+          school: 'Southwest University of Science and Technology',
+          major: 'Software Engineering',
+          courses: 'Data Structures, Operating Systems, Distributed Systems, Database Internals'
+        },
+        {
+          start: '2018-09',
+          end: '2021-06',
+          school: 'Zhejiang University',
+          major: 'Computer Science',
+          courses: 'Service Governance, Stream Processing, Storage Engines'
+        }
+      ],
+      experience: [
+        {
+          start: '2024-07',
+          end: '至今',
+          company: 'Cloudspruce Data',
+          position: 'Senior Backend Engineer',
+          description: [
+            'Owned the data-permission service used by more than twenty business modules, replacing per-team authorization logic with a single policy engine and an auditable decision trail.',
+            'Designed cache invalidation and graceful degradation strategies, cutting the P95 latency of authorization checks from 420 ms to 180 ms while keeping correctness under partial outages.',
+            'Drove automated regression coverage for the critical path, reducing the release verification window from two hours to twenty-five minutes.'
+          ].join('\n')
+        },
+        {
+          start: '2021-07',
+          end: '2024-06',
+          company: 'Farhill Networks',
+          position: 'Backend Engineer',
+          description: [
+            'Built an event-driven settlement pipeline processing tens of millions of transactions per day, with idempotent retries, backpressure handling and end-to-end reconciliation reports.',
+            'Introduced observability dashboards correlating traces, deployment records and business identifiers, shortening incident triage from minutes to seconds in most cases.',
+            'Mentored two junior engineers and wrote the internal guide for on-call handover, failure review and post-incident follow-up.'
+          ].join('\n')
+        }
+      ],
+      projects: [
+        {
+          name: 'Unified Notification and Event Delivery Platform',
+          start: '2023-08',
+          end: '2024-05',
+          role: 'Technical lead',
+          description: [
+            'Consolidated SMS, email, in-app and instant-messaging channels behind one delivery service with templating, channel selection, rate limiting and delivery receipts.',
+            'Separated verification codes, transaction results and marketing traffic into independent queues so that promotional bursts could never delay critical notifications.',
+            'Added configurable retry policies for provider timeouts and content-review rejections, with automatic failover to a backup channel and a recorded reason for every switch.'
+          ].join('\n')
+        },
+        {
+          name: 'Release Platform and Progressive Delivery',
+          start: '2022-01',
+          end: '2022-12',
+          role: 'Backend owner',
+          description: [
+            'Split the release flow into build, artifact scanning, staging verification, canary rollout and production observation, with structured results linked back to each commit.',
+            'Cut new-service bootstrap time from two days to half a day and made configuration drift and migration omissions visible before deployment.'
+          ].join('\n')
+        }
+      ],
+      campus: [
+        {
+          name: 'Graduate Engineering Practice and Open Source Community',
+          start: '2019-09',
+          end: '2021-05',
+          role: 'Organizer',
+          description: 'Ran monthly sessions on service governance and database performance, maintained sample repositories and troubleshooting notes.'
+        }
+      ],
+      papers: [
+        {
+          title: 'Elastic Sharding and Scheduling for Burst-Traffic Workloads',
+          journal: 'Journal of Applied Computing',
+          date: '2021-09',
+          authorOrder: 'First author',
+          indexType: 'Core',
+          doi: 'https://doi.org/10.1000/example-elastic-sharding'
+        }
+      ],
+      patents: [
+        {
+          name: 'Task Recovery Method Based on Sharded Snapshots',
+          number: 'CN2023XXXXXXX.X',
+          date: '2024-06',
+          type: 'Invention',
+          status: 'Granted',
+          inventorOrder: 'First inventor'
+        }
+      ],
+      copyrights: [
+        {
+          name: 'Unified Permission and Audit Platform',
+          number: '2024SRXXXXXXX',
+          date: '2024-11'
+        }
+      ],
+      skills: 'Java, Spring Boot, Python, PostgreSQL, Redis, Kafka, Kubernetes, Prometheus, OpenTelemetry, Linux',
+      honors: 'Annual Technical Contribution Award\nPlatform Stability First Prize\nOutstanding Project Owner\nEngineering Efficiency Improvement Award',
+      certificates: 'Software Designer\nPMP\nCET-6\nCloud Platform Operations Engineer',
+      selfIntro: 'Backend engineer with end-to-end experience from requirement analysis and system design to production operations, focused on high-concurrency transaction, permission and data platforms. Prefers to clarify boundaries and failure paths first, then control change risk through small canary rollouts, observability and rollback plans.'
     }
   };
 })();

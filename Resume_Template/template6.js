@@ -29,16 +29,16 @@
   function renderProfile(block) {
     var avatar = block.avatar
       ? '<div style="width:60px;height:60px;border-radius:50%;overflow:hidden;border:1px solid ' + LINE + ';margin:0 auto 8px;background:#fff;">' +
-          '<img src="' + S.escapeHtml(block.avatar) + '" alt="头像" style="width:100%;height:100%;object-fit:cover;">' +
+          '<img src="' + S.escapeHtml(block.avatar) + '" alt="' + S.t('头像', 'Profile photo') + '" style="width:100%;height:100%;object-fit:cover;">' +
         '</div>'
       : '';
     var meta = [];
-    if (block.age) meta.push(block.age + ' 岁');
+    if (block.age) meta.push(S.ageText(block.age));
     if (block.politicalStatus) meta.push(block.politicalStatus);
     return '<div class="resume-block text-center">' +
       avatar +
       '<h2 class="text-[27px] leading-[34px] font-bold break-words tracking-[0.1em]" style="font-family:' + SERIF + ';color:' + INK + ';">' +
-        S.escapeHtml(block.fullname || '姓名') +
+        S.escapeHtml(block.fullname || S.t('姓名', 'Your Name')) +
       '</h2>' +
       (block.jobIntention
         ? '<div class="mt-1 text-[12px] leading-5 tracking-[0.28em] break-words" style="color:' + RUST + ';">' +
@@ -181,7 +181,7 @@
       '<div style="display:flex;flex-direction:column;height:100%;min-width:0;">' +
         '<header style="flex-shrink:0;padding:18px 48px 12px;text-align:center;border-bottom:4px double ' + LINE + ';">' +
           '<span class="text-[13px] font-bold tracking-[0.25em] break-words" style="color:' + INK + ';">' + S.escapeHtml(model.fullname || '') + '</span>' +
-          '<span class="text-[10.5px] tracking-[0.2em] ml-3" style="color:#9A8B7A;">· 简历续刊 ·</span>' +
+          '<span class="text-[10.5px] tracking-[0.2em] ml-3" style="color:#9A8B7A;">' + S.t('· 简历续刊 ·', '· CONTINUED ·') + '</span>' +
         '</header>' +
         '<div class="resume-main" style="flex:1;min-height:0;overflow:hidden;padding:10px 48px 16px;box-sizing:border-box;">' +
           '<div class="resume-slot-content" data-slot="main" style="height:100%;min-width:0;overflow:visible;">' +
@@ -189,7 +189,7 @@
           '</div>' +
         '</div>' +
         '<footer style="flex-shrink:0;padding:10px 48px;text-align:center;border-top:1px solid ' + LINE + ';">' +
-          '<span class="text-[10.5px] tracking-[0.2em]" style="color:#9A8B7A;">— 第 ' + model.number + ' 页 —</span>' +
+          '<span class="text-[10.5px] tracking-[0.2em]" style="color:#9A8B7A;">— ' + S.pageText(model.number) + ' —</span>' +
         '</footer>' +
       '</div>' +
     '</div>';

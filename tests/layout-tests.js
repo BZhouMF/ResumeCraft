@@ -316,6 +316,108 @@
     });
   });
 
+  // ========== 简历语言回归：options.lang='en' 时板块标题、字段标签、日期与页脚转英文 ==========
+
+  const ZH_TITLES = ['教育背景', '实习工作经历', '项目经历', '校园经历', '论文', '专利', '著作权', '荣誉证书', '技能证书', '自我评价', '补充信息'];
+
+  function englishShortFixture() {
+    const data = JSON.parse(JSON.stringify(window.ResumeFixtures.english));
+    data.education = data.education.slice(0, 1);
+    data.experience = data.experience.slice(0, 1);
+    data.experience[0].description = 'Owned the data-permission service used by more than twenty business modules with an auditable decision trail.';
+    data.projects = data.projects.slice(0, 1);
+    data.projects[0].description = 'Consolidated messaging channels behind one delivery service with templating and delivery receipts.';
+    data.campus = [];
+    data.papers = [];
+    data.patents = [];
+    data.copyrights = [];
+    data.honors = 'Annual Technical Contribution Award';
+    data.certificates = 'PMP';
+    data.selfIntro = 'Backend engineer focused on high-concurrency transaction and permission platforms.';
+    return data;
+  }
+
+  test('英文模式：中文输入日期转成英文月份与 Present', async function() {
+    const result = await window.ResumeLayout.renderResume({
+      data: window.ResumeFixtures.english,
+      templateId: '1',
+      lang: 'en'
+    });
+    const content = allVisibleText(result);
+    assert(content.includes('Sep 2014'), '开始年月未转成英文月份：' + content.slice(0, 120));
+    assert(content.includes('Jul 2024'), '2024-07 未转成 Jul 2024');
+    assert(content.includes('Present'), '“至今”未转成 Present');
+    assert(!content.includes('至今'), '英文模式不应残留中文“至今”');
+    assert(content.includes('Sep 2014 – Jun 2018'), '日期区间分隔符不是英文短横');
+    await assertPagesFit(result);
+  });
+
+  test('中文模式：日期与板块标题保持原文', async function() {
+    const result = await window.ResumeLayout.renderResume({
+      data: window.ResumeFixtures.english,
+      templateId: '1',
+      lang: 'zh'
+    });
+    const content = allVisibleText(result);
+    assert(content.includes('2014-09 - 2018-06'), '中文模式不应改写用户输入的日期');
+    assert(content.includes('至今'), '中文模式不应把“至今”改成 Present');
+    assert(content.includes('教育背景'), '中文模式应使用中文板块标题');
+    await assertPagesFit(result);
+  });
+
+  (window.templateRegistry || []).forEach(function(tmpl) {
+    test('模板「' + tmpl.name + '」英文短稿：板块与标签全英文且不越界', async function() {
+      var result = await window.ResumeLayout.renderResume({
+        data: englishShortFixture(),
+        templateId: tmpl.id,
+        lang: 'en'
+      });
+      var content = allVisibleText(result);
+      assert(result.warnings.length === 0, '英文短稿不应产生排版警告：' + result.warnings.join('；'));
+      assert(content.includes('Education'), '缺少英文教育板块标题');
+      assert(content.includes('Experience') || content.includes('Projects'), '缺少英文经历/项目板块标题');
+      ZH_TITLES.forEach(function(title) {
+        assert(!content.includes(title), '英文模式残留中文板块标题：' + title);
+      });
+      assert(content.includes('Alex Chen'), '英文模式姓名丢失');
+      assert(!content.includes(' 岁'), '英文模式不应残留中文年龄单位');
+      assertBlocksLocatable(result, '模板「' + tmpl.name + '」（英文）');
+      await assertPagesFit(result);
+    });
+
+    test('模板「' + tmpl.name + '」英文长稿：内容完整、页脚英文且不越界', async function() {
+      var result = await window.ResumeLayout.renderResume({
+        data: window.ResumeFixtures.english,
+        templateId: tmpl.id,
+        lang: 'en'
+      });
+      var content = allVisibleText(result);
+      assert(result.pages.length >= 2, '英文长稿应至少 2 页，实际 ' + result.pages.length + ' 页');
+      assert(result.warnings.length === 0, '英文长稿不应产生排版警告：' + result.warnings.join('；'));
+      assert(visibleText(result.pages[0]).includes('Alex Chen'), '英文长稿第一页必须展示姓名');
+      assert(content.includes('data-permission service'), '英文经历正文丢失');
+      assert(content.includes('Provider timeouts') || content.includes('provider timeouts'), '英文项目正文丢失');
+      assert(content.includes('Backend engineer with end-to-end experience'), '英文自我评价丢失');
+      assert(content.includes('example.com/portfolio'), '英文长网址丢失');
+      ZH_TITLES.forEach(function(title) {
+        assert(!content.includes(title), '英文模式残留中文板块标题：' + title);
+      });
+      assert(!content.includes('至今'), '英文模式不应残留“至今”');
+      for (var index = 1; index < result.pages.length; index += 1) {
+        assert(
+          visibleText(result.pages[index]).includes('Page ' + (index + 1)),
+          '第 ' + (index + 1) + ' 页页脚未显示英文页码'
+        );
+        assert(
+          !visibleText(result.pages[index]).includes('第 ' + (index + 1) + ' 页'),
+          '第 ' + (index + 1) + ' 页页脚仍为中文页码'
+        );
+      }
+      assertBlocksLocatable(result, '模板「' + tmpl.name + '」（英文长稿）');
+      await assertPagesFit(result);
+    });
+  });
+
   function renderResult(result, fixtureName) {
     const section = document.createElement('section');
     section.className = 'fixture-card';

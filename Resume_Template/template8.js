@@ -55,18 +55,18 @@
   function renderProfile(block) {
     var avatar = block.avatar
       ? '<div style="width:86px;height:86px;border-radius:50%;overflow:hidden;border:3px solid ' + GREEN + ';margin:0 auto 10px;background:#fff;">' +
-          '<img src="' + S.escapeHtml(block.avatar) + '" alt="头像" style="width:100%;height:100%;object-fit:cover;">' +
+          '<img src="' + S.escapeHtml(block.avatar) + '" alt="' + S.t('头像', 'Profile photo') + '" style="width:100%;height:100%;object-fit:cover;">' +
         '</div>'
       : '<div style="width:86px;height:86px;border-radius:50%;border:3px solid ' + GREEN + ';margin:0 auto 10px;background:#fff;display:flex;align-items:center;justify-content:center;">' +
           '<i class="fa fa-user text-3xl" style="color:' + SOFT + ';"></i>' +
         '</div>';
     var meta = [];
-    if (block.age) meta.push(block.age + ' 岁');
+    if (block.age) meta.push(S.ageText(block.age));
     if (block.politicalStatus) meta.push(block.politicalStatus);
     return '<div class="resume-block text-center" style="border-bottom:1px solid ' + LINE + ';padding-bottom:12px;">' +
       avatar +
       '<h2 class="text-[21px] leading-[27px] font-bold break-words" style="color:' + DEEP + ';">' +
-        S.escapeHtml(block.fullname || '姓名') +
+        S.escapeHtml(block.fullname || S.t('姓名', 'Your Name')) +
       '</h2>' +
       (block.jobIntention
         ? '<div class="mt-1.5"><span class="inline-block max-w-full rounded-full px-3 py-0.5 text-[11.5px] leading-5 text-white break-words" style="background:' + GREEN + ';">' +
@@ -82,9 +82,9 @@
   }
 
   function renderContact(block) {
-    var icons = { '电话': 'fa-phone', '邮箱': 'fa-envelope', '网站': 'fa-globe', '地址': 'fa-map-marker' };
+    var icons = { phone: 'fa-phone', email: 'fa-envelope', website: 'fa-globe', address: 'fa-map-marker' };
     var rows = block.items.map(function(item) {
-      var icon = icons[item.label] || 'fa-circle';
+      var icon = icons[item.kind] || 'fa-circle';
       var value = item.link && S.safeUrl(item.value)
         ? '<a href="' + S.escapeHtml(S.safeUrl(item.value)) + '" target="_blank" rel="noopener noreferrer" class="underline underline-offset-2 break-all" style="color:' + BODY + ';text-decoration-color:' + SOFT + ';">' +
             S.escapeHtml(item.value) +
@@ -233,7 +233,7 @@
               '</span>' +
               '<span class="text-[13px] leading-5 font-bold break-words" style="color:' + DEEP + ';">' + S.escapeHtml(model.fullname || '') + '</span>' +
             '</span>' +
-            '<span class="text-[10.5px] flex-shrink-0 ml-3" style="color:' + MUTED + ';">简历 · 续</span>' +
+            '<span class="text-[10.5px] flex-shrink-0 ml-3" style="color:' + MUTED + ';">' + S.t('简历 · 续', 'Continued') + '</span>' +
           '</header>' +
           '<div class="resume-main" style="flex:1;min-height:0;overflow:hidden;padding:10px 28px 16px;box-sizing:border-box;">' +
             '<div class="resume-slot-content" data-slot="main" style="height:100%;min-width:0;overflow:visible;">' +
@@ -241,7 +241,7 @@
             '</div>' +
           '</div>' +
           '<footer style="flex-shrink:0;padding:10px 28px;text-align:right;border-top:1px solid ' + LINE + ';">' +
-            '<span class="text-[10.5px]" style="color:' + MUTED + ';">第 ' + model.number + ' 页</span>' +
+            '<span class="text-[10.5px]" style="color:' + MUTED + ';">' + S.pageText(model.number) + '</span>' +
           '</footer>' +
         '</div>' +
       '</div>' +

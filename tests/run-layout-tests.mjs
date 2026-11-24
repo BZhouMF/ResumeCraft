@@ -362,6 +362,29 @@ try {
       push('中文后关闭设置弹窗', closeSettings() >= 2, document.getElementById('settings-modal').classList.contains('hidden'));
       await wait(200);
 
+      // 简历语言：界面仍为中文时，可单独把简历排版切成英文
+      const previewText = () => ((document.querySelector('#preview-canvas') || {}).textContent || '').replace(/\\s+/g, ' ');
+      document.getElementById('settings-btn').click();
+      await wait(240);
+      const resumeZhDefault = localStorage.getItem('resumecraft.resumeLang');
+      document.querySelector('#settings-resume-lang-switch [data-resume-lang="en"]').click();
+      await wait(700);
+      push('默认简历语言为中文', resumeZhDefault === null || resumeZhDefault === 'zh', String(resumeZhDefault));
+      push('设置内切英文简历语言',
+        localStorage.getItem('resumecraft.resumeLang') === 'en' &&
+        document.querySelector('#settings-resume-lang-switch [data-resume-lang="en"]').classList.contains('is-active'),
+        String(localStorage.getItem('resumecraft.resumeLang')));
+      push('英文简历预览：板块标题转英文且界面仍为中文', previewText().includes('Experience') && !previewText().includes('实习工作经历') &&
+        txt('.rail-title').includes('稿件'),
+        previewText().slice(0, 160));
+      push('英文简历正文保持用户原文', previewText().includes('排版验证公司'), previewText().slice(0, 160));
+      document.querySelector('#settings-resume-lang-switch [data-resume-lang="zh"]').click();
+      await wait(700);
+      push('切回中文简历预览', previewText().includes('实习工作经历') && !previewText().includes('Experience'),
+        previewText().slice(0, 160));
+      push('中文简历语言后关闭设置', closeSettings() >= 2, document.getElementById('settings-modal').classList.contains('hidden'));
+      await wait(200);
+
       localStorage.setItem('resumecraft.lang', 'en');
       return { checks };
     })()`

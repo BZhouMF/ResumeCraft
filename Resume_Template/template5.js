@@ -46,19 +46,19 @@
     var chipColor = inHeader ? 'rgba(255,255,255,0.8)' : ORANGE_DEEP;
     var avatar = block.avatar
       ? '<div style="width:84px;height:84px;border-radius:18px;overflow:hidden;border:2.5px solid ' + avatarBorder + ';flex-shrink:0;background:#fff;">' +
-          '<img src="' + S.escapeHtml(block.avatar) + '" alt="头像" style="width:100%;height:100%;object-fit:cover;">' +
+          '<img src="' + S.escapeHtml(block.avatar) + '" alt="' + S.t('头像', 'Profile photo') + '" style="width:100%;height:100%;object-fit:cover;">' +
         '</div>'
       : '<div style="width:84px;height:84px;border-radius:18px;border:2.5px solid ' + avatarBorder + ';flex-shrink:0;background:' + avatarBg + ';display:flex;align-items:center;justify-content:center;">' +
           '<i class="fa fa-user text-3xl" style="color:' + avatarIconColor + ';"></i>' +
         '</div>';
     var chips = [];
-    if (block.age) chips.push(block.age + ' 岁');
+    if (block.age) chips.push(S.ageText(block.age));
     if (block.politicalStatus) chips.push(block.politicalStatus);
     return '<div class="resume-block flex items-center gap-5">' +
       avatar +
       '<div class="min-w-0 flex-1">' +
         '<h2 class="text-[28px] leading-[34px] font-extrabold break-words tracking-wide" style="color:' + nameColor + ';">' +
-          S.escapeHtml(block.fullname || '姓名') +
+          S.escapeHtml(block.fullname || S.t('姓名', 'Your Name')) +
         '</h2>' +
         '<div class="mt-1.5 flex flex-wrap items-center gap-1.5">' +
           (block.jobIntention
@@ -81,9 +81,9 @@
     var chipBg = inHeader ? 'rgba(255,255,255,0.09)' : '#FFF7ED';
     var textColor = inHeader ? 'rgba(255,255,255,0.9)' : INK;
     var linkDeco = inHeader ? 'rgba(255,255,255,0.3)' : '#FDBA74';
-    var icons = { '电话': 'fa-phone', '邮箱': 'fa-envelope', '网站': 'fa-globe', '地址': 'fa-map-marker' };
+    var icons = { phone: 'fa-phone', email: 'fa-envelope', website: 'fa-globe', address: 'fa-map-marker' };
     var chips = block.items.map(function(item) {
-      var icon = icons[item.label] || 'fa-circle';
+      var icon = icons[item.kind] || 'fa-circle';
       var inner = item.link && S.safeUrl(item.value)
         ? '<a href="' + S.escapeHtml(S.safeUrl(item.value)) + '" target="_blank" rel="noopener noreferrer" class="break-all underline underline-offset-2" style="color:' + textColor + ';text-decoration-color:' + linkDeco + ';">' +
             S.escapeHtml(item.value) +
@@ -192,7 +192,7 @@
   function footerBand(model) {
     return '<footer style="height:30px;flex-shrink:0;background:' + INK + ';display:flex;align-items:center;justify-content:space-between;padding:0 36px;box-sizing:border-box;">' +
       '<span class="text-[10px] tracking-[0.2em] text-white/50">' + S.escapeHtml(model.fullname || '') + '</span>' +
-      '<span class="text-[10.5px] font-medium" style="color:' + ORANGE + ';">第 ' + model.number + ' 页</span>' +
+      '<span class="text-[10.5px] font-medium" style="color:' + ORANGE + ';">' + S.pageText(model.number) + '</span>' +
     '</footer>';
   }
 
@@ -223,7 +223,7 @@
       '<div style="display:flex;flex-direction:column;height:100%;min-width:0;">' +
         '<header style="height:46px;flex-shrink:0;background:' + INK + ';display:flex;align-items:center;justify-content:space-between;padding:0 36px;box-sizing:border-box;">' +
           '<span class="text-[13px] font-bold text-white break-words">' + S.escapeHtml(model.fullname || '') + '</span>' +
-          '<span class="text-[10.5px] text-white/50 flex-shrink-0 ml-3">简历 · 续</span>' +
+          '<span class="text-[10.5px] text-white/50 flex-shrink-0 ml-3">' + S.t('简历 · 续', 'Continued') + '</span>' +
         '</header>' +
         '<div style="height:4px;flex-shrink:0;background:linear-gradient(90deg,' + ORANGE + ',#FBBF24);"></div>' +
         '<div class="resume-main" style="flex:1;min-height:0;overflow:hidden;padding:10px 36px 16px;box-sizing:border-box;">' +

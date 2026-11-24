@@ -37,18 +37,18 @@
   function renderProfile(block) {
     var avatar = block.avatar
       ? '<div style="width:88px;height:88px;border-radius:50%;overflow:hidden;border:2px solid #52525B;margin:0 auto 10px;background:' + BG + ';">' +
-          '<img src="' + S.escapeHtml(block.avatar) + '" alt="头像" style="width:100%;height:100%;object-fit:cover;">' +
+          '<img src="' + S.escapeHtml(block.avatar) + '" alt="' + S.t('头像', 'Profile photo') + '" style="width:100%;height:100%;object-fit:cover;">' +
         '</div>'
       : '<div style="width:88px;height:88px;border-radius:50%;border:2px solid #52525B;margin:0 auto 10px;background:' + BG + ';display:flex;align-items:center;justify-content:center;">' +
           '<i class="fa fa-user text-3xl" style="color:' + DIM + ';"></i>' +
         '</div>';
     var meta = [];
-    if (block.age) meta.push(block.age + ' 岁');
+    if (block.age) meta.push(S.ageText(block.age));
     if (block.politicalStatus) meta.push(block.politicalStatus);
     return '<div class="resume-block text-center" style="border-bottom:1px solid ' + LINE + ';padding-bottom:14px;">' +
       avatar +
       '<h2 class="text-[22px] leading-[28px] font-bold text-white break-words tracking-[0.03em]">' +
-        S.escapeHtml(block.fullname || '姓名') +
+        S.escapeHtml(block.fullname || S.t('姓名', 'Your Name')) +
       '</h2>' +
       (block.jobIntention
         ? '<p class="text-[12.5px] leading-5 mt-1 break-words" style="color:' + MUTED + ';">' +
@@ -64,9 +64,9 @@
   }
 
   function renderContact(block) {
-    var icons = { '电话': 'fa-phone', '邮箱': 'fa-envelope', '网站': 'fa-globe', '地址': 'fa-map-marker' };
+    var icons = { phone: 'fa-phone', email: 'fa-envelope', website: 'fa-globe', address: 'fa-map-marker' };
     var rows = block.items.map(function(item) {
-      var icon = icons[item.label] || 'fa-circle';
+      var icon = icons[item.kind] || 'fa-circle';
       var value = item.link && S.safeUrl(item.value)
         ? '<a href="' + S.escapeHtml(S.safeUrl(item.value)) + '" target="_blank" rel="noopener noreferrer" class="underline underline-offset-2 break-all" style="color:' + TEXT + ';text-decoration-color:' + DIM + ';">' +
             S.escapeHtml(item.value) +
@@ -78,7 +78,7 @@
       '</div>';
     }).join('');
     return '<div class="resume-block mt-4">' +
-      '<h3 class="text-[10.5px] leading-4 font-bold tracking-[0.3em] mb-2" style="color:' + MUTED + ';border-bottom:1px solid ' + LINE + ';padding-bottom:5px;">联系方式</h3>' +
+      '<h3 class="text-[10.5px] leading-4 font-bold tracking-[0.3em] mb-2" style="color:' + MUTED + ';border-bottom:1px solid ' + LINE + ';padding-bottom:5px;">' + S.t('联系方式', 'Contact') + '</h3>' +
       '<div class="space-y-1.5">' + rows + '</div>' +
     '</div>';
   }
@@ -209,7 +209,7 @@
       '<div style="display:flex;flex-direction:column;height:100%;min-width:0;">' +
         '<header style="display:flex;align-items:baseline;justify-content:space-between;flex-shrink:0;padding:20px 30px 12px;border-bottom:1px solid ' + LINE + ';">' +
           '<span class="text-[13px] font-semibold tracking-[0.15em] text-white break-words">' + S.escapeHtml(model.fullname || '') + '</span>' +
-          '<span class="text-[10px] tracking-[0.3em] flex-shrink-0 ml-3" style="color:' + DIM + ';">简历 · 续</span>' +
+          '<span class="text-[10px] tracking-[0.3em] flex-shrink-0 ml-3" style="color:' + DIM + ';">' + S.t('简历 · 续', 'CONTINUED') + '</span>' +
         '</header>' +
         '<div class="resume-main" style="flex:1;min-height:0;overflow:hidden;padding:10px 30px 16px;box-sizing:border-box;">' +
           '<div class="resume-slot-content" data-slot="main" style="height:100%;min-width:0;overflow:visible;">' +
@@ -218,7 +218,7 @@
         '</div>' +
         '<footer style="flex-shrink:0;padding:10px 30px;display:flex;justify-content:space-between;align-items:center;border-top:1px solid ' + LINE + ';">' +
           '<span class="text-[9.5px] tracking-[0.3em]" style="color:' + DIM + ';">RESUME</span>' +
-          '<span class="text-[10px] tracking-[0.2em]" style="color:' + MUTED + ';">第 ' + model.number + ' 页</span>' +
+          '<span class="text-[10px] tracking-[0.2em]" style="color:' + MUTED + ';">' + S.pageText(model.number) + '</span>' +
         '</footer>' +
       '</div>' +
     '</div>';

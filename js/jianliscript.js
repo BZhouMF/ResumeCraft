@@ -8,6 +8,7 @@
   var LEGACY_DRAFT_FORMAT = 'resumecraft-draft';
   var SNAPSHOT_KEY = 'resumecraft.workspace.v2';
   var AUTOSAVE_KEY = 'resumecraft.autosave';
+  var RESUME_LANG_KEY = 'resumecraft.resumeLang';
   var AVATAR_KEY_PREFIX = 'resumecraft.avatar.';
   var DRAFT_KEYS = [
     'fullname', 'age', 'politicalStatus', 'phone', 'email', 'jobIntention',
@@ -103,6 +104,7 @@
   var createOrigin = 'workspace';
   var createCoversStarted = false;
   var autoSave = false;
+  var resumeLang = 'zh';
   var previewPages = [];
   var previewPageIndex = 0;
   var previewSeq = 0;
@@ -961,6 +963,47 @@
     });
   }
 
+  // ---------- 简历语言（版式层，可独立于界面语言） ----------
+  function readResumeLang() {
+    try { return localStorage.getItem(RESUME_LANG_KEY) === 'en' ? 'en' : 'zh'; } catch (error) { return 'zh'; }
+  }
+
+  function writeResumeLang(next) {
+    try { localStorage.setItem(RESUME_LANG_KEY, next); return true; } catch (error) { return false; }
+  }
+
+  function updateResumeLangSwitches() {
+    document.querySelectorAll('[data-resume-lang]').forEach(function(button) {
+      var active = button.getAttribute('data-resume-lang') === resumeLang;
+      button.classList.toggle('is-active', active);
+      button.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+  }
+
+  function setResumeLang(next) {
+    next = next === 'en' ? 'en' : 'zh';
+    if (next === resumeLang) {
+      updateResumeLangSwitches();
+      return;
+    }
+    resumeLang = next;
+    writeResumeLang(next);
+    updateResumeLangSwitches();
+    // 预览与 PDF 都按 resumeLang 重排；这里只重渲染预览，导出时同样读取该值
+    schedulePreview();
+    showToast(t(next === 'en' ? 'resume.langEn' : 'resume.langZh'));
+  }
+
+  function bindResumeLangSwitch() {
+    var group = $('settings-resume-lang-switch');
+    if (!group) return;
+    group.addEventListener('click', function(event) {
+      var button = event.target.closest('[data-resume-lang]');
+      if (!button) return;
+      setResumeLang(button.getAttribute('data-resume-lang'));
+    });
+  }
+
   // ---------- 新建稿件 ----------
   function ensureCreateCards() {
     var grid = $('create-template-grid');
@@ -1020,9 +1063,11 @@
         if (!target) continue;
         try {
           var sample = sampleForTemplate(tmpl);
+          // 封面只用于比较版式风格，示例内容是中文，固定按中文排版
           var rendered = await window.ResumeLayout.renderResume({
             data: sample,
-            templateId: tmpl.id
+            templateId: tmpl.id,
+            lang: 'zh'
           });
           target.innerHTML = coverHtml(rendered.pages[0], target.clientHeight);
         } catch (error) {
@@ -1758,7 +1803,8 @@
     try {
       var rendered = await window.ResumeLayout.renderResume({
         data: manuscript.data,
-        templateId: manuscript.templateId
+        templateId: manuscript.templateId,
+        lang: resumeLang
       });
       if (seq !== previewSeq || id !== activeId || previewRenderPending) return;
       previewPages = rendered.pages;
@@ -2030,7 +2076,8 @@
   async function forEachPdfPage(manuscript, callback) {
     var rendered = await window.ResumeLayout.renderResume({
       data: manuscript.data,
-      templateId: manuscript.templateId
+      templateId: manuscript.templateId,
+      lang: resumeLang
     });
     if (!rendered.pages.length) throw new Error(t('download.noPages'));
     var host = $('pdf-host');
@@ -2327,6 +2374,9 @@
     bindStaticEvents();
     bindLanguageSwitches();
     updateLanguageSwitches();
+    resumeLang = readResumeLang();
+    bindResumeLangSwitch();
+    updateResumeLangSwitches();
     document.body.dataset.appReady = '1';
 
     autoSave = readAutoSaveSetting();

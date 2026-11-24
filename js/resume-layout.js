@@ -21,6 +21,89 @@
     selfIntro: '自我评价'
   };
 
+  // 简历语言（zh/en）由调用方通过 options.lang 传入，只影响模板骨架文案与日期排版，
+  // 不翻译用户填写的姓名、公司、描述等正文内容。
+  var SECTION_TITLES_EN = {
+    education: 'Education',
+    skills: 'Skills',
+    experience: 'Experience',
+    projects: 'Projects',
+    campus: 'Campus Experience',
+    papers: 'Publications',
+    patents: 'Patents',
+    copyrights: 'Copyrights',
+    honors: 'Honors',
+    certificates: 'Certificates',
+    selfIntro: 'Summary'
+  };
+
+  var RESUME_TEXT = {
+    zh: {
+      coursesPrefix: '主修课程：',
+      educationFallback: '教育经历',
+      projectFallback: '项目经历',
+      campusFallback: '校园经历',
+      paperFallback: '论文',
+      patentFallback: '专利',
+      copyrightFallback: '著作权',
+      supplement: '补充信息',
+      phone: '电话',
+      email: '邮箱',
+      website: '网站',
+      address: '地址',
+      rangeSeparator: ' - '
+    },
+    en: {
+      coursesPrefix: 'Courses: ',
+      educationFallback: 'Education',
+      projectFallback: 'Project',
+      campusFallback: 'Campus Experience',
+      paperFallback: 'Publication',
+      patentFallback: 'Patent',
+      copyrightFallback: 'Copyright',
+      supplement: 'Additional Information',
+      phone: 'Phone',
+      email: 'Email',
+      website: 'Website',
+      address: 'Address',
+      rangeSeparator: ' – '
+    }
+  };
+
+  var MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  var PRESENT_WORDS = /^(至今|今|现在|present|now|current|today)$/i;
+  var activeLang = 'zh';
+
+  function langText(lang) {
+    return RESUME_TEXT[lang === 'en' ? 'en' : 'zh'];
+  }
+
+  function sectionTitles(lang) {
+    return lang === 'en' ? SECTION_TITLES_EN : SECTION_TITLES;
+  }
+
+  function setLang(lang) {
+    activeLang = lang === 'en' ? 'en' : 'zh';
+    // 模板渲染时读取同一个语言状态（续段标签、页脚页码、联系方式标题等）
+    if (window.ResumeTemplateShared && window.ResumeTemplateShared.setLang) {
+      window.ResumeTemplateShared.setLang(activeLang);
+    }
+    return activeLang;
+  }
+
+  // 英文模式把常见的日期写法统一成 “Sep 2023” / “Jun 2021”；无法识别的写法原样保留。
+  // 中文模式不改动用户输入，避免影响现有中文排版与测试基线。
+  function formatDate(value, lang) {
+    var raw = text(value);
+    if (!raw || lang !== 'en') return raw;
+    if (PRESENT_WORDS.test(raw)) return 'Present';
+    var match = /^(\d{4})\s*[.\-/年]\s*(\d{1,2})(?:\s*[.\-/月]\s*(\d{1,2})\s*日?)?$/.exec(raw);
+    if (!match) return raw;
+    var month = parseInt(match[2], 10);
+    if (!(month >= 1 && month <= 12)) return raw;
+    return MONTH_NAMES[month - 1] + ' ' + match[1];
+  }
+
   var DEFAULT_LAYOUT = {
     main: ['education', 'skills', 'experience', 'projects', 'campus', 'papers', 'patents', 'copyrights'],
     sidebar: ['honors', 'certificates', 'selfIntro']
@@ -76,8 +159,23 @@
   }
 
   function dateRange(start, end) {
-    if (start && end) return start + ' - ' + end;
-    return start || end || '';
+    var lang = activeLang;
+    if (lang !== 'en') {
+      if (start && end) return start + ' - ' + end;
+      return start || end || '';
+    }
+    // 一个输入框里写了完整区间（如 “2022.09 - 2026.06” / “2020至今”）时先拆开
+    if (!end) {
+      var combined = /^(.+?)\s*[-–—~至]\s*(.+)$/.exec(text(start));
+      if (combined && /^\d{4}/.test(text(combined[1]).trim())) {
+        start = combined[1];
+        end = combined[2];
+      }
+    }
+    var from = formatDate(start, lang);
+    var to = formatDate(end, lang);
+    if (from && to) return from + langText(lang).rangeSeparator + to;
+    return from || to || '';
   }
 
   function splitLines(value) {
@@ -98,7 +196,7 @@
   function sectionBlock(id, slot) {
     return block('section:' + id, 'section', slot, {
       sectionId: id,
-      title: SECTION_TITLES[id],
+      title: sectionTitles(activeLang)[id],
       keepWithNext: true
     });
   }
@@ -117,6 +215,7 @@
   function buildSection(sectionId, data) {
     var blocks = [];
     var records;
+    var T = langText(activeLang);
 
     if (sectionId === 'education') {
       records = data.education;
@@ -126,7 +225,7 @@
         var id = sectionId + ':' + index;
         blocks.push(block(id + ':header', 'entry', 'main', {
           groupId: id,
-          title: record.school || '教育经历',
+          title: record.school || T.educationFallback,
           subtitle: record.major,
           date: dateRange(record.start, record.end),
           keepWithNext: true
@@ -134,7 +233,7 @@
         if (record.courses) {
           blocks.push(block(id + ':body', 'paragraph', 'main', {
             groupId: id,
-            text: '主修课程：' + record.courses,
+            text: T.coursesPrefix + record.courses,
             contextLabel: record.school || record.major,
             muted: true,
             splittable: true
@@ -150,7 +249,7 @@
       blocks.push(sectionBlock(sectionId, 'main'));
       blocks.push(block('skills:chips', 'chips', 'main', {
         groupId: 'skills',
-        contextLabel: SECTION_TITLES.skills,
+        contextLabel: sectionTitles(activeLang).skills,
         items: skills,
         splittable: true
       }));
@@ -185,7 +284,7 @@
         var id = sectionId + ':' + index;
         blocks.push(block(id + ':header', 'entry', 'main', {
           groupId: id,
-          title: record.name || '项目经历',
+          title: record.name || T.projectFallback,
           subtitle: record.role,
           date: dateRange(record.start, record.end),
           keepWithNext: true
@@ -203,7 +302,7 @@
         var id = sectionId + ':' + index;
         blocks.push(block(id + ':header', 'entry', 'main', {
           groupId: id,
-          title: record.name || '校园经历',
+          title: record.name || T.campusFallback,
           subtitle: record.role,
           date: dateRange(record.start, record.end),
           keepWithNext: true
@@ -219,10 +318,10 @@
       blocks.push(sectionBlock(sectionId, 'main'));
       records.forEach(function(record, index) {
         var id = sectionId + ':' + index;
-        var meta = [record.journal, record.date, record.authorOrder, record.indexType].filter(Boolean).join(' · ');
+        var meta = [record.journal, formatDate(record.date, activeLang), record.authorOrder, record.indexType].filter(Boolean).join(' · ');
         blocks.push(block(id + ':header', 'entry', 'main', {
           groupId: id,
-          title: record.title || '论文',
+          title: record.title || T.paperFallback,
           subtitle: meta,
           keepWithNext: Boolean(record.doi)
         }));
@@ -244,10 +343,10 @@
       blocks.push(sectionBlock(sectionId, 'main'));
       records.forEach(function(record, index) {
         var id = sectionId + ':' + index;
-        var meta = [record.number, record.date, record.type, record.status, record.inventorOrder].filter(Boolean).join(' · ');
+        var meta = [record.number, formatDate(record.date, activeLang), record.type, record.status, record.inventorOrder].filter(Boolean).join(' · ');
         blocks.push(block(id + ':header', 'entry', 'main', {
           groupId: id,
-          title: record.name || '专利',
+          title: record.name || T.patentFallback,
           subtitle: meta
         }));
       });
@@ -260,10 +359,10 @@
       blocks.push(sectionBlock(sectionId, 'main'));
       records.forEach(function(record, index) {
         var id = sectionId + ':' + index;
-        var meta = [record.number, record.date].filter(Boolean).join(' · ');
+        var meta = [record.number, formatDate(record.date, activeLang)].filter(Boolean).join(' · ');
         blocks.push(block(id + ':header', 'entry', 'main', {
           groupId: id,
-          title: record.name || '著作权',
+          title: record.name || T.copyrightFallback,
           subtitle: meta
         }));
       });
@@ -305,7 +404,7 @@
       blocks.push(block('selfIntro:0', 'paragraph', 'main', {
         groupId: 'selfIntro',
         text: data.selfIntro,
-        contextLabel: SECTION_TITLES.selfIntro,
+        contextLabel: sectionTitles(activeLang).selfIntro,
         splittable: true
       }));
     }
@@ -336,7 +435,7 @@
         block('selfIntro:0', 'paragraph', 'sidebar', {
           groupId: 'selfIntro',
           text: data.selfIntro,
-          contextLabel: '自我评价',
+          contextLabel: sectionTitles(activeLang).selfIntro,
           splittable: true
         })
       ];
@@ -359,11 +458,12 @@
       keepWithNext: true
     }));
 
+    var T = langText(activeLang);
     var contactItems = [
-      data.phone ? { label: '电话', value: data.phone } : null,
-      data.email ? { label: '邮箱', value: data.email } : null,
-      data.website ? { label: '网站', value: data.website, link: true } : null,
-      data.address ? { label: '地址', value: data.address } : null
+      data.phone ? { label: T.phone, kind: 'phone', value: data.phone } : null,
+      data.email ? { label: T.email, kind: 'email', value: data.email } : null,
+      data.website ? { label: T.website, kind: 'website', value: data.website, link: true } : null,
+      data.address ? { label: T.address, kind: 'address', value: data.address } : null
     ].filter(Boolean);
     if (contactItems.length) {
       sidebar.push(block('contact', 'contact', 'sidebar', {
@@ -697,7 +797,7 @@
     if (!overflowBlocks.length) return mainBlocks;
     var supplement = [block('supplement:title', 'section', 'main', {
       sectionId: 'supplement',
-      title: '补充信息',
+      title: langText(activeLang).supplement,
       keepWithNext: true
     })];
 
@@ -763,6 +863,7 @@
 
   async function renderResume(options) {
     var startedAt = performance.now();
+    var lang = setLang((options && options.lang) || 'zh');
     var template = resolveTemplate(options.templateId);
     var data = normalizeResumeData(options.data);
     var blockPlan = buildBlockPlan(data, template);
