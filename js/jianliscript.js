@@ -107,6 +107,8 @@
   var previewPageIndex = 0;
   var previewSeq = 0;
   var previewTimer = null;
+  var previewRenderInFlight = false;
+  var previewRenderPending = false;
   var previewZoomScale = null;
   var previewFitScale = 1;
   var previewResetScrollPending = false;
@@ -1576,9 +1578,31 @@
     el.classList.remove('hidden');
   }
 
+  // 渲染入口：同一时刻只允许一个排版在跑。渲染期间又来新请求时只置脏，
+  // 当前渲染完成后补跑一次（合并连续输入产生的重排），过期渲染不应用结果。
   async function renderPreviewNow() {
+    if (previewRenderInFlight) {
+      previewRenderPending = true;
+      return;
+    }
+    previewRenderInFlight = true;
+    try {
+      await doRenderPreview();
+    } finally {
+      previewRenderInFlight = false;
+      if (previewRenderPending) {
+        previewRenderPending = false;
+        renderPreviewNow();
+      }
+    }
+  }
+
+  async function doRenderPreview() {
     var manuscript = activeManuscript();
-    if (!manuscript) return;
+    if (!manuscript) {
+      setPreviewRendering(false);
+      return;
+    }
     var id = manuscript.id;
     var seq = ++previewSeq;
     var previousPageIndex = previewPageIndex;
@@ -1589,7 +1613,7 @@
         data: manuscript.data,
         templateId: manuscript.templateId
       });
-      if (seq !== previewSeq || id !== activeId) return;
+      if (seq !== previewSeq || id !== activeId || previewRenderPending) return;
       previewPages = rendered.pages;
       if (previewPageIndex >= previewPages.length) previewPageIndex = 0;
       buildPreviewLocatorIndex();
@@ -1605,6 +1629,7 @@
       updateActiveMeta(manuscript);
       setPreviewRendering(false);
     } catch (error) {
+      if (seq !== previewSeq) return;
       console.error('简历排版失败:', error);
       $('preview-page-badge').textContent = '排版失败';
       $('preview-canvas').innerHTML = '<div class="text-[12px] text-red-500 bg-white rounded-lg px-5 py-4 shadow-sm">排版失败，请检查内容后重试。</div>';
