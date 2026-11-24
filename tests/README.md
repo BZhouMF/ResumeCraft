@@ -25,7 +25,7 @@ node tests/run-template-switch-tests.mjs
 
 `tests/fixtures/locator-workspace.json` 是定位测试夹具，共 21 份稿件：
 
-- 20 份模板长短稿与 `test-img/工作台测试稿/ResumeCraft-模板测试稿-20份.json` 完全一致（覆盖 10 套模板）：模板 1–7 为原始测试稿；模板 8（松绿清新，侧栏版式）克隆模板 3 数据，模板 9/10（朱砂稳重、青瓷经典，单栏版式）克隆模板 2 数据。
+- 20 份模板长短稿与 `test-img/工作台测试稿/ResumeCraft-模板测试稿-20份.json` 完全一致（覆盖 10 套模板）：每套模板一份「单页 · 周明远」和一份「多页 · 周明远」，短稿取 `js/sample-data.js` 展示样稿对应版式（单栏再精简到刚好 1 页），长稿是同一人物的加厚版（4 段经历、3–4 个项目、论文/专利/软著），单栏版式去掉校园经历等以稳定 2 页；头像都是证件照内嵌 data URL。这 20 份由 `node tests/build-template-fixture.mjs` 生成，并同时写回定位夹具。
 - 1 份「定位全字段 · 陈叙 · 专业侧栏」在模板 1 长稿基础上补了 2 篇论文、2 项专利、24 条荣誉和 16 条证书，渲染为 3 页；第 2 页有项目续段、校园、论文、专利、软著和补充荣誉，第 3 页有证书和自我评价。
 
 另有 4 份行为回归夹具：
@@ -35,4 +35,4 @@ node tests/run-template-switch-tests.mjs
 - `pdf-path-avatar.json`：1 份头像仍指向本地文件（`text.png`）的稿件，验证 PDF 导出时 canvas 污染被兜底、仍能出图。
 - `pdf-bundle.json`：1 份单页 + 1 份双页（头像为内嵌 data URL），验证「分开版本=每页一个 PDF / 合并版本=每稿自己合并」与头像真正写进 PDF。
 
-夹具是测试基线，改动模板或数据模型后应同步更新，并保持第 2、3 页的上述定位场景。
+夹具是测试基线，改动模板或数据模型后应同步更新，并保持第 2、3 页的上述定位场景。20 份模板稿与定位夹具里的同名 20 份不要手改：改完 `js/sample-data.js` 或模板清单后跑 `node tests/build-template-fixture.mjs` 重新生成即可；生成后用 `node tests/run-locator-tests.mjs` 复核，页数口径应为「短稿 1 页 / 长稿 2 页」（10 套模板都算，总 30 页 + 定位稿 3 页）。

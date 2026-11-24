@@ -196,15 +196,19 @@ try {
   const covers = await evaluate(`(() => {
     const grid = document.getElementById('template-switch-grid');
     const pages = Array.from(grid.querySelectorAll('.create-card-preview .resume-page'));
+    const text = pages.map((el) => el.textContent).join(' ');
     return {
       rendered: pages.length,
       skeletons: grid.querySelectorAll('.create-card-skeleton').length,
-      sample: pages.every((el) => el.textContent.includes('周明远')),
-      ownContent: pages.some((el) => el.textContent.includes(${JSON.stringify(personName)}))
+      sample: pages.every((el) => el.textContent.includes('周明远') && el.textContent.includes('浙江大学')),
+      // 测试稿人物与展示样稿同名，改用样稿独有文案判断：封面里不该出现测试稿精简过的自评
+      draftLeak: text.includes('性能优化先用 Lighthouse 定位再动手。'),
+      onePageEach: pages.every((el) => el.parentElement.querySelectorAll('.resume-page').length === 1)
     };
   })()`);
-  record('十张封面都用示例内容渲染', covers.rendered === 10 && covers.skeletons === 0 && covers.sample && !covers.ownContent,
-    `rendered=${covers.rendered} sample=${covers.sample} ownContent=${covers.ownContent}`);
+  record('十张封面都用示例内容渲染', covers.rendered === 10 && covers.skeletons === 0 && covers.sample
+    && !covers.draftLeak && covers.onePageEach,
+    `rendered=${covers.rendered} sample=${covers.sample} draftLeak=${covers.draftLeak}`);
 
   // 3) 取消不改动
   await evaluate(`document.getElementById('template-switch-cancel').click(); true`);

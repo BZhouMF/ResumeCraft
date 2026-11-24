@@ -3,7 +3,7 @@
 // 实测 430ms 左右；现在改为立即重排 + 每套模板只预热一次 + 预览渲染缓存。
 // 运行：node tests/run-switch-tests.mjs
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -21,6 +21,22 @@ const consoleErrors = [];
 if (!existsSync(chromePath)) {
   console.error(`找不到 Chrome：${chromePath}；可通过 CHROME_PATH 指定可执行文件`);
   process.exit(1);
+}
+if (!existsSync(fixturePath)) {
+  console.error(`找不到测试稿：${fixturePath}`);
+  process.exit(1);
+}
+
+// 20 份测试稿都是同一个人（周明远），不能再靠姓名判断切没切对；
+// 改成按稿件名映射到「页数 + 独有内容」：多页长稿含远程实习公司，单页短稿没有。
+const LONG_MARKER = '杭州鲸落网络';
+const draftInfo = new Map();
+{
+  const fixture = JSON.parse(readFileSync(fixturePath, 'utf8'));
+  for (const item of fixture.manuscripts) {
+    const isLong = item.name.startsWith('多页');
+    draftInfo.set(item.name, { isLong, pages: isLong ? 2 : 1 });
+  }
 }
 
 const chrome = spawn(chromePath, [
@@ -157,8 +173,15 @@ try {
   for (let index = 0; index < targets2.length; index += 1) {
     const elapsed = await evaluate(`window.__switchTo(${JSON.stringify(targets2[index].name)})`, true);
     timings.push(elapsed);
-    const middle = targets2[index].name.split(' · ')[1] || targets2[index].name;
-    record(`切到「${targets2[index].name}」预览内容正确`, await has(middle), `${elapsed}ms`);
+    const info = draftInfo.get(targets2[index].name) || { isLong: false, pages: 1 };
+    const state = await evaluate(`({
+      total: Number(document.getElementById('page-total').textContent || 0),
+      text: document.getElementById('preview-canvas').textContent
+    })`);
+    const longMarkerOk = info.isLong ? state.text.includes(LONG_MARKER) : !state.text.includes(LONG_MARKER);
+    record(`切到「${targets2[index].name}」预览内容正确`,
+      state.text.includes('周明远') && longMarkerOk && state.total === info.pages,
+      `${elapsed}ms · ${state.total} 页 · 长稿标记 ${longMarkerOk}`);
   }
 
   const sorted = timings.slice().sort((a, b) => a - b);
