@@ -166,7 +166,7 @@ try {
     name: document.querySelector('#template-switch-preview .resume-page').textContent,
     status: document.getElementById('template-switch-status').textContent.trim()
   })`);
-  record('弹窗用当前稿件渲染预览', modalPreview.name.includes(personName), `${personName} / ${modalPreview.status}`);
+  record('弹窗用示例内容渲染预览', modalPreview.name.includes('周明远') && modalPreview.status.includes('示例内容'), modalPreview.status);
 
   // 3) 取消不改动
   await evaluate(`document.getElementById('template-switch-cancel').click(); true`);

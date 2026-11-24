@@ -905,7 +905,7 @@
   }
 
   // ---------- 切换模板 ----------
-  // 只改版式不改内容：用当前稿件数据在所选模板下渲染第一页作为预览，确认后写回 templateId。
+  // 只改版式不改内容：预览用示例内容在所选模板下渲染第一页，确认后只写回 templateId。
   function openTemplateSwitchModal(id) {
     var manuscript = findManuscript(id);
     if (!manuscript) return;
@@ -973,9 +973,10 @@
     stage.innerHTML = '<div class="template-switch-skeleton"></div>';
     try {
       var rendered = await window.ResumeLayout.renderResume({
-        data: manuscript.data,
+        // 预览用专门写的示例内容（与用户自己的简历无关），固定按中文展示，最直观地看版式效果
+        data: sampleForTemplate({ id: templateId }),
         templateId: templateId,
-        lang: resumeLang()
+        lang: 'zh'
       });
       if (seq !== templateSwitchSeq) return;
       var page = rendered.pages[0];
