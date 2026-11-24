@@ -1,0 +1,66 @@
+{
+  "format": "resumecraft-workspace",
+  "version": 2,
+  "savedAt": "2026-11-24T00:00:00.000Z",
+  "activeId": "import-active-second",
+  "manuscripts": [
+    {
+      "id": "import-active-first",
+      "name": "导入定位-第一份",
+      "templateId": "1",
+      "createdAt": "2026-11-24T00:00:00.000Z",
+      "updatedAt": "2026-11-24T00:00:00.000Z",
+      "data": {
+        "fullname": "第一份姓名",
+        "age": "",
+        "politicalStatus": "",
+        "phone": "",
+        "email": "",
+        "jobIntention": "前端工程师",
+        "address": "",
+        "website": "",
+        "avatar": null,
+        "education": [],
+        "experience": [],
+        "projects": [],
+        "campus": [],
+        "papers": [],
+        "patents": [],
+        "copyrights": [],
+        "skills": "JavaScript",
+        "honors": "",
+        "certificates": "",
+        "selfIntro": "第一份自评"
+      }
+    },
+    {
+      "id": "import-active-second",
+      "name": "导入定位-第二份",
+      "templateId": "2",
+      "createdAt": "2026-11-24T00:00:00.000Z",
+      "updatedAt": "2026-11-24T00:00:00.000Z",
+      "data": {
+        "fullname": "第二份姓名",
+        "age": "",
+        "politicalStatus": "",
+        "phone": "",
+        "email": "",
+        "jobIntention": "后端工程师",
+        "address": "",
+        "website": "",
+        "avatar": null,
+        "education": [],
+        "experience": [],
+        "projects": [],
+        "campus": [],
+        "papers": [],
+        "patents": [],
+        "copyrights": [],
+        "skills": "Go",
+        "honors": "",
+        "certificates": "",
+        "selfIntro": "第二份自评"
+      }
+    }
+  ]
+}

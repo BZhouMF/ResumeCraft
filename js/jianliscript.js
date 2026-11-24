@@ -112,9 +112,6 @@
   var previewZoomScale = null;
   var previewFitScale = 1;
   var previewResetScrollPending = false;
-  var previewSectionPages = {};
-  var previewGroupPages = {};
-  var previewItemPages = {};
   var locatingFromPreview = false;
   var formLocateTimer = null;
   var previewLocateTimer = null;
@@ -1328,8 +1325,16 @@
     return String(value == null ? '' : value).replace(/\s+/g, '').toLowerCase();
   }
 
-  function chooseFieldForBlock(fields, clickedText) {
+  function chooseFieldForBlock(fields, clickedText, blockId) {
     if (!fields.length) return null;
+    // 荣誉/证书块 id 携带条目索引：同值文本也能定位到正确的输入框
+    if (blockId) {
+      var indexedMatch = String(blockId).match(/(?:^|:)(honors|certificates):(\d+)(?::|$)/);
+      if (indexedMatch) {
+        var indexed = fields[Number(indexedMatch[2])];
+        if (indexed) return indexed;
+      }
+    }
     var target = normalizeLocatorText(clickedText);
     if (!target) return fields[0];
     var best = null;
@@ -1349,56 +1354,36 @@
     return best || fields[0];
   }
 
-  function buildPreviewLocatorIndex() {
-    previewSectionPages = {};
-    previewGroupPages = {};
-    previewItemPages = {};
+  function pagesForContext(context) {
+    if (!context) return [];
+    var pages = [];
     previewPages.forEach(function(page, pageIndex) {
-      page.querySelectorAll('[data-resume-block]').forEach(function(block) {
-        var section = block.getAttribute('data-resume-section');
-        var group = block.getAttribute('data-resume-group');
-        var blockId = block.getAttribute('data-resume-block') || '';
-        if (section && !Object.prototype.hasOwnProperty.call(previewSectionPages, section)) {
-          previewSectionPages[section] = pageIndex;
-        }
-        if (group && !Object.prototype.hasOwnProperty.call(previewGroupPages, group)) {
-          previewGroupPages[group] = pageIndex;
-        }
-        var itemMatch = blockId.match(/(?:^|:)(honors|certificates):(\d+)(?::|$)/);
-        if (itemMatch) {
-          var itemKey = itemMatch[1] + ':' + itemMatch[2];
-          if (!Object.prototype.hasOwnProperty.call(previewItemPages, itemKey)) {
-            previewItemPages[itemKey] = pageIndex;
+      var blocks = page.querySelectorAll('[data-resume-block]');
+      for (var i = 0; i < blocks.length; i += 1) {
+        var block = blocks[i];
+        if (context.itemKey) {
+          var id = block.getAttribute('data-resume-block') || '';
+          var match = id.match(/(?:^|:)(honors|certificates):(\d+)(?::|$)/);
+          if (match && match[1] + ':' + match[2] === context.itemKey) {
+            pages.push(pageIndex);
+            break;
           }
+          continue;
         }
-      });
+        if (context.section && block.getAttribute('data-resume-section') !== context.section) continue;
+        if (context.group && block.getAttribute('data-resume-group') !== context.group) continue;
+        pages.push(pageIndex);
+        break;
+      }
     });
+    return pages;
   }
 
-  function pageForContext(context) {
-    if (!context) return null;
-    if (context.itemKey && Object.prototype.hasOwnProperty.call(previewItemPages, context.itemKey)) {
-      return previewItemPages[context.itemKey];
-    }
-    var wanted = normalizeLocatorText(context.value);
-    if (wanted.length >= 2) {
-      for (var pageIndex = 0; pageIndex < previewPages.length; pageIndex += 1) {
-        var blocks = previewPages[pageIndex].querySelectorAll('[data-resume-block]');
-        for (var blockIndex = 0; blockIndex < blocks.length; blockIndex += 1) {
-          var block = blocks[blockIndex];
-          if (context.section && block.getAttribute('data-resume-section') !== context.section) continue;
-          if (context.group && block.getAttribute('data-resume-group') !== context.group) continue;
-          if (normalizeLocatorText(block.textContent).indexOf(wanted) !== -1) return pageIndex;
-        }
-      }
-    }
-    if (context.group && Object.prototype.hasOwnProperty.call(previewGroupPages, context.group)) {
-      return previewGroupPages[context.group];
-    }
-    if (context.section && Object.prototype.hasOwnProperty.call(previewSectionPages, context.section)) {
-      return previewSectionPages[context.section];
-    }
-    return null;
+  function choosePageForContext(context) {
+    var pages = pagesForContext(context);
+    if (!pages.length) return null;
+    // 跨页条目：当前页可见其续段时留在当前页，否则回到条目首次出现的页
+    return pages.indexOf(previewPageIndex) !== -1 ? previewPageIndex : pages[0];
   }
 
   function scrollFormToField(field) {
@@ -1490,7 +1475,7 @@
   }
 
   function syncPreviewToContext(context) {
-    var page = pageForContext(context);
+    var page = choosePageForContext(context);
     if (page === null) return;
     if (page !== previewPageIndex) showPreviewPage(page);
     flashPreviewContext(context);
@@ -1512,7 +1497,7 @@
     var fields = fieldsForPreviewBlock(section, group);
     var clickedText = event.target === block ? '' : event.target.textContent;
     if (normalizeLocatorText(clickedText).length < 2) clickedText = block.textContent;
-    var field = chooseFieldForBlock(fields, clickedText);
+    var field = chooseFieldForBlock(fields, clickedText, block.getAttribute('data-resume-block') || '');
     if (!field) return;
     event.preventDefault();
     locatingFromPreview = true;
@@ -1693,9 +1678,8 @@
       if (seq !== previewSeq || id !== activeId || previewRenderPending) return;
       previewPages = rendered.pages;
       if (previewPageIndex >= previewPages.length) previewPageIndex = 0;
-      buildPreviewLocatorIndex();
       var activeContext = previewResetScrollPending ? null : formFieldContext(document.activeElement);
-      var activePage = pageForContext(activeContext);
+      var activePage = choosePageForContext(activeContext);
       if (activePage !== null && activePage < previewPages.length) previewPageIndex = activePage;
       manuscript.pageCount = previewPages.length;
       updatePreviewMeta();
@@ -1733,11 +1717,23 @@
     }
     if (!items.length) throw new Error('草稿中没有可识别的稿件');
 
-    var result = items.map(function(item) {
-      return sanitizeManuscript(item, fileName ? fileName.replace(/\.json$/i, '') : '导入的简历');
-    }).filter(Boolean);
+    // 记录导出时正在编辑的稿件位置（v2 整包携带 activeId；单稿/旧格式视为第 0 份）
+    var activeIndex = null;
+    if (Array.isArray(parsed.manuscripts) && typeof parsed.activeId === 'string' && parsed.activeId) {
+      items.forEach(function(item, index) {
+        if (text(item.id) === parsed.activeId) activeIndex = index;
+      });
+    }
+    var result = [];
+    var activeResultIndex = 0;
+    items.forEach(function(item, index) {
+      var sanitized = sanitizeManuscript(item, fileName ? fileName.replace(/\.json$/i, '') : '导入的简历');
+      if (!sanitized) return;
+      if (activeIndex === index) activeResultIndex = result.length;
+      result.push(sanitized);
+    });
     if (!result.length) throw new Error('草稿中没有有效的简历数据');
-    return result;
+    return { items: result, activeIndex: activeResultIndex };
   }
 
   function sanitizeManuscript(raw, fallbackName, preserveId) {
@@ -1772,8 +1768,9 @@
     var reader = new FileReader();
     reader.onload = function() {
       try {
-        var items = parseDraftFile(String(reader.result), file.name);
-        pendingImport = { items: items, fileName: file.name };
+        var parsed = parseDraftFile(String(reader.result), file.name);
+        var items = parsed.items;
+        pendingImport = { items: items, activeIndex: parsed.activeIndex, fileName: file.name };
         $('import-summary-title').textContent = '已读取 ' + items.length + ' 份稿件';
         $('import-file-name').textContent = file.name;
         $('import-names').innerHTML = items.slice(0, 6).map(function(item) {
@@ -1807,6 +1804,9 @@
       ? (document.querySelector('input[name="import-mode"]:checked') || {}).value || 'append'
       : 'overwrite';
     var items = pendingImport.items;
+    var activeIndex = typeof pendingImport.activeIndex === 'number'
+      ? Math.min(Math.max(pendingImport.activeIndex, 0), Math.max(items.length - 1, 0))
+      : 0;
     var previousLength = manuscripts.length;
     if (mode === 'append') {
       var appended = items.map(function(item) {
@@ -1815,10 +1815,10 @@
         return copy;
       });
       manuscripts = manuscripts.concat(appended);
-      activeId = appended[0].id;
+      activeId = appended[activeIndex].id;
     } else {
       manuscripts = items;
-      activeId = items[0].id;
+      activeId = items[activeIndex].id;
     }
     pendingImport = null;
     hideModal('import-modal');

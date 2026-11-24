@@ -1,0 +1,37 @@
+{
+  "format": "resumecraft-workspace",
+  "version": 2,
+  "savedAt": "2026-11-24T00:00:00.000Z",
+  "activeId": "import-dup",
+  "manuscripts": [
+    {
+      "id": "import-dup",
+      "name": "导入定位-重复文本",
+      "templateId": "1",
+      "createdAt": "2026-11-24T00:00:00.000Z",
+      "updatedAt": "2026-11-24T00:00:00.000Z",
+      "data": {
+        "fullname": "重复文本测试",
+        "age": "",
+        "politicalStatus": "",
+        "phone": "",
+        "email": "",
+        "jobIntention": "测试工程师",
+        "address": "",
+        "website": "",
+        "avatar": null,
+        "education": [],
+        "experience": [],
+        "projects": [],
+        "campus": [],
+        "papers": [],
+        "patents": [],
+        "copyrights": [],
+        "skills": "Java",
+        "honors": "优秀员工\n优秀员工\n优秀员工",
+        "certificates": "CET-6\nCET-6",
+        "selfIntro": "定位重复文本"
+      }
+    }
+  ]
+}

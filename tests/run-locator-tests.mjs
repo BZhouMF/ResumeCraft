@@ -391,6 +391,23 @@ try {
     return `项目描述编辑后仍在第 ${state.page} 页，预览已更新`;
   });
 
+  await test('左侧聚焦跨页条目留在当前页', async () => {
+    await call('switchTo', richName);
+    await call('gotoPage', 2);
+    const stayed = await call('focusField', '.project-description', 2);
+    expect(stayed.page === 2, `聚焦跨页项目描述应留在第 2 页，实际第 ${stayed.page} 页`);
+    expect(stayed.previewFlash, '留在当前页也应高亮预览');
+
+    await call('gotoPage', 1);
+    const stayedFirst = await call('focusField', '.project-description', 2);
+    expect(stayedFirst.page === 1, `第 1 页聚焦同一跨页项目应留在第 1 页，实际第 ${stayedFirst.page} 页`);
+    expect(stayedFirst.previewFlash, '第 1 页聚焦应高亮预览');
+
+    const jumped = await call('focusField', '.campus-name', 0);
+    expect(jumped.page === 2, `聚焦仅在第 2 页的校园经历应跳到第 2 页，实际第 ${jumped.page} 页`);
+    return `第 2 页聚焦跨页项目→留页，第 1 页聚焦同条目→留页，仅后页条目→跳页`;
+  });
+
   await test('头像：快照分离存储、导出完整、关自动保存清理', async () => {
     await call('switchTo', richName);
     await evaluate(`(() => {
@@ -458,6 +475,66 @@ try {
     expect(cleaned.avatarKeys === 0, `关闭自动保存后应清空头像键，实际剩 ${cleaned.avatarKeys} 个`);
     expect(cleaned.snapshot === null, '关闭自动保存后应删除快照');
     return '头像键分离存储 → 导出 JSON 完整携带 → 关自动保存全部清除';
+  });
+
+  async function importWorkspace(filePath, expectedCount) {
+    await evaluate(`document.getElementById('import-draft-btn').click()`);
+    await sleep(120);
+    const input = await send('Runtime.evaluate', {
+      expression: 'document.getElementById("draft-file-input")',
+      returnByValue: false
+    });
+    await send('DOM.setFileInputFiles', { files: [filePath], objectId: input.result.objectId });
+    await waitUntil(
+      `document.getElementById('import-summary-title') && document.getElementById('import-summary-title').textContent.includes('${expectedCount}')`,
+      3000
+    );
+    await evaluate(`(() => {
+      const overwrite = document.querySelector('input[name="import-mode"][value="overwrite"]');
+      if (overwrite) overwrite.click();
+    })()`);
+    await evaluate(`document.getElementById('import-confirm-btn').click()`);
+    await waitUntil(
+      `document.querySelectorAll('.manuscript-item').length === ${expectedCount} && document.getElementById('page-total').textContent !== '0'`,
+      6000
+    );
+    await sleep(200);
+  }
+
+  await test('导入 v2 整包恢复 activeId', async () => {
+    await importWorkspace(join(testsDir, 'fixtures', 'locator-activeid-workspace.json'), 2);
+    const info = await evaluate(`(() => {
+      const activeItem = document.querySelector('.manuscript-item.is-active .manuscript-name');
+      return {
+        activeName: document.getElementById('editor-manuscript-name').textContent.trim(),
+        activeRail: activeItem ? activeItem.textContent.trim() : '',
+        order: Array.from(document.querySelectorAll('.manuscript-item .manuscript-name')).map((el) => el.textContent.trim())
+      };
+    })()`);
+    expect(info.activeName === '导入定位-第二份', `导入后应打开导出时正在编辑的第二份，实际为 ${info.activeName}`);
+    expect(info.activeRail === '导入定位-第二份', `左栏高亮应同步第二份，实际为 ${info.activeRail}`);
+    expect(
+      info.order.length === 2 && info.order[0] === '导入定位-第一份' && info.order[1] === '导入定位-第二份',
+      '导入顺序应保持导出顺序'
+    );
+    return `activeId 恢复为「${info.activeName}」（第 2 份），顺序保持`;
+  });
+
+  await test('重复文本荣誉/证书按条目索引定位', async () => {
+    await importWorkspace(join(testsDir, 'fixtures', 'locator-duplicates-workspace.json'), 1);
+    await call('gotoPage', 1);
+    const honor = await call('clickBlock', { id: 'honors:2' });
+    expect(includes(honor.activeClass, 'honor-input'), '应聚焦荣誉输入框');
+    expect(honor.activeValue === '优秀员工', '应命中「优秀员工」输入框');
+    const honorIndex = await evaluate(`Array.from(document.querySelectorAll('#form-panel .honor-input')).indexOf(document.activeElement)`);
+    expect(honorIndex === 2, `第 3 个相同荣誉应聚焦第 3 个输入框，实际第 ${honorIndex + 1} 个`);
+
+    const cert = await call('clickBlock', { id: 'certificates:1' });
+    expect(includes(cert.activeClass, 'cert-input'), '应聚焦证书输入框');
+    expect(cert.activeValue === 'CET-6', '应命中「CET-6」输入框');
+    const certIndex = await evaluate(`Array.from(document.querySelectorAll('#form-panel .cert-input')).indexOf(document.activeElement)`);
+    expect(certIndex === 1, `第 2 个相同证书应聚焦第 2 个输入框，实际第 ${certIndex + 1} 个`);
+    return '相同文本的第 3 个荣誉与第 2 个证书均命中各自输入框';
   });
 
   await test('无 JavaScript 异常', async () => {
