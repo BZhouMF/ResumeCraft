@@ -40,28 +40,35 @@
   }
 
   function renderProfile(block) {
+    var inHeader = block.slot !== 'main';
+    var avatarBorder = inHeader ? 'rgba(255,255,255,.55)' : '#E3C2C2';
+    var avatarBg = inHeader ? 'rgba(255,255,255,.12)' : '#FBF3F3';
+    var avatarIconColor = inHeader ? 'rgba(255,255,255,.5)' : '#D9A5A5';
+    var nameColor = inHeader ? '#FFFFFF' : DARK;
+    var intentionColor = inHeader ? 'rgba(255,255,255,.9)' : RED;
+    var metaColor = inHeader ? 'rgba(255,255,255,.7)' : MUTED;
     var avatar = block.avatar
-      ? '<div style="width:80px;height:80px;border-radius:8px;overflow:hidden;border:2px solid rgba(255,255,255,.55);flex-shrink:0;background:#fff;">' +
+      ? '<div style="width:80px;height:80px;border-radius:8px;overflow:hidden;border:2px solid ' + avatarBorder + ';flex-shrink:0;background:#fff;">' +
           '<img src="' + S.escapeHtml(block.avatar) + '" alt="头像" style="width:100%;height:100%;object-fit:cover;">' +
         '</div>'
-      : '<div style="width:80px;height:80px;border-radius:8px;border:2px solid rgba(255,255,255,.55);flex-shrink:0;background:rgba(255,255,255,.12);display:flex;align-items:center;justify-content:center;">' +
-          '<i class="fa fa-user text-3xl text-white/50"></i>' +
+      : '<div style="width:80px;height:80px;border-radius:8px;border:2px solid ' + avatarBorder + ';flex-shrink:0;background:' + avatarBg + ';display:flex;align-items:center;justify-content:center;">' +
+          '<i class="fa fa-user text-3xl" style="color:' + avatarIconColor + ';"></i>' +
         '</div>';
     var meta = [];
     if (block.age) meta.push(block.age + ' 岁');
     if (block.politicalStatus) meta.push(block.politicalStatus);
     return '<div class="resume-block flex items-center justify-between gap-6 min-w-0">' +
       '<div class="min-w-0 flex-1">' +
-        '<h2 class="text-[27px] leading-[34px] font-bold tracking-[0.06em] text-white break-words">' +
+        '<h2 class="text-[27px] leading-[34px] font-bold tracking-[0.06em] break-words" style="color:' + nameColor + ';">' +
           S.escapeHtml(block.fullname || '姓名') +
         '</h2>' +
         (block.jobIntention
-          ? '<div class="mt-1 text-[13px] leading-5 text-white/90 break-words">' +
+          ? '<div class="mt-1 text-[13px] leading-5 break-words" style="color:' + intentionColor + ';">' +
               S.escapeHtml(block.jobIntention) +
             '</div>'
           : '') +
         (meta.length
-          ? '<div class="mt-1 text-[10.5px] leading-4 text-white/70 break-words">' +
+          ? '<div class="mt-1 text-[10.5px] leading-4 break-words" style="color:' + metaColor + ';">' +
               S.escapeHtml(meta.join(' · ')) +
             '</div>'
           : '') +
@@ -71,20 +78,25 @@
   }
 
   function renderContact(block) {
+    var inHeader = block.slot !== 'main';
+    var iconColor = inHeader ? 'rgba(255,255,255,.6)' : RED;
+    var textColor = inHeader ? 'rgba(255,255,255,.9)' : BODY;
+    var linkDeco = inHeader ? 'rgba(255,255,255,.4)' : '#E3C2C2';
+    var topBorder = inHeader ? 'rgba(255,255,255,.25)' : LINE;
     var icons = { '电话': 'fa-phone', '邮箱': 'fa-envelope', '网站': 'fa-globe', '地址': 'fa-map-marker' };
     var rows = block.items.map(function(item) {
       var icon = icons[item.label] || 'fa-circle';
       var value = item.link && S.safeUrl(item.value)
-        ? '<a href="' + S.escapeHtml(S.safeUrl(item.value)) + '" target="_blank" rel="noopener noreferrer" class="underline decoration-white/40 underline-offset-2 break-all text-white/90">' +
+        ? '<a href="' + S.escapeHtml(S.safeUrl(item.value)) + '" target="_blank" rel="noopener noreferrer" class="underline underline-offset-2 break-all" style="color:' + textColor + ';text-decoration-color:' + linkDeco + ';">' +
             S.escapeHtml(item.value) +
           '</a>'
-        : '<span class="break-all text-white/90">' + S.escapeHtml(item.value) + '</span>';
+        : '<span class="break-all" style="color:' + textColor + ';">' + S.escapeHtml(item.value) + '</span>';
       return '<div class="flex items-start gap-1.5 text-[11px] leading-[17px] min-w-0">' +
-        '<i class="fa ' + icon + ' text-[9px] text-white/60 flex-shrink-0" style="margin-top:4px;"></i>' +
+        '<i class="fa ' + icon + ' text-[9px] flex-shrink-0" style="color:' + iconColor + ';margin-top:4px;"></i>' +
         '<span class="min-w-0">' + value + '</span>' +
       '</div>';
     }).join('');
-    return '<div class="resume-block mt-2 pt-2 flex flex-wrap gap-x-5 gap-y-1" style="border-top:1px solid rgba(255,255,255,.25);">' +
+    return '<div class="resume-block mt-2 pt-2 flex flex-wrap gap-x-5 gap-y-1" style="border-top:1px solid ' + topBorder + ';">' +
       rows +
     '</div>';
   }

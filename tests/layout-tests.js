@@ -212,6 +212,57 @@
     });
   });
 
+  function isWhiteish(colorString) {
+    var match = /rgba?\(([^)]+)\)/.exec(colorString || '');
+    if (!match) return false;
+    var parts = match[1].split(',').map(function(part) { return parseFloat(part); });
+    if (parts.length < 3) return false;
+    var alpha = parts.length > 3 ? parts[3] : 1;
+    return parts[0] >= 240 && parts[1] >= 240 && parts[2] >= 240 && alpha >= 0.7;
+  }
+
+  // ========== 页眉模板回归：超长个人信息/联系方式被挤出页眉进入补充区后仍清晰可见 ==========
+
+  (window.templateRegistry || []).forEach(function(tmpl) {
+    test('模板「' + tmpl.name + '」页眉溢出后个人信息仍清晰可见', async function() {
+      var template = window.ResumeTemplates && window.ResumeTemplates[tmpl.id];
+      if (!template || !template.layout || template.layout.sidebar.length > 0) return; // 仅页眉型（单栏）模板
+      var data = JSON.parse(JSON.stringify(window.ResumeFixtures.short));
+      data.fullname = '欧阳震华·安德烈亚斯·亚历山大·克里斯托弗·伊丽莎白';
+      data.jobIntention = '资深分布式系统架构师与高可用平台负责人（长期）'.repeat(2);
+      data.address = '中华人民共和国浙江省杭州市余杭区未来科技城海创园某某大厦A座1801室（邮编311121）';
+      data.website = 'https://example.com/' + 'very-long-path-segment-'.repeat(8);
+      var result = await window.ResumeLayout.renderResume({ data: data, templateId: tmpl.id });
+      assert(allVisibleText(result).includes(data.fullname), '超长姓名丢失');
+      var host = document.createElement('div');
+      host.style.cssText = 'position:fixed;left:-20000px;top:0;width:800px;visibility:hidden;';
+      document.body.appendChild(host);
+      try {
+        result.pages.forEach(function(page) { host.appendChild(page); });
+        await new Promise(function(resolve) { requestAnimationFrame(function() { requestAnimationFrame(resolve); }); });
+        host.querySelectorAll('.resume-block[data-resume-type="profile"]').forEach(function(block) {
+          var slot = block.closest('[data-slot]');
+          if (!slot || slot.getAttribute('data-slot') !== 'main') return;
+          var name = block.querySelector('h2');
+          assert(name, '补充区个人信息缺少姓名元素');
+          var color = getComputedStyle(name).color;
+          assert(!isWhiteish(color), '补充区姓名颜色不可见：' + color);
+        });
+        host.querySelectorAll('.resume-block[data-resume-type="contact"]').forEach(function(block) {
+          var slot = block.closest('[data-slot]');
+          if (!slot || slot.getAttribute('data-slot') !== 'main') return;
+          block.querySelectorAll('a, span').forEach(function(el) {
+            if (!el.textContent.trim()) return;
+            var color = getComputedStyle(el).color;
+            assert(!isWhiteish(color), '补充区联系方式颜色不可见：' + color);
+          });
+        });
+      } finally {
+        host.remove();
+      }
+    });
+  });
+
   // ========== 通用模板回归：注册表中的每一套模板都必须通过同一组排版检查 ==========
 
   (window.templateRegistry || []).forEach(function(tmpl) {

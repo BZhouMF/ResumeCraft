@@ -37,12 +37,19 @@
   }
 
   function renderProfile(block) {
+    var inHeader = block.slot !== 'main';
+    var avatarBorder = inHeader ? 'rgba(255,255,255,0.35)' : '#FED7AA';
+    var avatarBg = inHeader ? 'rgba(255,255,255,0.08)' : '#FFF7ED';
+    var avatarIconColor = inHeader ? 'rgba(255,255,255,0.4)' : '#FDBA74';
+    var nameColor = inHeader ? '#FFFFFF' : INK;
+    var chipBg = inHeader ? 'rgba(255,255,255,0.12)' : '#FEF3E7';
+    var chipColor = inHeader ? 'rgba(255,255,255,0.8)' : ORANGE_DEEP;
     var avatar = block.avatar
-      ? '<div style="width:84px;height:84px;border-radius:18px;overflow:hidden;border:2.5px solid rgba(255,255,255,0.35);flex-shrink:0;background:#fff;">' +
+      ? '<div style="width:84px;height:84px;border-radius:18px;overflow:hidden;border:2.5px solid ' + avatarBorder + ';flex-shrink:0;background:#fff;">' +
           '<img src="' + S.escapeHtml(block.avatar) + '" alt="头像" style="width:100%;height:100%;object-fit:cover;">' +
         '</div>'
-      : '<div style="width:84px;height:84px;border-radius:18px;border:2.5px solid rgba(255,255,255,0.35);flex-shrink:0;background:rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:center;">' +
-          '<i class="fa fa-user text-3xl text-white/40"></i>' +
+      : '<div style="width:84px;height:84px;border-radius:18px;border:2.5px solid ' + avatarBorder + ';flex-shrink:0;background:' + avatarBg + ';display:flex;align-items:center;justify-content:center;">' +
+          '<i class="fa fa-user text-3xl" style="color:' + avatarIconColor + ';"></i>' +
         '</div>';
     var chips = [];
     if (block.age) chips.push(block.age + ' 岁');
@@ -50,7 +57,7 @@
     return '<div class="resume-block flex items-center gap-5">' +
       avatar +
       '<div class="min-w-0 flex-1">' +
-        '<h2 class="text-[28px] leading-[34px] font-extrabold text-white break-words tracking-wide">' +
+        '<h2 class="text-[28px] leading-[34px] font-extrabold break-words tracking-wide" style="color:' + nameColor + ';">' +
           S.escapeHtml(block.fullname || '姓名') +
         '</h2>' +
         '<div class="mt-1.5 flex flex-wrap items-center gap-1.5">' +
@@ -60,7 +67,7 @@
               '</span>'
             : '') +
           chips.map(function(chip) {
-            return '<span class="px-2 py-0.5 rounded-md text-[10.5px] leading-4 text-white/80 break-words" style="background:rgba(255,255,255,0.12);">' +
+            return '<span class="px-2 py-0.5 rounded-md text-[10.5px] leading-4 break-words" style="background:' + chipBg + ';color:' + chipColor + ';">' +
               S.escapeHtml(chip) +
             '</span>';
           }).join('') +
@@ -70,15 +77,19 @@
   }
 
   function renderContact(block) {
+    var inHeader = block.slot !== 'main';
+    var chipBg = inHeader ? 'rgba(255,255,255,0.09)' : '#FFF7ED';
+    var textColor = inHeader ? 'rgba(255,255,255,0.9)' : INK;
+    var linkDeco = inHeader ? 'rgba(255,255,255,0.3)' : '#FDBA74';
     var icons = { '电话': 'fa-phone', '邮箱': 'fa-envelope', '网站': 'fa-globe', '地址': 'fa-map-marker' };
     var chips = block.items.map(function(item) {
       var icon = icons[item.label] || 'fa-circle';
       var inner = item.link && S.safeUrl(item.value)
-        ? '<a href="' + S.escapeHtml(S.safeUrl(item.value)) + '" target="_blank" rel="noopener noreferrer" class="break-all underline decoration-white/30 underline-offset-2">' +
+        ? '<a href="' + S.escapeHtml(S.safeUrl(item.value)) + '" target="_blank" rel="noopener noreferrer" class="break-all underline underline-offset-2" style="color:' + textColor + ';text-decoration-color:' + linkDeco + ';">' +
             S.escapeHtml(item.value) +
           '</a>'
-        : '<span class="break-all">' + S.escapeHtml(item.value) + '</span>';
-      return '<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] leading-4 text-white/90 max-w-full" style="background:rgba(255,255,255,0.09);">' +
+        : '<span class="break-all" style="color:' + textColor + ';">' + S.escapeHtml(item.value) + '</span>';
+      return '<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] leading-4 max-w-full" style="background:' + chipBg + ';">' +
         '<i class="fa ' + icon + ' text-[10px] flex-shrink-0" style="color:' + ORANGE + ';"></i>' +
         '<span class="min-w-0">' + inner + '</span>' +
       '</span>';
