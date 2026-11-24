@@ -145,13 +145,28 @@ try {
     railMeta: document.querySelector('.manuscript-item.is-active .manuscript-meta').textContent.trim()
   })`);
 
-  // 1) 菜单入口
+  // 1) 预览页眉上的显式「切换模板」按钮
+  const btnInfo = await evaluate(`(() => {
+    const btn = document.getElementById('switch-template-btn');
+    if (!btn) return { exists: false };
+    const rect = btn.getBoundingClientRect();
+    const head = document.querySelector('.preview-head').getBoundingClientRect();
+    return { exists: true, text: btn.textContent.trim(), visible: rect.width > 0 && rect.height > 0, insideHead: rect.right <= head.right + 1 && rect.left >= head.left - 1 };
+  })()`);
+  record('预览页眉有显式切换模板按钮', btnInfo.exists && btnInfo.visible && btnInfo.text === '切换模板', `${btnInfo.text} insideHead=${btnInfo.insideHead}`);
+  await evaluate(`document.getElementById('switch-template-btn').click(); true`);
+  await waitUntil(`!document.getElementById('template-modal').classList.contains('hidden')`, 5000);
+  record('点按钮能打开切换弹窗', true);
+  await evaluate(`document.getElementById('template-switch-cancel').click(); true`);
+  await waitUntil(`document.getElementById('template-modal').classList.contains('hidden')`, 3000);
+
+  // 2) 左栏菜单入口
   await evaluate(`document.querySelector('.manuscript-item.is-active .manuscript-menu-btn').click(); true`);
   await sleep(150);
   const menuActions = await evaluate(`Array.from(document.querySelectorAll('#manuscript-menu [data-menu-action]')).map((el) => el.getAttribute('data-menu-action')).join(',')`);
   record('左栏菜单含「切换模板」', menuActions.split(',').includes('template'), menuActions);
 
-  // 2) 弹窗结构 + 当前模板禁用
+  // 3) 弹窗结构 + 当前模板禁用
   await evaluate(`document.querySelector('#manuscript-menu [data-menu-action="template"]').click(); true`);
   await waitUntil(`!document.getElementById('template-modal').classList.contains('hidden')`, 5000);
   const modal = await evaluate(`({
@@ -160,6 +175,16 @@ try {
     disabled: document.getElementById('template-switch-apply').disabled
   })`);
   record('模板清单 10 套且标出当前模板', modal.chips === 10 && modal.currentTag === 1, `chips=${modal.chips} tag=${modal.currentTag}`);
+  const chipLayout = await evaluate(`(() => {
+    const grid = document.getElementById('template-switch-grid');
+    const chips = Array.from(grid.querySelectorAll('.template-chip'));
+    const rows = new Set(chips.map((el) => Math.round(el.getBoundingClientRect().y)));
+    const gridRect = grid.getBoundingClientRect();
+    const overflow = chips.some((el) => el.getBoundingClientRect().right > gridRect.right + 1);
+    return { rows: rows.size, count: chips.length, overflow, swatches: grid.querySelectorAll('.template-chip-swatch').length };
+  })()`);
+  record('模板项改紧凑两列色卡', chipLayout.rows === 5 && chipLayout.count === 10 && !chipLayout.overflow && chipLayout.swatches === 10,
+    `rows=${chipLayout.rows} swatches=${chipLayout.swatches} overflow=${chipLayout.overflow}`);
   record('停在当前模板时应用按钮禁用', modal.disabled === true, String(modal.disabled));
   await waitUntil(`document.querySelectorAll('#template-switch-preview .resume-page').length === 1`, 10000);
   const modalPreview = await evaluate(`({

@@ -928,15 +928,32 @@
     var manuscript = findManuscript(templateSwitchId);
     var currentTemplate = manuscript ? String(manuscript.templateId) : '';
     grid.innerHTML = registry().map(function(tmpl) {
-      var selected = String(tmpl.id) === String(templateSwitchTemplate) ? ' is-selected' : '';
-      var tag = String(tmpl.id) === currentTemplate
+      var id = String(tmpl.id);
+      var selected = id === String(templateSwitchTemplate) ? ' is-selected' : '';
+      var tag = id === currentTemplate
         ? '<span class="template-chip-tag">' + t('template.current') + '</span>'
         : '';
-      return '<button type="button" class="template-chip' + selected + '" data-template="' + tmpl.id + '">' +
-        '<span class="template-chip-dot" style="background:' + templateColor(tmpl.id) + '"></span>' +
-        '<span class="template-chip-name">' + escapeHtml(templateName(tmpl.id)) + '</span>' +
-        tag +
-        '<i class="fa fa-check template-chip-check"></i>' +
+      var color = templateColor(id);
+      var isSidebar = Boolean(SIDEBAR_TEMPLATE_IDS[id]);
+      // 小色卡：侧栏版式左侧一条深色栏，单栏版式顶部一条色带，一眼区分两种结构
+      var swatch = isSidebar
+        ? '<span class="template-chip-swatch" style="background:' + color + '1F">' +
+            '<span class="template-chip-swatch-side" style="background:' + color + '"></span>' +
+            '<span class="template-chip-swatch-main"></span>' +
+            tag +
+            '<i class="fa fa-check template-chip-check"></i>' +
+          '</span>'
+        : '<span class="template-chip-swatch is-single" style="background:' + color + '1F">' +
+            '<span class="template-chip-swatch-main" style="background:' + color + '"></span>' +
+            tag +
+            '<i class="fa fa-check template-chip-check"></i>' +
+          '</span>';
+      return '<button type="button" class="template-chip' + selected + '" data-template="' + tmpl.id + '" title="' + escapeHtml(templateName(tmpl.id)) + '">' +
+        swatch +
+        '<span class="template-chip-row">' +
+          '<span class="template-chip-dot" style="background:' + color + '"></span>' +
+          '<span class="template-chip-name">' + escapeHtml(templateName(tmpl.id)) + '</span>' +
+        '</span>' +
       '</button>';
     }).join('');
     grid.querySelectorAll('.template-chip').forEach(function(chip) {
@@ -2622,6 +2639,14 @@
     });
 
     $('template-switch-apply').addEventListener('click', applyTemplateSwitch);
+
+    // 预览页眉上的显式「切换模板」按钮，避免入口藏在三点菜单里找不到
+    var switchTemplateBtn = $('switch-template-btn');
+    if (switchTemplateBtn) {
+      switchTemplateBtn.addEventListener('click', function() {
+        if (activeId) openTemplateSwitchModal(activeId);
+      });
+    }
 
     // 页眉的模板名也能点，直接开「切换模板」（给当前稿件）
     var headerTemplateChip = $('editor-template-chip');
