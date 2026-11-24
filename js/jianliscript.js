@@ -566,6 +566,11 @@
   }
 
   // ---------- 稿件应用 ----------
+  function setPreviewRendering(on) {
+    var stage = $('preview-stage');
+    if (stage) stage.classList.toggle('is-rendering', on);
+  }
+
   function applyManuscript(manuscript) {
     if (!manuscript) return;
     var data = manuscript.data || {};
@@ -597,6 +602,8 @@
     $('form-scroll').scrollTop = 0;
     updateHeader(manuscript);
     setSaveState(autoSave ? '本机自动保存' : '仅本次会话');
+    // 切换稿件期间把旧预览压暗，等重排完成后由 renderPreviewNow 恢复
+    setPreviewRendering(true);
   }
 
   function updateHeader(manuscript) {
@@ -1596,11 +1603,13 @@
       previewResetScrollPending = false;
       updatePreviewWarning(rendered.warnings);
       updateActiveMeta(manuscript);
+      setPreviewRendering(false);
     } catch (error) {
       console.error('简历排版失败:', error);
       $('preview-page-badge').textContent = '排版失败';
       $('preview-canvas').innerHTML = '<div class="text-[12px] text-red-500 bg-white rounded-lg px-5 py-4 shadow-sm">排版失败，请检查内容后重试。</div>';
       showToast('简历排版失败，请检查内容', true);
+      setPreviewRendering(false);
     }
   }
 
