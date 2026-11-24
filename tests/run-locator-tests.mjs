@@ -195,7 +195,7 @@ try {
   });
 
   await test('模板测试稿与定位夹具的 20 份模板稿一致', async () => {
-    const samplePath = join(projectRoot, 'test-img', '工作台测试稿', 'ResumeCraft-模板测试稿-14份.json');
+    const samplePath = join(projectRoot, 'test-img', '工作台测试稿', 'ResumeCraft-模板测试稿-20份.json');
     const sample = JSON.parse(readFileSync(samplePath, 'utf8'));
     expect(sample.format === 'resumecraft-workspace', '模板测试稿格式不正确');
     expect(
