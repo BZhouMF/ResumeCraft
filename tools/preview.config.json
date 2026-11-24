@@ -4,14 +4,14 @@
       "name": "单页示例·侧栏版",
       "data": "tests/examples/single-page-sidebar.json",
       "out": "test-img/单页",
-      "templates": ["1", "3", "4", "7"],
+      "templates": ["1", "3", "4", "7", "8"],
       "maxPages": 1
     },
     {
       "name": "单页示例·单栏版",
       "data": "tests/examples/single-page.json",
       "out": "test-img/单页",
-      "templates": ["2", "5", "6"],
+      "templates": ["2", "5", "6", "9", "10"],
       "maxPages": 1
     },
     {

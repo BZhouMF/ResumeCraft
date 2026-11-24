@@ -62,6 +62,33 @@ window.templateRegistry = [
     recommend: '设计、技术（偏好深色）',
 
     file: 'template7.js'
+  },
+  {
+    id: '8',
+    name: '松绿清新',
+    description: '浅绿茶绿侧栏与图标方块章节，清爽自然',
+    colors: { main: '#2F7A55', accent: '#7FB894', light: '#EAF4EC', dark: '#1F3D2B' },
+    recommend: '应届生、教育、医疗',
+
+    file: 'template8.js'
+  },
+  {
+    id: '9',
+    name: '朱砂稳重',
+    description: '深红色带页眉与红色章节条，正式大气',
+    colors: { main: '#B02A30', accent: '#D96C6C', light: '#FBF3F3', dark: '#7E161B' },
+    recommend: '国企、行政、党务',
+
+    file: 'template9.js'
+  },
+  {
+    id: '10',
+    name: '青瓷经典',
+    description: '青蓝圆形图标章节与细线分隔，HR 经典单栏',
+    colors: { main: '#0E7490', accent: '#67C3CF', light: '#F0FAFB', dark: '#164E63' },
+    recommend: '通用、社招、校招',
+
+    file: 'template10.js'
   }
 ];
 

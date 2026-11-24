@@ -1,4 +1,4 @@
-// 双向定位端到端测试：正式入口 + 真实工作区 + 15 份夹具。
+// 双向定位端到端测试：正式入口 + 真实工作区 + 21 份夹具。
 // 运行：node tests/run-locator-tests.mjs
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
@@ -171,7 +171,7 @@ try {
   await call('switchTo', richName);
   await waitUntil('Number(document.getElementById("page-total").textContent || 0) >= 3', 6000);
 
-  await test('导入 15 份测试稿', async () => {
+  await test('导入 21 份测试稿', async () => {
     const info = await evaluate(`(() => ({
       count: document.querySelectorAll('.manuscript-item').length,
       activeName: document.getElementById('editor-manuscript-name').textContent.trim(),
@@ -185,7 +185,7 @@ try {
     return `${info.count} 份稿件，定位稿 ${info.totalPages} 页`;
   });
 
-  await test('7 套模板长短稿的块元数据完整', async () => {
+  await test('10 套模板长短稿的块元数据完整', async () => {
     const audit = await call('auditMetadata', fixtureNames);
     expect(audit.passed, (audit.failures || []).join('；') || '定位元数据审计未通过');
     expect(audit.unknownSections.length === 0, `出现未知 section：${audit.unknownSections.join(',')}`);

@@ -14,7 +14,7 @@
     'campus', 'papers', 'patents', 'copyrights', 'skills', 'honors',
     'certificates', 'selfIntro'
   ];
-  var SIDEBAR_TEMPLATE_IDS = { '1': true, '3': true, '4': true, '7': true };
+  var SIDEBAR_TEMPLATE_IDS = { '1': true, '3': true, '4': true, '7': true, '8': true };
   var BASIC_FIELD_SECTIONS = {
     fullname: 'profile',
     age: 'profile',
