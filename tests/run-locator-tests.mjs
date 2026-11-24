@@ -189,9 +189,33 @@ try {
     const audit = await call('auditMetadata', fixtureNames);
     expect(audit.passed, (audit.failures || []).join('；') || '定位元数据审计未通过');
     expect(audit.unknownSections.length === 0, `出现未知 section：${audit.unknownSections.join(',')}`);
-    expect(audit.pagesAudited >= 21, `审计页数异常：${audit.pagesAudited}`);
-    expect(audit.blockCount > 100, `审计内容块数量异常：${audit.blockCount}`);
+    expect(audit.pagesAudited >= 30, `审计页数异常：${audit.pagesAudited}`);
+    expect(audit.blockCount > 600, `审计内容块数量异常：${audit.blockCount}`);
     return `${audit.names.length} 份稿件 / ${audit.pagesAudited} 页 / ${audit.blockCount} 块全部带定位元数据`;
+  });
+
+  await test('模板测试稿与定位夹具的 20 份模板稿一致', async () => {
+    const samplePath = join(projectRoot, 'test-img', '工作台测试稿', 'ResumeCraft-模板测试稿-14份.json');
+    const sample = JSON.parse(readFileSync(samplePath, 'utf8'));
+    expect(sample.format === 'resumecraft-workspace', '模板测试稿格式不正确');
+    expect(
+      Array.isArray(sample.manuscripts) && sample.manuscripts.length === 20,
+      `模板测试稿应为 20 份，实际 ${Array.isArray(sample.manuscripts) ? sample.manuscripts.length : '不是数组'}`
+    );
+    const fixtureById = new Map(fixture.manuscripts.map((item) => [item.id, item]));
+    const mismatch = [];
+    for (const draft of sample.manuscripts) {
+      const ref = fixtureById.get(draft.id);
+      if (!ref) {
+        mismatch.push(`夹具缺少 ${draft.id}`);
+        continue;
+      }
+      if (ref.templateId !== draft.templateId || JSON.stringify(ref.data) !== JSON.stringify(draft.data)) {
+        mismatch.push(`数据不一致：${draft.id}`);
+      }
+    }
+    expect(mismatch.length === 0, mismatch.join('；'));
+    return '20 份模板稿逐字段一致';
   });
 
   await test('防循环与缩放保持（真实鼠标点击）', async () => {
