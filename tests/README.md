@@ -7,7 +7,7 @@ node tests/run-layout-tests.mjs
 node tests/run-locator-tests.mjs
 ```
 
-`run-layout-tests.mjs` 覆盖排版、越界、内容完整性和主应用冒烟；`run-locator-tests.mjs` 是双向定位的端到端测试，共 15 项。Chrome 不在默认路径时，用环境变量 `CHROME_PATH` 指定可执行文件。
+`run-layout-tests.mjs` 覆盖排版、越界、内容完整性和主应用冒烟；末尾另有一组界面语言用例（默认中文、设置内切英文、外壳/表单/预览文案即时切换、重载保持偏好、切回中文无英文残留）。`run-locator-tests.mjs` 是双向定位的端到端测试，共 15 项。Chrome 不在默认路径时，用环境变量 `CHROME_PATH` 指定可执行文件。
 
 `tests/fixtures/locator-workspace.json` 是定位测试夹具，共 21 份稿件：
 

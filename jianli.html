@@ -260,6 +260,19 @@
     .welcome-action-desc { margin-top: 3px; font-size: 12px; line-height: 19px; color: #8A94A3; }
     .welcome-action-arrow { margin-left: auto; color: #A8B0BC; }
 
+    .lang-switch { display: inline-flex; align-items: center; gap: 2px; padding: 2px; border-radius: 99px; background: #fff; border: 1px solid rgba(148,163,184,.32); flex: none; }
+    .lang-option { height: 22px; padding: 0 9px; border-radius: 99px; font-size: 11px; line-height: 22px; font-weight: 600; color: #94A3B8; background: transparent; transition: background .16s ease, color .16s ease; }
+    .lang-option:hover:not(.is-active) { color: #334155; }
+    .lang-option.is-active { background: #172033; color: #fff; }
+    .lang-switch.is-large { padding: 3px; }
+    .lang-switch.is-large .lang-option { height: 28px; line-height: 28px; padding: 0 13px; font-size: 12.5px; }
+    .settings-lang { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 14px; margin-bottom: 12px; border: 1px solid #E9ECF1; border-radius: 11px; background: #FCFCFD; }
+    .settings-lang-copy strong { display: block; font-size: 12.5px; line-height: 18px; color: #263042; }
+    .settings-lang-copy small { display: block; margin-top: 3px; font-size: 11.5px; line-height: 17px; color: #8A94A3; max-width: 250px; }
+    @media (max-width: 520px) {
+      .settings-lang { flex-direction: column; align-items: flex-start; gap: 10px; }
+      .settings-lang-copy small { max-width: 100%; }
+    }
     .mobile-only { display: none; }
     #mobile-backdrop { position: fixed; left: 0; right: 0; top: 60px; bottom: 0; z-index: 55; background: rgba(15,23,42,.28); backdrop-filter: blur(2px); display: none; }
     #mobile-backdrop.is-open { display: block; }
@@ -297,12 +310,18 @@
             </span>
             <div>
               <div class="text-[15px] font-bold tracking-[0.02em] text-slate-900">ResumeCraft</div>
-              <div class="text-[10px] tracking-[0.2em] uppercase text-slate-400 font-semibold">Resume workspace</div>
+              <div class="text-[10px] tracking-[0.2em] uppercase text-slate-400 font-semibold whitespace-nowrap">Resume workspace</div>
             </div>
           </div>
-          <div class="flex items-center gap-2 text-[11px] text-slate-500 bg-white/80 border border-slate-200 rounded-full px-3 py-1.5 backdrop-blur">
-            <i class="fa fa-laptop text-[11px]"></i>
-            <span>本地工作台 · 无服务器</span>
+          <div class="flex items-center gap-2 flex-none">
+            <div class="flex items-center gap-2 text-[11px] text-slate-500 bg-white/80 border border-slate-200 rounded-full px-3 py-1.5 backdrop-blur">
+              <i class="fa fa-laptop text-[11px]"></i>
+              <span class="hidden sm:inline">本地工作台 · 无服务器</span>
+            </div>
+            <div class="lang-switch" id="welcome-lang-switch" role="group" aria-label="界面语言">
+              <button type="button" class="lang-option" data-lang="zh">中文</button>
+              <button type="button" class="lang-option" data-lang="en">EN</button>
+            </div>
           </div>
         </header>
 
@@ -377,7 +396,7 @@
             </div>
             <p id="welcome-local-note" class="mt-4 text-[11px] leading-[18px] text-slate-400 flex items-start gap-2">
               <i class="fa fa-lock mt-1 text-[11px]"></i>
-              <span>内容只保存在这台电脑。开启本机自动保存后可跨刷新恢复，也可以随时导出 JSON。</span>
+              <span data-i18n-skip>内容只保存在这台电脑。开启本机自动保存后可跨刷新恢复，也可以随时导出 JSON。</span>
             </p>
           </section>
         </main>
@@ -438,13 +457,13 @@
             </button>
           </div>
         </div>
-        <div id="manuscript-list" class="rail-list scrollbar-thin"></div>
+        <div id="manuscript-list" class="rail-list scrollbar-thin" data-i18n-skip></div>
         <div class="rail-bottom">
           <button id="settings-btn" class="settings-button">
             <span class="settings-gear"><i class="fa fa-cog text-[13px]"></i></span>
             <span class="settings-copy">
               <strong>设置</strong>
-              <small><span id="autosave-dot" class="settings-dot"></span><span id="autosave-status-label">本地自动保存已关闭</span></small>
+              <small><span id="autosave-dot" class="settings-dot"></span><span id="autosave-status-label" data-i18n-skip>本地自动保存已关闭</span></small>
             </span>
           </button>
         </div>
@@ -454,11 +473,11 @@
         <div class="editor-head">
           <div class="min-w-0">
             <div class="pane-eyebrow">Editing</div>
-            <h2 id="editor-manuscript-name" class="pane-title">未命名稿件</h2>
+            <h2 id="editor-manuscript-name" class="pane-title" data-i18n-skip>未命名稿件</h2>
           </div>
           <div class="flex items-center gap-2.5 flex-none">
-            <span id="editor-template-chip" class="template-chip"><span class="dot"></span><span id="editor-template-name">版式</span></span>
-            <span id="save-state" class="save-state">仅本次会话</span>
+            <span id="editor-template-chip" class="template-chip"><span class="dot"></span><span id="editor-template-name" data-i18n-skip>版式</span></span>
+            <span id="save-state" class="save-state" data-i18n-skip>仅本次会话</span>
           </div>
         </div>
         <div id="form-scroll" class="scrollbar-thin">
@@ -935,8 +954,8 @@
             <h2 class="pane-title">实时预览</h2>
           </div>
           <div class="flex items-center gap-1.5 flex-none">
-            <span id="preview-warning" class="preview-warning hidden"><i class="fa fa-exclamation-triangle"></i><span id="preview-warning-text"></span></span>
-            <span id="preview-page-badge" class="preview-page-badge">1 页</span>
+            <span id="preview-warning" class="preview-warning hidden" data-i18n-skip><i class="fa fa-exclamation-triangle"></i><span id="preview-warning-text"></span></span>
+            <span id="preview-page-badge" class="preview-page-badge" data-i18n-skip>1 页</span>
           </div>
         </div>
         <div id="preview-stage" class="preview-stage scrollbar-thin">
@@ -952,7 +971,7 @@
           </div>
           <div class="preview-pager">
             <button id="prev-page-btn" class="page-nav-btn" title="上一页" disabled><i class="fa fa-angle-left"></i></button>
-            <div class="page-counter">第 <select id="page-select"><option>1</option></select> / <span id="page-total">1</span> 页</div>
+            <div class="page-counter"><span id="page-label-prefix" data-i18n-skip>第</span> <select id="page-select"><option>1</option></select> / <span id="page-total" data-i18n-skip>1</span> <span id="page-label-suffix" data-i18n-skip>页</span></div>
             <button id="next-page-btn" class="page-nav-btn" title="下一页" disabled><i class="fa fa-angle-right"></i></button>
           </div>
         </div>
@@ -983,9 +1002,9 @@
             <div class="text-[12px] font-semibold text-slate-800">选择版式</div>
             <div class="text-[11px] text-slate-400 mt-1">封面为示例内容，仅用于比较风格</div>
           </div>
-          <div class="text-[11px] text-slate-400"><span id="create-template-count">10</span> 套可用</div>
+          <div class="text-[11px] text-slate-400"><span id="create-template-count" data-i18n-skip>10</span> 套可用</div>
         </div>
-        <div id="create-template-grid" class="create-template-grid"></div>
+        <div id="create-template-grid" class="create-template-grid" data-i18n-skip></div>
       </div>
       <div class="modal-foot split">
         <div class="text-[11px] text-slate-400 flex items-center gap-1.5"><i class="fa fa-info-circle"></i> 同一份稿件可在左侧随时复制成多个版本</div>
@@ -1009,6 +1028,16 @@
         <button class="modal-close" data-close="settings-modal" aria-label="关闭"><i class="fa fa-times"></i></button>
       </div>
       <div class="modal-body">
+        <div class="settings-lang">
+          <span class="settings-lang-copy">
+            <strong>界面语言</strong>
+            <small>切换后立即生效，只影响这台电脑上的界面文案，不会改变简历内容。</small>
+          </span>
+          <div class="lang-switch is-large" id="settings-lang-switch" role="group" aria-label="界面语言">
+            <button type="button" class="lang-option" data-lang="zh">中文</button>
+            <button type="button" class="lang-option" data-lang="en">EN</button>
+          </div>
+        </div>
         <label class="switch-row" for="autosave-toggle">
           <span class="switch-copy">
             <strong>本机自动保存</strong>
@@ -1020,11 +1049,11 @@
         <div class="settings-note">
           <div class="flex items-center justify-between gap-3">
             <span>自动保存状态</span>
-            <strong id="settings-autosave-state" class="text-[12px] text-slate-700">已关闭</strong>
+            <strong id="settings-autosave-state" class="text-[12px] text-slate-700" data-i18n-skip>已关闭</strong>
           </div>
           <div class="flex items-center justify-between gap-3 mt-1.5">
             <span>当前稿件</span>
-            <strong id="settings-manuscript-count" class="text-[12px] text-slate-700">0 份</strong>
+            <strong id="settings-manuscript-count" class="text-[12px] text-slate-700" data-i18n-skip>0 份</strong>
           </div>
         </div>
       </div>
@@ -1047,9 +1076,9 @@
       </div>
       <div class="modal-body">
         <div class="import-summary">
-          <strong id="import-summary-title">已读取 0 份稿件</strong>
-          <p id="import-file-name" class="break-all">—</p>
-          <div id="import-names" class="import-names"></div>
+          <strong id="import-summary-title" data-i18n-skip>已读取 0 份稿件</strong>
+          <p id="import-file-name" class="break-all" data-i18n-skip>—</p>
+          <div id="import-names" class="import-names" data-i18n-skip></div>
         </div>
         <div id="import-options" class="space-y-2.5">
           <label class="import-option">
@@ -1082,15 +1111,15 @@
       </div>
       <div class="modal-body">
         <div class="download-topbar">
-          <button id="download-select-all" type="button">全选</button>
-          <span id="download-selected-count" class="text-[11.5px] text-slate-500">已选 0 份</span>
+          <button id="download-select-all" type="button" data-i18n-skip>全选</button>
+          <span id="download-selected-count" class="text-[11.5px] text-slate-500" data-i18n-skip>已选 0 份</span>
         </div>
-        <div id="download-list" class="download-list scrollbar-thin"></div>
+        <div id="download-list" class="download-list scrollbar-thin" data-i18n-skip></div>
         <div class="mt-3 flex items-start gap-2 text-[11px] leading-[17px] text-slate-400">
           <i class="fa fa-info-circle mt-0.5"></i>
           <span>分别下载会生成多个 PDF；合并下载会按列表顺序把所有选中稿件合成一个文件。当前导出为图片型 PDF，排版与右侧预览一致。</span>
         </div>
-        <div id="download-progress" class="download-progress mt-3"></div>
+        <div id="download-progress" class="download-progress mt-3" data-i18n-skip></div>
       </div>
       <div class="modal-foot split">
         <button class="btn-secondary" data-close="download-modal" id="download-cancel-btn">取消</button>
@@ -1108,16 +1137,16 @@
       <div class="modal-head">
         <div>
           <div class="modal-kicker">Confirm</div>
-          <h3 id="confirm-title" class="modal-title">确认操作</h3>
+          <h3 id="confirm-title" class="modal-title" data-i18n-skip>确认操作</h3>
         </div>
         <button class="modal-close" data-close="confirm-modal" aria-label="关闭"><i class="fa fa-times"></i></button>
       </div>
       <div class="modal-body">
-        <p id="confirm-message" class="text-[12px] leading-[19px] text-slate-600">—</p>
+        <p id="confirm-message" class="text-[12px] leading-[19px] text-slate-600" data-i18n-skip>—</p>
       </div>
       <div class="modal-foot">
         <button id="confirm-cancel-btn" class="btn-secondary">取消</button>
-        <button id="confirm-ok-btn" class="btn-primary btn-danger">确认删除</button>
+        <button id="confirm-ok-btn" class="btn-primary btn-danger" data-i18n-skip>确认删除</button>
       </div>
     </div>
   </div>
@@ -1153,11 +1182,12 @@
   <div id="pdf-host" aria-hidden="true" style="position:fixed;left:0;top:0;width:800px;height:1123px;overflow:hidden;z-index:-1;pointer-events:none;background:#fff;"></div>
 
   <input type="file" id="draft-file-input" accept=".json,application/json" class="hidden">
-  <div id="toast" class="toast" role="status"></div>
+  <div id="toast" class="toast" role="status" data-i18n-skip></div>
 
   <script src="Resume_Template/template-manifest.js"></script>
   <script src="js/resume-layout.js"></script>
   <script src="js/sample-data.js"></script>
+  <script src="js/i18n.js"></script>
   <script src="js/jianliscript.js"></script>
 </body>
 </html>

@@ -306,6 +306,116 @@ try {
     `locator ${appSmoke.result.value.locator.pageAfterBlockClick}->${appSmoke.result.value.locator.pageAfterFullnameFocus}`
   );
 
+  // 界面语言：默认中文、设置内切英文、动态文案与新建条目同步、偏好持久化、可切回中文
+  const langSmoke = await send('Runtime.evaluate', {
+    awaitPromise: true,
+    returnByValue: true,
+    expression: `(async () => {
+      const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+      const txt = (selector) => ((document.querySelector(selector) || {}).textContent || '').replace(/\\s+/g, ' ').trim();
+      const checks = [];
+
+      const push = (name, ok, detail) => checks.push({ name, ok: Boolean(ok), detail: String(detail || '') });
+      const closeSettings = () => {
+        const buttons = document.querySelectorAll('#settings-modal [data-close="settings-modal"]');
+        const target = buttons[buttons.length - 1];
+        if (target) target.click();
+        return buttons.length;
+      };
+
+      push('默认中文', window.ResumeI18n && window.ResumeI18n.getLang() === 'zh' && document.documentElement.lang === 'zh-CN',
+        txt('.rail-title') + ' / ' + document.documentElement.lang);
+      push('默认中文文案', txt('.rail-title').includes('稿件') && txt('#save-draft-btn') === '保存草稿' && txt('#form-panel label') === '头像',
+        txt('.rail-title') + ' | ' + txt('#save-draft-btn') + ' | ' + txt('#form-panel label'));
+
+      document.getElementById('settings-btn').click();
+      await wait(240);
+      document.querySelector('#settings-lang-switch [data-lang="en"]').click();
+      await wait(360);
+      push('设置内切英文', window.ResumeI18n.getLang() === 'en' && document.documentElement.lang === 'en' && localStorage.getItem('resumecraft.lang') === 'en',
+        document.documentElement.lang + ' / ' + localStorage.getItem('resumecraft.lang'));
+      push('外壳文案转英文', txt('.rail-title').includes('Manuscripts') && txt('#save-draft-btn') === 'Save draft' && txt('#editor-template-name') === 'Professional Sidebar',
+        txt('.rail-title') + ' | ' + txt('#save-draft-btn') + ' | ' + txt('#editor-template-name'));
+      push('表单文案转英文', txt('#form-panel label') === 'Photo' && (document.getElementById('fullname').getAttribute('placeholder') === 'Your full name'),
+        txt('#form-panel label') + ' / ' + document.getElementById('fullname').getAttribute('placeholder'));
+      const autosaveStateEn = document.getElementById('settings-autosave-state').textContent.trim();
+      push('预览与设置文案转英文', txt('.preview-head .pane-title') === 'Live preview' && txt('.page-counter').startsWith('Page') &&
+        (autosaveStateEn === 'On' || autosaveStateEn === 'Off') && txt('.settings-lang-copy strong') === 'Interface language',
+        txt('.preview-head .pane-title') + ' / ' + txt('.page-counter') + ' / ' + autosaveStateEn);
+
+      push('英文后关闭设置弹窗', closeSettings() >= 2, document.getElementById('settings-modal').classList.contains('hidden'));
+      await wait(200);
+      document.getElementById('add-education').click();
+      await wait(220);
+      const entryLabels = () => Array.from(document.querySelectorAll('#education-container .education-item'))
+        .map((item) => item.querySelector('label').textContent.trim());
+      push('新建条目用英文', entryLabels().includes('Start'), entryLabels().join(','));
+
+      document.getElementById('settings-btn').click();
+      await wait(220);
+      document.querySelector('#settings-lang-switch [data-lang="zh"]').click();
+      await wait(360);
+      push('切回中文文案', window.ResumeI18n.getLang() === 'zh' && txt('.rail-title').includes('稿件') &&
+        txt('#save-draft-btn') === '保存草稿' && txt('.page-counter').startsWith('第'),
+        txt('.rail-title') + ' | ' + txt('#save-draft-btn') + ' | ' + txt('.page-counter'));
+      push('英文模式下建的条目切回中文', entryLabels().includes('开始年月'), entryLabels().join(','));
+      push('中文后关闭设置弹窗', closeSettings() >= 2, document.getElementById('settings-modal').classList.contains('hidden'));
+      await wait(200);
+
+      localStorage.setItem('resumecraft.lang', 'en');
+      return { checks };
+    })()`
+  });
+  if (langSmoke.exceptionDetails) throw new Error('界面语言测试失败: ' + JSON.stringify(langSmoke.exceptionDetails));
+  const langChecks = langSmoke.result.value.checks;
+
+  await send('Page.reload');
+
+  // 重新加载后语言偏好保持英文，欢迎页可直接切回中文
+  const reloadedReady = async () => {
+    for (let attempt = 0; attempt < 80; attempt += 1) {
+      const probe = await send('Runtime.evaluate', {
+        returnByValue: true,
+        expression: `Boolean(document.body && document.body.dataset.appReady === '1' && window.ResumeI18n)`
+      });
+      if (probe.result.value) return true;
+      await sleep(100);
+    }
+    return false;
+  };
+  if (!(await reloadedReady())) throw new Error('重载后主应用未就绪');
+
+  const langPersist = await send('Runtime.evaluate', {
+    awaitPromise: true,
+    returnByValue: true,
+    expression: `(async () => {
+      const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+      const txt = (selector) => ((document.querySelector(selector) || {}).textContent || '').replace(/\\s+/g, ' ').trim();
+      const checks = [];
+      const push = (name, ok, detail) => checks.push({ name, ok: Boolean(ok), detail: String(detail || '') });
+      await wait(300);
+      push('重载后保持英文', window.ResumeI18n.getLang() === 'en' && txt('.welcome-bg header .rounded-full span') === 'Local workspace · No server',
+        txt('.welcome-bg header .rounded-full span'));
+      push('欢迎页文案英文', txt('.welcome-bg h1').includes('One résumé') && txt('#welcome-create-btn .welcome-action-title') === 'New résumé',
+        txt('.welcome-bg h1'));
+      document.querySelector('#welcome-lang-switch [data-lang="zh"]').click();
+      await wait(300);
+      push('欢迎页切回中文', window.ResumeI18n.getLang() === 'zh' && txt('.welcome-bg h1') === '一份简历，可以有很多种说法。' && txt('#welcome-create-btn .welcome-action-title') === '新建简历',
+        txt('.welcome-bg h1') + ' | ' + txt('#welcome-create-btn .welcome-action-title'));
+      push('切回后无英文残留', txt('.welcome-bg header .rounded-full span') === '本地工作台 · 无服务器' && txt('#welcome-local-note span').startsWith('内容只保存在'),
+        txt('.welcome-bg header .rounded-full span'));
+      return { checks };
+    })()`
+  });
+  if (langPersist.exceptionDetails) throw new Error('界面语言持久化测试失败: ' + JSON.stringify(langPersist.exceptionDetails));
+
+  const allLangChecks = langChecks.concat(langPersist.result.value.checks);
+  const langFailed = allLangChecks.filter((item) => !item.ok);
+  if (langFailed.length) {
+    throw new Error('界面语言测试失败: ' + langFailed.map((item) => `${item.name}（${item.detail}）`).join('；'));
+  }
+  console.log(`PASS  界面语言（默认中文 / 设置内切换 / 偏好持久化）: ${allLangChecks.map((item) => item.name).join('、')}`);
+
   if (!result.passed) process.exitCode = 1;
   socket.close();
 } catch (error) {

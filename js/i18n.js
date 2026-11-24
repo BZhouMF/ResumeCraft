@@ -1,0 +1,534 @@
+// ResumeCraft 界面语言（默认中文，可切英文）
+// 两套机制：
+//   1) 静态文案：按「中文原文 → 英文」精确匹配，遍历文本节点与 placeholder/title/aria-label/alt 替换；
+//      切换回中文时用节点原文缓存还原。改 HTML 里的中文文案时记得同步这里的键。
+//   2) 动态文案：JS 生成的内容统一走 t('key', {var})，两语言都写在 PHRASES 里，避免中文散落在逻辑里。
+// 只影响界面文案，不影响简历正文（简历内容与模板排版仍按用户填写/模板自身语言）。
+(function () {
+  'use strict';
+
+  var LANG_KEY = 'resumecraft.lang';
+  var SUPPORTED = ['zh', 'en'];
+  var lang = 'zh';
+
+  var STATIC_EN = {
+    // 启动页
+    '本地工作台 · 无服务器': 'Local workspace · No server',
+    '界面语言': 'Interface language',
+    '切换后立即生效，只影响这台电脑上的界面文案，不会改变简历内容。':
+      'Applies immediately — it only changes the interface copy on this computer, never the résumé content.',
+    '把经历写成作品': 'Turn experience into a portfolio',
+    '一份简历，': 'One résumé, ',
+    '可以有很多种说法。': 'many ways to tell it.',
+    '为不同岗位准备不同稿件，共用同一套真实经历。左侧管理稿件，中间专注填写，右侧实时看到排版与分页。':
+      'Keep a separate manuscript for each role, all sharing one set of real experience. Manage manuscripts on the left, write in the middle, and watch pagination update live on the right.',
+    '10 套版式': '10 templates',
+    '多稿件管理': 'Multiple manuscripts',
+    '实时分页': 'Live pagination',
+    '开始': 'Start',
+    '新建简历': 'New résumé',
+    '填写稿件名称，选择一套版式，从空白开始': 'Name the manuscript, pick a template, start from blank',
+    '导入草稿': 'Import draft',
+    '读取之前导出的 JSON，恢复全部稿件与版式': 'Load an exported JSON and restore every manuscript and template',
+    'ResumeCraft · 纯前端简历工作台': 'ResumeCraft · front-end résumé workspace',
+    '草稿格式 v2 · 支持多稿件、头像与全部动态经历': 'Draft format v2 · multiple manuscripts, photo and all dynamic entries',
+
+    // 工作区外壳
+    '本地工作区': 'Local workspace',
+    '打开稿件列表': 'Open manuscript list',
+    '打开预览': 'Open preview',
+    '导入草稿 JSON': 'Import draft JSON',
+    '导入': 'Import',
+    '把全部稿件保存为一个 JSON 文件': 'Save every manuscript as one JSON file',
+    '保存草稿': 'Save draft',
+    '打印功能暂未开放': 'Printing is not available yet',
+    '打印': 'Print',
+    '暂未开放': 'Not yet',
+    '下载 PDF': 'Download PDF',
+    '稿件': 'Manuscripts',
+    '新建稿件': 'New manuscript',
+    '设置': 'Settings',
+    '未命名稿件': 'Untitled manuscript',
+    '版式': 'Template',
+    '仅本次会话': 'This session only',
+
+    // 表单：基本信息
+    '基本信息': 'Basics',
+    '头像': 'Photo',
+    '点击上传头像': 'Click to upload',
+    '头像预览': 'Photo preview',
+    '支持JPG、PNG格式，建议尺寸1:1': 'JPG or PNG · square works best',
+    '姓名': 'Name',
+    '请输入您的姓名': 'Your full name',
+    '年龄': 'Age',
+    '请输入您的年龄': 'Your age',
+    '年龄需在16-65岁之间': 'Age must be between 16 and 65',
+    '政治面貌': 'Political affiliation',
+    '如岗位有要求再填写（如中共党员、共青团员、群众等）': 'Only if the posting asks for it',
+    '联系电话': 'Phone',
+    '请输入您的联系电话': 'Your phone number',
+    '请输入有效的电话号码': 'Enter a valid phone number',
+    '电子邮箱': 'Email',
+    '请输入您的电子邮箱': 'Your email address',
+    '请输入有效的电子邮箱': 'Enter a valid email address',
+    '求职意向': 'Target role',
+    '请输入您的求职意向，例如：前端开发工程师': 'e.g. Frontend Engineer',
+    '请输入求职意向': 'Enter your target role',
+    '地址': 'Location',
+    '请输入您的居住地址': 'Your city or address',
+    '个人网站/作品集': 'Website / portfolio',
+    '例如：https://yourportfolio.com': 'e.g. https://yourportfolio.com',
+    '请输入有效的网址': 'Enter a valid URL',
+
+    // 表单：教育 / 经历 / 项目 / 校园
+    '教育经历': 'Education',
+    '开始年月': 'Start',
+    '例如：2018-09': 'e.g. 2018-09',
+    '请输入有效的开始年月（格式：YYYY-MM）': 'Enter a valid start date (YYYY-MM)',
+    '结束年月': 'End',
+    '例如：2022-06，在读请填至今': 'e.g. 2022-06, or “present”',
+    '请输入有效的结束年月且不早于开始年月': 'End must be valid and not earlier than start',
+    '学校名称': 'School',
+    '请输入学校名称': 'Enter the school name',
+    '专业': 'Major',
+    '请输入专业名称': 'Enter the major',
+    '主修课程': 'Coursework',
+    '请输入主修课程，用逗号分隔': 'Key courses, comma-separated',
+    '删除': 'Remove',
+    '添加经历': 'Add entry',
+    '实习/工作经历': 'Experience',
+    '公司/机构名称': 'Company / organization',
+    '请输入公司/机构名称': 'Enter the company or organization',
+    '职位': 'Role',
+    '请输入职位名称': 'Enter the job title',
+    '工作描述': 'Description',
+    '请描述您的工作职责和成就，使用具体数据和案例': 'Responsibilities and results — back them with numbers and examples',
+    '项目经历': 'Projects',
+    '项目名称': 'Project',
+    '请输入项目名称': 'Enter the project name',
+    '角色与职责': 'Role',
+    '请输入您在项目中担任的角色': 'Your role on the project',
+    '例如：2022-03': 'e.g. 2022-03',
+    '例如：2022-06，进行中请填至今': 'e.g. 2022-06, or “present”',
+    '项目描述与成果': 'Description & results',
+    '请描述项目内容、您的贡献和成果': 'What you built, what you owned, what it achieved',
+    '添加项目': 'Add project',
+    '校园经历': 'Campus',
+    '活动名称': 'Activity',
+    '请输入活动名称': 'Enter the activity name',
+    '担任职务': 'Position held',
+    '请输入您担任的职务': 'The position you held',
+    '活动描述与成果': 'Description & results',
+    '请描述活动内容、您的贡献和成果': 'What the activity was and how you contributed',
+    '添加校园经历': 'Add campus entry',
+
+    // 表单：论文 / 专利 / 著作权
+    '论文 / 专利 / 著作权': 'Papers / patents / copyrights',
+    '论文': 'Papers',
+    '论文标题': 'Paper title',
+    '请输入论文标题': 'Enter the paper title',
+    '发表期刊 / 会议': 'Journal / conference',
+    '请输入期刊或会议名称': 'Journal or conference name',
+    '发表时间': 'Published',
+    '作者排序': 'Authorship',
+    '例如：第1作者、通讯作者': 'e.g. first author, corresponding author',
+    '检索类型': 'Indexed in',
+    '请选择': 'Select',
+    '核心': 'Core (CN)',
+    '其他': 'Other',
+    'DOI 链接': 'DOI link',
+    '添加论文': 'Add paper',
+    '专利': 'Patents',
+    '专利名称': 'Patent title',
+    '请输入专利名称': 'Enter the patent title',
+    '专利号': 'Patent no.',
+    '例如：CN2023XXXXXX.X': 'e.g. CN2023XXXXXX.X',
+    '授权时间': 'Granted',
+    '例如：2023-06': 'e.g. 2023-06',
+    '专利类型': 'Patent type',
+    '发明': 'Invention',
+    '实用新型': 'Utility model',
+    '外观设计': 'Design',
+    '法律状态': 'Legal status',
+    '授权': 'Granted',
+    '实质审查': 'Under examination',
+    '发明人排序': 'Inventor order',
+    '例如：第1发明人': 'e.g. first inventor',
+    '添加专利': 'Add patent',
+    '著作权': 'Copyrights',
+    '软件名称': 'Software',
+    '请输入软件名称': 'Enter the software name',
+    '登记号': 'Reg. no.',
+    '例如：2023SRXXXXXX': 'e.g. 2023SRXXXXXX',
+    '添加著作权': 'Add copyright',
+
+    // 表单：技能 / 证书 / 自评
+    '技能与证书': 'Skills & certificates',
+    '专业技能': 'Skills',
+    '例如：JavaScript': 'e.g. JavaScript',
+    '添加专业技能': 'Add skill',
+    '荣誉证书': 'Honors',
+    '例如：国家奖学金（2021年）': 'e.g. National Scholarship (2021)',
+    '添加荣誉证书': 'Add honor',
+    '技能证书': 'Certificates',
+    '例如：大学英语六级（CET-6）': 'e.g. CET-6',
+    '添加技能证书': 'Add certificate',
+    '自我评价': 'Summary',
+    '请简要介绍自己的优势、职业规划等': 'Briefly: your strengths and where you want to go',
+
+    // 预览区
+    'Live preview': 'Preview',
+    '实时预览': 'Live preview',
+    '预览缩放': 'Preview zoom',
+    '缩小预览': 'Zoom out',
+    '恢复为适应窗口': 'Fit to window',
+    '放大预览': 'Zoom in',
+    '上一页': 'Previous page',
+    '下一页': 'Next page',
+
+    // 新建稿件
+    '新建一份简历稿件': 'New manuscript',
+    '先给稿件起个名字，再挑一套版式。模板封面使用示例内容展示真实效果，创建后表单保持空白。':
+      'Name it first, then pick a template. Covers use sample content; the form starts empty.',
+    '关闭': 'Close',
+    '稿件名称': 'Manuscript name',
+    '例如：后端开发 · 成都': 'e.g. Backend · Chengdu',
+    '请填写稿件名称': 'Enter a manuscript name',
+    '选择版式': 'Choose a template',
+    '封面为示例内容，仅用于比较风格': 'Covers use sample content, for style comparison only',
+    '套可用': 'available',
+    '同一份稿件可在左侧随时复制成多个版本': 'Duplicate a manuscript into variants from the left panel at any time',
+    '取消': 'Cancel',
+    '创建并开始填写': 'Create & start',
+
+    // 设置
+    '本机设置': 'Local settings',
+    '所有设置只影响这台电脑，不会上传。': 'These settings apply to this computer only and are never uploaded.',
+    '本机自动保存': 'Local autosave',
+    '开启后，稿件内容会保存在浏览器中；重新打开时自动恢复，仍有“保存草稿”按钮可导出 JSON。':
+      'When on, manuscripts are stored in this browser and restored when you come back. “Save draft” still exports JSON.',
+    '自动保存状态': 'Autosave status',
+    '已关闭': 'Off',
+    '当前稿件': 'Manuscripts',
+    '完成': 'Done',
+
+    // 导入
+    '确认文件内容，再选择如何放入当前工作区。': 'Check the file, then choose how to add it to this workspace.',
+    '已读取 0 份稿件': 'Read 0 manuscripts',
+    '覆盖当前全部稿件': 'Replace all manuscripts',
+    '导入文件成为唯一内容，适合换设备后完整恢复。':
+      'The imported file becomes the only content — best for restoring on another device.',
+    '追加到现有列表': 'Append to the list',
+    '保留当前稿件，把导入内容按顺序加到后面。': 'Keeps the current manuscripts and adds the imported ones after them.',
+    '导入并打开': 'Import & open',
+
+    // 导出
+    '选择要导出的稿件。可以分别下载，也可以合并成一份。':
+      'Choose the manuscripts to export — separately, or merged into one file.',
+    '全选': 'Select all',
+    '已选 0 份': '0 selected',
+    '分别下载会生成多个 PDF；合并下载会按列表顺序把所有选中稿件合成一个文件。当前导出为图片型 PDF，排版与右侧预览一致。':
+      'Separate download creates one PDF per manuscript; merge joins them in list order. Exports are image-based PDFs laid out exactly like the preview.',
+    '分别下载': 'Download separately',
+    '合并为一个': 'Merge into one',
+
+    // 确认 / 重命名 / 菜单
+    '确认操作': 'Confirm',
+    '确认删除': 'Delete',
+    '重命名稿件': 'Rename manuscript',
+    '保存': 'Save',
+    '重命名': 'Rename',
+    '复制稿件': 'Duplicate',
+    '删除稿件': 'Delete'
+  };
+
+  var PHRASES = {
+    'app.title': { zh: 'ResumeCraft - 简历工作台', en: 'ResumeCraft - Résumé workspace' },
+    'lang.zh': { zh: '中文', en: '中文' },
+    'lang.en': { zh: 'EN', en: 'English' },
+
+    'time.justNow': { zh: '刚刚', en: 'just now' },
+    'meta.pages': { zh: ' · {n} 页', en: ' · {n} p' },
+
+    'editor.untitled': { zh: '未命名稿件', en: 'Untitled manuscript' },
+    'editor.template': { zh: '版式', en: 'Template' },
+    'template.none': { zh: '未选择版式', en: 'No template' },
+
+    'save.saving': { zh: '正在保存…', en: 'Saving…' },
+    'save.sessionOnly': { zh: '仅本次会话', en: 'This session only' },
+    'save.autosave': { zh: '本机自动保存', en: 'Autosave on this computer' },
+    'save.savedAt': { zh: '已保存 · {time}', en: 'Saved · {time}' },
+    'save.restored': { zh: '已恢复本机草稿', en: 'Local draft restored' },
+    'save.failed': { zh: '自动保存失败', en: 'Autosave failed' },
+    'save.quota': { zh: '本机保存空间不足，请下载草稿 JSON 备份', en: 'Local storage is full — export a JSON backup' },
+    'save.unavailable': { zh: '当前浏览器无法使用本机保存', en: 'This browser cannot store drafts locally' },
+    'save.on': { zh: '已开启本机自动保存', en: 'Local autosave is on' },
+    'save.off': { zh: '已关闭本机自动保存', en: 'Local autosave is off' },
+    'save.offTitle': { zh: '关闭本机自动保存？', en: 'Turn off local autosave?' },
+    'save.offMessage': {
+      zh: '关闭后刷新页面就不再保留当前稿件，已写入这台电脑的草稿也会清除。建议先下载草稿 JSON。',
+      en: 'After turning it off, refreshing the page no longer keeps the current manuscripts, and drafts already saved on this computer are cleared. Export a JSON backup first.'
+    },
+    'save.offOk': { zh: '关闭并清除', en: 'Turn off & clear' },
+
+    'settings.statusOn': { zh: '已开启', en: 'On' },
+    'settings.statusOff': { zh: '已关闭', en: 'Off' },
+    'settings.autosaveOn': { zh: '本机自动保存 · 已开启', en: 'Autosave on · this PC' },
+    'settings.autosaveOff': { zh: '本地自动保存已关闭', en: 'Local autosave off' },
+    'settings.count': { zh: '{n} 份', en: '{n} saved' },
+
+    'rail.empty': {
+      zh: '还没有稿件<br>点击右上角 + 新建',
+      en: 'No manuscripts yet<br>Use + in the top right to create one'
+    },
+    'rail.actions': { zh: '稿件操作', en: 'Manuscript actions' },
+
+    'toast.copied': { zh: '已复制为「{name}」', en: 'Duplicated as “{name}”' },
+    'confirm.deleteTitle': { zh: '删除这份稿件？', en: 'Delete this manuscript?' },
+    'confirm.deleteMessage': {
+      zh: '「{name}」及其全部填写内容会被删除，此操作无法撤销。',
+      en: '“{name}” and everything filled in will be deleted. This cannot be undone.'
+    },
+    'confirm.deleteOk': { zh: '删除稿件', en: 'Delete manuscript' },
+    'toast.deleted': { zh: '稿件已删除', en: 'Manuscript deleted' },
+
+    'name.required': { zh: '请填写稿件名称', en: 'Enter a manuscript name' },
+    'name.tooLong': { zh: '稿件名称不能超过 40 个字符', en: 'Keep the name under 40 characters' },
+    'name.duplicate': { zh: '已有同名稿件，请换一个名称', en: 'Another manuscript already uses that name' },
+    'toast.renamed': { zh: '已重命名为「{name}」', en: 'Renamed to “{name}”' },
+
+    'welcome.noteAutosave': {
+      zh: '本机自动保存已开启。启动时会先检查这台电脑上的稿件；也可以随时导出 JSON 或导入备份。',
+      en: 'Local autosave is on. On startup this computer’s manuscripts load first; you can still export JSON or import a backup any time.'
+    },
+    'welcome.noteSession': {
+      zh: '内容只保存在当前页面。开启本机自动保存后可跨刷新恢复，也可以随时导出 JSON 到电脑。',
+      en: 'Content lives in this page only. Turn on local autosave to keep it across refreshes, or export JSON to your computer.'
+    },
+
+    'create.noTemplates': { zh: '暂无可用模板', en: 'No templates available' },
+    'create.coverFailed': { zh: '封面生成失败', en: 'Cover failed to render' },
+    'create.selectTemplate': { zh: '请选择一个版式', en: 'Choose a template' },
+    'create.available': { zh: '{n} 套可用', en: '{n} available' },
+    'toast.created': { zh: '已创建「{name}」', en: 'Created “{name}”' },
+
+    'import.fallbackName': { zh: '导入的简历', en: 'Imported résumé' },
+    'import.restoredName': { zh: '恢复的简历', en: 'Restored résumé' },
+    'import.invalidJson': { zh: '文件不是有效的 JSON', en: 'That file is not valid JSON' },
+    'import.notObject': { zh: '草稿不是对象', en: 'The draft is not an object' },
+    'import.noManuscripts': { zh: '草稿中没有可识别的稿件', en: 'No recognizable manuscripts in this draft' },
+    'import.noValid': { zh: '草稿中没有有效的简历数据', en: 'No valid résumé data in this draft' },
+    'import.summary': { zh: '已读取 {n} 份稿件', en: 'Read {n} manuscript(s)' },
+    'import.failed': { zh: '导入失败：{message}', en: 'Import failed: {message}' },
+    'import.readFailed': { zh: '草稿读取失败，请重试', en: 'Could not read the draft — try again' },
+    'toast.imported': { zh: '已导入 {n} 份稿件{suffix}', en: 'Imported {n} manuscript(s){suffix}' },
+    'import.appendSuffix': { zh: '，追加到现有列表', en: ', appended to the list' },
+
+    'export.none': { zh: '还没有可保存的稿件', en: 'No manuscripts to save yet' },
+    'export.fileAll': { zh: 'ResumeCraft-全部稿件-', en: 'ResumeCraft-all-manuscripts-' },
+    'toast.exported': { zh: '已导出 {n} 份稿件', en: 'Exported {n} manuscript(s)' },
+
+    'download.empty': { zh: '还没有稿件', en: 'No manuscripts yet' },
+    'download.selected': { zh: '已选 {n} 份', en: '{n} selected' },
+    'download.selectAll': { zh: '全选', en: 'Select all' },
+    'download.unselectAll': { zh: '取消全选', en: 'Clear selection' },
+    'download.noManuscripts': { zh: '还没有可下载的稿件', en: 'No manuscripts to download yet' },
+    'download.fileSafeName': { zh: '简历', en: 'resume' },
+    'download.mergedFile': { zh: 'ResumeCraft-合并稿件-', en: 'ResumeCraft-merged-' },
+    'download.noPages': { zh: '没有可导出的页面', en: 'No pages to export' },
+    'download.noPagesFor': { zh: '《{name}》没有可导出的页面', en: '“{name}” has no pages to export' },
+    'download.selectAtLeastOne': { zh: '请至少选择一份稿件', en: 'Select at least one manuscript' },
+    'download.pdfMissing': { zh: 'PDF 组件未加载，请刷新页面重试', en: 'PDF library not loaded — refresh the page' },
+    'download.preparing': { zh: '正在准备排版…', en: 'Preparing layout…' },
+    'download.generating': { zh: '正在生成《{name}》…', en: 'Generating “{name}”…' },
+    'download.generatingStep': { zh: '正在生成《{name}》（{index}/{total}）…', en: 'Generating “{name}” ({index}/{total})…' },
+    'download.done': { zh: '已生成 PDF', en: 'PDF ready' },
+    'download.mergedToast': { zh: '合并 PDF 已生成（{n} 份稿件）', en: 'Merged PDF created ({n} manuscripts)' },
+    'download.separateToast': { zh: '已生成 {n} 个 PDF', en: 'Created {n} PDFs' },
+    'download.failed': { zh: 'PDF 生成失败，请重试', en: 'PDF export failed — try again' },
+
+    'preview.pageBadge': { zh: '{n} 页', en: '{n} p' },
+    'preview.pagePrefix': { zh: '第', en: 'Page' },
+    'preview.pageSuffix': { zh: '页', en: '' },
+    'preview.rendering': { zh: '排版中…', en: 'Paginating…' },
+    'preview.failed': { zh: '排版失败', en: 'Layout failed' },
+    'preview.failedBody': { zh: '排版失败，请检查内容后重试。', en: 'Layout failed — check the content and try again.' },
+    'preview.failedToast': { zh: '简历排版失败，请检查内容', en: 'Résumé layout failed — check the content' },
+    'preview.zoomFitTitle': { zh: '当前为适应窗口，页面已完整显示', en: 'Fit to window — the page is fully visible' },
+    'preview.zoomResetTitle': { zh: '点击恢复适应窗口', en: 'Click to fit the window' },
+    'preview.zoomAria': { zh: '{percent}%，{state}', en: '{percent}%, {state}' },
+    'preview.zoomStateFit': { zh: '当前为适应窗口', en: 'fit to window' },
+    'preview.zoomStateReset': { zh: '点击恢复适应窗口', en: 'click to fit the window' },
+
+    'confirm.defaultTitle': { zh: '确认操作', en: 'Confirm' },
+    'confirm.defaultOk': { zh: '确认', en: 'Confirm' },
+
+    'toast.imageOnly': { zh: '请选择图片文件', en: 'Choose an image file' },
+    'toast.avatarProcessFailed': { zh: '头像处理失败，请换一张图', en: 'Could not process that photo — try another image' },
+    'toast.avatarUnreadable': { zh: '头像图片无法读取', en: 'That image could not be read' },
+    'toast.avatarLoadFailed': { zh: '头像读取失败', en: 'Could not read the image' },
+    'form.deleteEntry': { zh: '确定要删除这条记录吗？', en: 'Remove this entry?' }
+  };
+
+  var TEMPLATE_EN = {
+    '1': 'Professional Sidebar',
+    '2': 'Minimal Mono',
+    '3': 'Cream Caramel',
+    '4': 'Ink & Gold',
+    '5': 'Vivid Orange',
+    '6': 'Serif Magazine',
+    '7': 'Midnight Minimal',
+    '8': 'Pine Fresh',
+    '9': 'Vermilion',
+    '10': 'Celadon Classic'
+  };
+
+  var TEXT_ATTRS = ['placeholder', 'title', 'aria-label', 'alt'];
+  var SKIP_ATTR = 'data-i18n-skip';
+  var origTexts = new Map();
+  var origAttrs = new Map();
+
+  function readLang() {
+    try {
+      var value = localStorage.getItem(LANG_KEY);
+      if (SUPPORTED.indexOf(value) !== -1) return value;
+    } catch (error) { /* 隐私模式下不可用，按默认中文 */ }
+    return 'zh';
+  }
+
+  function writeLang(value) {
+    try { localStorage.setItem(LANG_KEY, value); } catch (error) { /* 忽略写入失败 */ }
+  }
+
+  function interpolate(template, vars) {
+    if (!vars) return template;
+    return template.replace(/\{(\w+)\}/g, function (match, key) {
+      return Object.prototype.hasOwnProperty.call(vars, key) ? String(vars[key]) : match;
+    });
+  }
+
+  function t(key, vars) {
+    var entry = PHRASES[key];
+    if (!entry) return key;
+    // 英文词条可能是有意的空字符串（如页码后缀），只在缺词条时才回退中文
+    var template = entry[lang] === undefined ? entry.zh : entry[lang];
+    return interpolate(template, vars);
+  }
+
+  function tr(value) {
+    var key = String(value == null ? '' : value).trim();
+    if (!key) return value;
+    if (lang !== 'en') return value;
+    var en = STATIC_EN[key];
+    return en === undefined ? value : en;
+  }
+
+  function templateName(id, fallback) {
+    var key = String(id);
+    if (lang === 'en' && TEMPLATE_EN[key]) return TEMPLATE_EN[key];
+    return fallback || t('template.none');
+  }
+
+  function translateText(node) {
+    var value = node.nodeValue;
+    var key = value.trim();
+    if (!key) return;
+    if (lang === 'en') {
+      var en = STATIC_EN[key];
+      if (en === undefined) return;
+      if (!origTexts.has(node)) origTexts.set(node, value);
+      node.nodeValue = value.replace(key, en);
+    } else if (origTexts.has(node)) {
+      node.nodeValue = origTexts.get(node);
+      origTexts.delete(node);
+    }
+  }
+
+  function translateAttrs(el) {
+    var record = origAttrs.get(el);
+    for (var i = 0; i < TEXT_ATTRS.length; i += 1) {
+      var attr = TEXT_ATTRS[i];
+      if (!el.hasAttribute || !el.hasAttribute(attr)) continue;
+      var value = el.getAttribute(attr);
+      var key = String(value || '').trim();
+      if (!key) continue;
+      if (lang === 'en') {
+        var en = STATIC_EN[key];
+        if (en === undefined) continue;
+        if (!record) {
+          record = {};
+          origAttrs.set(el, record);
+        }
+        if (!Object.prototype.hasOwnProperty.call(record, attr)) record[attr] = value;
+        el.setAttribute(attr, value.replace(key, en));
+      } else if (record && Object.prototype.hasOwnProperty.call(record, attr)) {
+        el.setAttribute(attr, record[attr]);
+        delete record[attr];
+      }
+    }
+    if (record && !Object.keys(record).length) origAttrs.delete(el);
+  }
+
+  // 遍历子树替换静态文案；root 可以是 document.body，也可以是新建的表单条目片段
+  function localize(root) {
+    var start = root || document.body;
+    if (!start) return;
+    var stack = [start];
+    while (stack.length) {
+      var node = stack.pop();
+      if (node.nodeType === 3) {
+        translateText(node);
+        continue;
+      }
+      if (node.nodeType !== 1) continue;
+      var tag = node.tagName;
+      if (tag === 'SCRIPT' || tag === 'STYLE') continue;
+      if (node.hasAttribute(SKIP_ATTR)) continue;
+      translateAttrs(node);
+      for (var i = node.childNodes.length - 1; i >= 0; i -= 1) stack.push(node.childNodes[i]);
+    }
+  }
+
+  // 切换语言：先换静态文案；动态文案由调用方在 change 回调里刷新
+  function setLang(next) {
+    var value = SUPPORTED.indexOf(next) !== -1 ? next : 'zh';
+    if (value === lang) return lang;
+    lang = value;
+    writeLang(lang);
+    if (document.documentElement) document.documentElement.lang = lang === 'en' ? 'en' : 'zh-CN';
+    document.title = t('app.title');
+    localize(document.body);
+    return lang;
+  }
+
+  var listeners = [];
+
+  function onChange(handler) {
+    if (typeof handler === 'function') listeners.push(handler);
+  }
+
+  function notify() {
+    for (var i = 0; i < listeners.length; i += 1) {
+      try { listeners[i](lang); } catch (error) { console.error('界面语言回调失败:', error); }
+    }
+  }
+
+  function init() {
+    lang = readLang();
+    if (document.documentElement) document.documentElement.lang = lang === 'en' ? 'en' : 'zh-CN';
+    document.title = t('app.title');
+    localize(document.body);
+  }
+
+  window.ResumeI18n = {
+    init: init,
+    getLang: function () { return lang; },
+    setLang: setLang,
+    notify: notify,
+    onChange: onChange,
+    t: t,
+    tr: tr,
+    templateName: templateName,
+    localize: localize
+  };
+})();

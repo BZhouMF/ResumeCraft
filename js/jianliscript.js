@@ -132,6 +132,12 @@
   var renameManuscriptId = null;
   var prototypes = {};
   var resizeFrame = null;
+  var I18N = window.ResumeI18n || null;
+  var previewWarnings = [];
+
+  // 动态文案统一走 i18n（t 取词条、localize 处理新建的表单条目等片段）
+  function t(key, vars) { return I18N ? I18N.t(key, vars) : key; }
+  function localize(root) { if (I18N) I18N.localize(root); }
 
   function $(id) { return document.getElementById(id); }
   function text(value) { return value == null ? '' : String(value).trim(); }
@@ -158,9 +164,9 @@
   }
   function formatTimeAgo(value) {
     var d = new Date(value);
-    if (isNaN(d.getTime())) return '刚刚';
+    if (isNaN(d.getTime())) return t('time.justNow');
     var diff = Date.now() - d.getTime();
-    if (diff < 60 * 1000) return '刚刚';
+    if (diff < 60 * 1000) return t('time.justNow');
     if (diff < 24 * 60 * 60 * 1000) return formatClock(value);
     return (d.getMonth() + 1) + '/' + d.getDate();
   }
@@ -185,8 +191,9 @@
     return list[0] || null;
   }
   function templateName(id) {
-    var t = templateById(id);
-    return t ? t.name : '未选择版式';
+    var tmpl = templateById(id);
+    if (!tmpl) return t('template.none');
+    return I18N ? I18N.templateName(tmpl.id, tmpl.name) : tmpl.name;
   }
   function templateColor(id) {
     var template = window.ResumeTemplates && window.ResumeTemplates[String(id)];
@@ -235,6 +242,7 @@
     item.querySelectorAll('input, textarea').forEach(function(el) { el.value = ''; });
     item.querySelectorAll('select').forEach(function(el) { el.selectedIndex = 0; });
     bindEntryRemove(item, kind);
+    localize(item);
     return item;
   }
 
@@ -242,7 +250,7 @@
     var button = item.querySelector('.remove-item');
     if (!button) return;
     button.addEventListener('click', function() {
-      if (!confirm('确定要删除这条记录吗？')) return;
+      if (!confirm(t('form.deleteEntry'))) return;
       item.remove();
       ensureEntryPlaceholder(kind);
       onFormMutation();
@@ -333,6 +341,7 @@
       onFormMutation();
     });
     container.appendChild(item);
+    localize(item);
     updateChipRemoveButtons(kind);
   }
 
@@ -379,7 +388,7 @@
   function processAvatar(file) {
     if (!file) return;
     if (!/^image\//.test(file.type)) {
-      showToast('请选择图片文件', true);
+      showToast(t('toast.imageOnly'), true);
       return;
     }
     var reader = new FileReader();
@@ -410,13 +419,13 @@
           schedulePreview();
         } catch (error) {
           console.error('头像处理失败:', error);
-          showToast('头像处理失败，请换一张图', true);
+          showToast(t('toast.avatarProcessFailed'), true);
         }
       };
-      image.onerror = function() { showToast('头像图片无法读取', true); };
+      image.onerror = function() { showToast(t('toast.avatarUnreadable'), true); };
       image.src = String(reader.result);
     };
-    reader.onloaderror = function() { showToast('头像读取失败', true); };
+    reader.onloaderror = function() { showToast(t('toast.avatarLoadFailed'), true); };
     reader.readAsDataURL(file);
   }
 
@@ -473,7 +482,7 @@
     manuscript.updatedAt = nowIso();
     updateActiveMeta(manuscript);
     if (autoSave) scheduleSnapshot();
-    if (!silent) setSaveState(autoSave ? '正在保存…' : '仅本次会话');
+    if (!silent) setSaveState(autoSave ? t('save.saving') : t('save.sessionOnly'));
     return manuscript;
   }
 
@@ -497,7 +506,7 @@
         if (nameError) nameError.classList.toggle('hidden', Boolean(event.target.value.trim()));
       }
       if (!activeManuscript()) return;
-      setSaveState(autoSave ? '正在保存…' : '仅本次会话');
+      setSaveState(autoSave ? t('save.saving') : t('save.sessionOnly'));
       clearTimeout(formDebounce);
       formDebounce = setTimeout(function() {
         commitActive(true);
@@ -601,14 +610,14 @@
     previewResetScrollPending = true;
     $('form-scroll').scrollTop = 0;
     updateHeader(manuscript);
-    setSaveState(autoSave ? '本机自动保存' : '仅本次会话');
+    setSaveState(autoSave ? t('save.autosave') : t('save.sessionOnly'));
     // 切换稿件期间把旧预览压暗，等重排完成后由 renderPreviewNow 恢复
     setPreviewRendering(true);
   }
 
   function updateHeader(manuscript) {
     if (!manuscript) {
-      $('editor-manuscript-name').textContent = '未命名稿件';
+      $('editor-manuscript-name').textContent = t('editor.untitled');
       return;
     }
     $('editor-manuscript-name').textContent = manuscript.name;
@@ -626,7 +635,7 @@
   }
 
   function manuscriptMeta(manuscript) {
-    var pages = manuscript.pageCount ? ' · ' + manuscript.pageCount + ' 页' : '';
+    var pages = manuscript.pageCount ? t('meta.pages', { n: manuscript.pageCount }) : '';
     return templateName(manuscript.templateId) + pages + ' · ' + formatTimeAgo(manuscript.updatedAt);
   }
 
@@ -637,7 +646,7 @@
     count.textContent = String(manuscripts.length);
     var list = $('manuscript-list');
     if (!manuscripts.length) {
-      list.innerHTML = '<div class="rail-empty">还没有稿件<br>点击右上角 + 新建</div>';
+      list.innerHTML = '<div class="rail-empty">' + t('rail.empty') + '</div>';
       return;
     }
     list.innerHTML = manuscripts.map(function(manuscript) {
@@ -648,7 +657,7 @@
           '<div class="manuscript-name" title="' + escapeHtml(manuscript.name) + '">' + escapeHtml(manuscript.name) + '</div>' +
           '<div class="manuscript-meta">' + escapeHtml(manuscriptMeta(manuscript)) + '</div>' +
         '</div>' +
-        '<button class="manuscript-menu-btn flex items-center justify-center" data-menu-id="' + manuscript.id + '" aria-label="稿件操作">' +
+        '<button class="manuscript-menu-btn flex items-center justify-center" data-menu-id="' + manuscript.id + '" aria-label="' + t('rail.actions') + '">' +
           '<i class="fa fa-ellipsis-v text-[11px]"></i>' +
         '</button>' +
       '</div>';
@@ -681,7 +690,7 @@
     renderRail();
     schedulePreview();
     if (autoSave) scheduleSnapshot();
-    setSaveState(autoSave ? '本机自动保存' : '仅本次会话');
+    setSaveState(autoSave ? t('save.autosave') : t('save.sessionOnly'));
     closeMobilePanels();
   }
 
@@ -733,7 +742,7 @@
   }
 
   function uniqueCopyName(base) {
-    var trimmed = text(base).slice(0, 36) || '未命名稿件';
+    var trimmed = text(base).slice(0, 36) || t('editor.untitled');
     var candidate = trimmed + '-copy';
     var index = 2;
     while (manuscripts.some(function(manuscript) { return manuscript.name === candidate; })) {
@@ -755,7 +764,7 @@
     renderRail();
     schedulePreview();
     if (autoSave) scheduleSnapshot();
-    showToast('已复制为「' + copy.name + '」');
+    showToast(t('toast.copied', { name: copy.name }));
   }
 
   function deleteManuscript(id) {
@@ -763,9 +772,9 @@
     if (!manuscript) return;
     pendingImport = null;
     openConfirm({
-      title: '删除这份稿件？',
-      message: '「' + manuscript.name + '」及其全部填写内容会被删除，此操作无法撤销。',
-      confirmText: '删除稿件',
+      title: t('confirm.deleteTitle'),
+      message: t('confirm.deleteMessage', { name: manuscript.name }),
+      confirmText: t('confirm.deleteOk'),
       onConfirm: function() {
         var index = manuscripts.indexOf(manuscript);
         var wasActive = activeId === manuscript.id;
@@ -790,7 +799,7 @@
         }
         renderRail();
         if (autoSave) writeSnapshotNow();
-        showToast('稿件已删除');
+        showToast(t('toast.deleted'));
       }
     });
   }
@@ -810,16 +819,17 @@
     }, 120);
   }
 
+  function manuscriptNameError(name, ignoreId) {
+    if (!name) return t('name.required');
+    if (name.length > 40) return t('name.tooLong');
+    var duplicated = manuscripts.some(function(manuscript) {
+      return manuscript.id !== ignoreId && manuscript.name === name;
+    });
+    return duplicated ? t('name.duplicate') : '';
+  }
+
   function renameNameError() {
-    var name = text($('rename-name-input').value);
-    if (!name) return '请填写稿件名称';
-    if (name.length > 40) return '稿件名称不能超过 40 个字符';
-    if (manuscripts.some(function(manuscript) {
-      return manuscript.id !== renameManuscriptId && manuscript.name === name;
-    })) {
-      return '已有同名稿件，请换一个名称';
-    }
-    return '';
+    return manuscriptNameError(text($('rename-name-input').value), renameManuscriptId);
   }
 
   function setRenameNameError(message) {
@@ -850,7 +860,7 @@
     renderRail();
     if (activeId === manuscript.id) updateHeader(manuscript);
     if (autoSave) writeSnapshotNow();
-    showToast('已重命名为「' + manuscript.name + '」');
+    showToast(t('toast.renamed', { name: manuscript.name }));
   }
 
   // ---------- 启动页 / 工作区 ----------
@@ -868,9 +878,9 @@
     var span = note.querySelector('span');
     if (!span) return;
     if (autoSave) {
-      span.textContent = '本机自动保存已开启。启动时会先检查这台电脑上的稿件；也可以随时导出 JSON 或导入备份。';
+      span.textContent = t('welcome.noteAutosave');
     } else {
-      span.textContent = '内容只保存在当前页面。开启本机自动保存后可跨刷新恢复，也可以随时导出 JSON 到电脑。';
+      span.textContent = t('welcome.noteSession');
     }
   }
 
@@ -887,6 +897,70 @@
     updateAutoSaveUI();
   }
 
+  // ---------- 界面语言 ----------
+  function updateLanguageSwitches() {
+    var lang = I18N ? I18N.getLang() : 'zh';
+    document.querySelectorAll('.lang-switch [data-lang]').forEach(function(button) {
+      var active = button.getAttribute('data-lang') === lang;
+      button.classList.toggle('is-active', active);
+      button.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+  }
+
+  function updateCreateCardNames() {
+    var grid = $('create-template-grid');
+    if (!grid) return;
+    grid.querySelectorAll('.create-card').forEach(function(card) {
+      var nameEl = card.querySelector('.create-card-name');
+      if (nameEl) nameEl.textContent = templateName(card.getAttribute('data-template'));
+      var failed = card.querySelector('.cover-failed');
+      if (failed) failed.textContent = t('create.coverFailed');
+    });
+  }
+
+  // 切换语言后刷新所有由 JS 生成、不随静态文案翻译的文本
+  function refreshDynamicCopy() {
+    updateLanguageSwitches();
+    updateWelcomeNote();
+    updateAutoSaveUI();
+    renderRail();
+    var manuscript = activeManuscript();
+    if (manuscript) {
+      updateHeader(manuscript);
+      updateActiveMeta(manuscript);
+      setSaveState(autoSave ? t('save.autosave') : t('save.sessionOnly'));
+    }
+    updatePreviewMeta();
+    if (previewWarnings.length) {
+      $('preview-warning-text').textContent = localizeWarning(previewWarnings[0]);
+    }
+    if (!$('download-modal').classList.contains('hidden')) renderDownloadList();
+    if (!$('create-modal').classList.contains('hidden')) {
+      updateCreateCardNames();
+      updateCreateSelection();
+    }
+    if (pendingImport) {
+      $('import-summary-title').textContent = t('import.summary', { n: pendingImport.items.length });
+    }
+    document.title = t('app.title');
+  }
+
+  function setLanguage(next) {
+    if (!I18N) return;
+    I18N.setLang(next);
+    refreshDynamicCopy();
+  }
+
+  function bindLanguageSwitches() {
+    document.querySelectorAll('.lang-switch').forEach(function(group) {
+      group.addEventListener('click', function(event) {
+        var button = event.target.closest('[data-lang]');
+        if (!button) return;
+        setLanguage(button.getAttribute('data-lang'));
+      });
+    });
+  }
+
   // ---------- 新建稿件 ----------
   function ensureCreateCards() {
     var grid = $('create-template-grid');
@@ -894,7 +968,7 @@
     var list = registry();
     $('create-template-count').textContent = String(list.length);
     if (!list.length) {
-      grid.innerHTML = '<div class="text-[12px] text-slate-400 py-8 col-span-full text-center">暂无可用模板</div>';
+      grid.innerHTML = '<div class="text-[12px] text-slate-400 py-8 col-span-full text-center">' + t('create.noTemplates') + '</div>';
       return;
     }
     if (!selectedCreateTemplate || !isValidTemplateId(selectedCreateTemplate)) {
@@ -908,7 +982,7 @@
         '</div>' +
         '<div class="create-card-info">' +
           '<div class="min-w-0">' +
-            '<div class="create-card-name">' + escapeHtml(tmpl.name) + '</div>' +
+            '<div class="create-card-name">' + escapeHtml(templateName(tmpl.id)) + '</div>' +
           '</div>' +
           '<span class="create-card-check"><i class="fa fa-check"></i></span>' +
         '</div>' +
@@ -953,7 +1027,7 @@
           target.innerHTML = coverHtml(rendered.pages[0], target.clientHeight);
         } catch (error) {
           console.error('模板封面生成失败:', error);
-          if (target) target.innerHTML = '<div class="text-[10px] text-slate-400 flex items-center justify-center h-full">封面生成失败</div>';
+          if (target) target.innerHTML = '<div class="cover-failed text-[10px] text-slate-400 flex items-center justify-center h-full">' + t('create.coverFailed') + '</div>';
         }
       }
     })();
@@ -967,14 +1041,7 @@
   }
 
   function createNameError() {
-    var input = $('manuscript-name-input');
-    var name = text(input.value);
-    if (!name) return '请填写稿件名称';
-    if (name.length > 40) return '稿件名称不能超过 40 个字符';
-    if (manuscripts.some(function(manuscript) { return manuscript.name === name; })) {
-      return '已有同名稿件，请换一个名称';
-    }
-    return '';
+    return manuscriptNameError(text($('manuscript-name-input').value), null);
   }
 
   function setCreateNameError(message) {
@@ -1012,7 +1079,7 @@
       return;
     }
     if (!selectedCreateTemplate || !isValidTemplateId(selectedCreateTemplate)) {
-      showToast('请选择一个版式', true);
+      showToast(t('create.selectTemplate'), true);
       return;
     }
     var manuscript = createManuscript(name, selectedCreateTemplate, blankResume());
@@ -1024,7 +1091,7 @@
     renderRail();
     schedulePreview();
     if (autoSave) writeSnapshotNow();
-    showToast('已创建「' + manuscript.name + '」');
+    showToast(t('toast.created', { name: manuscript.name }));
   }
 
   // ---------- 本机保存 ----------
@@ -1040,7 +1107,7 @@
       if (!raw) return null;
       var parsed = JSON.parse(raw);
       if (!parsed || parsed.format !== DRAFT_FORMAT || !Array.isArray(parsed.manuscripts)) return null;
-      var items = parsed.manuscripts.map(function(item) { return sanitizeManuscript(item, '恢复的简历', true); }).filter(Boolean);
+      var items = parsed.manuscripts.map(function(item) { return sanitizeManuscript(item, t('import.restoredName'), true); }).filter(Boolean);
       if (!items.length) return null;
       items.forEach(function(item) {
         if (item.data && !item.data.avatar) {
@@ -1113,12 +1180,12 @@
         }
       });
       localStorage.setItem(SNAPSHOT_KEY, JSON.stringify(buildPayload()));
-      setSaveState('已保存 · ' + formatClock(), true);
+      setSaveState(t('save.savedAt', { time: formatClock() }), true);
       return true;
     } catch (error) {
       console.error('本机自动保存失败:', error);
-      setSaveState('自动保存失败', false);
-      showToast('本机保存空间不足，请下载草稿 JSON 备份', true);
+      setSaveState(t('save.failed'), false);
+      showToast(t('save.quota'), true);
       return false;
     }
   }
@@ -1144,11 +1211,11 @@
     var count = $('settings-manuscript-count');
     if (toggle) toggle.checked = autoSave;
     if (dot) dot.classList.toggle('is-on', autoSave);
-    if (label) label.textContent = autoSave ? '本机自动保存 · 已开启' : '本地自动保存已关闭';
-    if (state) state.textContent = autoSave ? '已开启' : '已关闭';
-    if (count) count.textContent = manuscripts.length + ' 份';
+    if (label) label.textContent = autoSave ? t('settings.autosaveOn') : t('settings.autosaveOff');
+    if (state) state.textContent = autoSave ? t('settings.statusOn') : t('settings.statusOff');
+    if (count) count.textContent = t('settings.count', { n: manuscripts.length });
     updateWelcomeNote();
-    if (!autoSave) setSaveState('仅本次会话');
+    if (!autoSave) setSaveState(t('save.sessionOnly'));
   }
 
   function toggleAutoSave() {
@@ -1158,7 +1225,7 @@
       if (!writeAutoSaveSetting(true)) {
         autoSave = false;
         toggle.checked = false;
-        showToast('当前浏览器无法使用本机保存', true);
+        showToast(t('save.unavailable'), true);
         updateAutoSaveUI();
         return;
       }
@@ -1170,14 +1237,14 @@
         updateAutoSaveUI();
         return;
       }
-      showToast('已开启本机自动保存');
+      showToast(t('save.on'));
       return;
     }
 
     openConfirm({
-      title: '关闭本机自动保存？',
-      message: '关闭后刷新页面就不再保留当前稿件，已写入这台电脑的草稿也会清除。建议先下载草稿 JSON。',
-      confirmText: '关闭并清除',
+      title: t('save.offTitle'),
+      message: t('save.offMessage'),
+      confirmText: t('save.offOk'),
       onConfirm: function() {
         autoSave = false;
         writeAutoSaveSetting(false);
@@ -1189,8 +1256,8 @@
           });
         } catch (error) {}
         updateAutoSaveUI();
-        setSaveState('仅本次会话');
-        showToast('已关闭本机自动保存');
+        setSaveState(t('save.sessionOnly'));
+        showToast(t('save.off'));
       },
       onCancel: function() {
         toggle.checked = true;
@@ -1208,8 +1275,12 @@
 
   function updatePreviewMeta() {
     var total = Math.max(previewPages.length, 1);
-    $('preview-page-badge').textContent = total + ' 页';
+    $('preview-page-badge').textContent = t('preview.pageBadge', { n: total });
     $('page-total').textContent = String(total);
+    var prefix = $('page-label-prefix');
+    var suffix = $('page-label-suffix');
+    if (prefix) prefix.textContent = t('preview.pagePrefix');
+    if (suffix) suffix.textContent = t('preview.pageSuffix');
     var select = $('page-select');
     var options = '';
     for (var i = 1; i <= total; i += 1) options += '<option value="' + i + '">' + i + '</option>';
@@ -1551,8 +1622,11 @@
     var percent = Math.round(scale * 100);
     if (label) {
       label.textContent = percent + '%';
-      label.title = previewZoomScale === null ? '当前为适应窗口，页面已完整显示' : '点击恢复适应窗口';
-      label.setAttribute('aria-label', percent + '%，' + (previewZoomScale === null ? '当前为适应窗口' : '点击恢复适应窗口'));
+      label.title = previewZoomScale === null ? t('preview.zoomFitTitle') : t('preview.zoomResetTitle');
+      label.setAttribute('aria-label', t('preview.zoomAria', {
+        percent: percent,
+        state: previewZoomScale === null ? t('preview.zoomStateFit') : t('preview.zoomStateReset')
+      }));
     }
     if (zoomOut) zoomOut.disabled = previewZoomScale === null || scale <= previewFitScale + 0.001;
     if (zoomIn) zoomIn.disabled = scale >= PREVIEW_MAX_ZOOM - 0.001;
@@ -1629,14 +1703,25 @@
     });
   }
 
+  function localizeWarning(message) {
+    var value = String(message || '');
+    if (!I18N || I18N.getLang() !== 'en') return value;
+    var split = /^第 (\d+) 页有无法继续拆分的内容，请检查字号或内容$/.exec(value);
+    if (split) return 'Page ' + split[1] + ' has a block too large to split — adjust the font size or content';
+    var overflow = /^第 (\d+) 页存在异常溢出$/.exec(value);
+    if (overflow) return 'Page ' + overflow[1] + ' overflows its boundary';
+    return value;
+  }
+
   function updatePreviewWarning(warnings) {
     var el = $('preview-warning');
     var textEl = $('preview-warning-text');
+    previewWarnings = warnings && warnings.length ? warnings.slice() : [];
     if (!warnings || !warnings.length) {
       el.classList.add('hidden');
       return;
     }
-    textEl.textContent = warnings[0];
+    textEl.textContent = localizeWarning(warnings[0]);
     el.classList.remove('hidden');
   }
 
@@ -1669,7 +1754,7 @@
     var seq = ++previewSeq;
     var previousPageIndex = previewPageIndex;
     var previousScroll = capturePreviewScroll();
-    $('preview-page-badge').textContent = '排版中…';
+    $('preview-page-badge').textContent = t('preview.rendering');
     try {
       var rendered = await window.ResumeLayout.renderResume({
         data: manuscript.data,
@@ -1692,9 +1777,9 @@
     } catch (error) {
       if (seq !== previewSeq) return;
       console.error('简历排版失败:', error);
-      $('preview-page-badge').textContent = '排版失败';
-      $('preview-canvas').innerHTML = '<div class="text-[12px] text-red-500 bg-white rounded-lg px-5 py-4 shadow-sm">排版失败，请检查内容后重试。</div>';
-      showToast('简历排版失败，请检查内容', true);
+      $('preview-page-badge').textContent = t('preview.failed');
+      $('preview-canvas').innerHTML = '<div class="text-[12px] text-red-500 bg-white rounded-lg px-5 py-4 shadow-sm">' + t('preview.failedBody') + '</div>';
+      showToast(t('preview.failedToast'), true);
       setPreviewRendering(false);
     }
   }
@@ -1702,20 +1787,20 @@
   // ---------- 导入 ----------
   function parseDraftFile(raw, fileName) {
     var parsed;
-    try { parsed = JSON.parse(raw); } catch (error) { throw new Error('文件不是有效的 JSON'); }
-    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('草稿不是对象');
+    try { parsed = JSON.parse(raw); } catch (error) { throw new Error(t('import.invalidJson')); }
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error(t('import.notObject'));
 
     var items = [];
     if (Array.isArray(parsed.manuscripts)) {
       items = parsed.manuscripts;
     } else if (parsed.format === LEGACY_DRAFT_FORMAT && parsed.data && typeof parsed.data === 'object') {
-      items = [{ name: parsed.data.fullname || '导入的简历', templateId: parsed.templateId, data: parsed.data }];
+      items = [{ name: parsed.data.fullname || t('import.fallbackName'), templateId: parsed.templateId, data: parsed.data }];
     } else if (parsed.data && typeof parsed.data === 'object' && !Array.isArray(parsed.data)) {
-      items = [{ name: parsed.data.fullname || '导入的简历', templateId: parsed.templateId, data: parsed.data }];
+      items = [{ name: parsed.data.fullname || t('import.fallbackName'), templateId: parsed.templateId, data: parsed.data }];
     } else if (DRAFT_KEYS.some(function(key) { return Object.prototype.hasOwnProperty.call(parsed, key); })) {
-      items = [{ name: parsed.fullname || '导入的简历', templateId: null, data: parsed }];
+      items = [{ name: parsed.fullname || t('import.fallbackName'), templateId: null, data: parsed }];
     }
-    if (!items.length) throw new Error('草稿中没有可识别的稿件');
+    if (!items.length) throw new Error(t('import.noManuscripts'));
 
     // 记录导出时正在编辑的稿件位置（v2 整包携带 activeId；单稿/旧格式视为第 0 份）
     var activeIndex = null;
@@ -1727,12 +1812,12 @@
     var result = [];
     var activeResultIndex = 0;
     items.forEach(function(item, index) {
-      var sanitized = sanitizeManuscript(item, fileName ? fileName.replace(/\.json$/i, '') : '导入的简历');
+      var sanitized = sanitizeManuscript(item, fileName ? fileName.replace(/\.json$/i, '') : t('import.fallbackName'));
       if (!sanitized) return;
       if (activeIndex === index) activeResultIndex = result.length;
       result.push(sanitized);
     });
-    if (!result.length) throw new Error('草稿中没有有效的简历数据');
+    if (!result.length) throw new Error(t('import.noValid'));
     return { items: result, activeIndex: activeResultIndex };
   }
 
@@ -1742,13 +1827,13 @@
     var hasKnown = DRAFT_KEYS.some(function(key) { return Object.prototype.hasOwnProperty.call(source, key); });
     if (!hasKnown) return null;
     var data = window.ResumeLayout.normalizeResumeData(source);
-    var name = text(raw.name) || data.fullname || fallbackName || '导入的简历';
+    var name = text(raw.name) || data.fullname || fallbackName || t('import.fallbackName');
     var templateId = isValidTemplateId(raw.templateId)
       ? String(raw.templateId)
       : String((registry()[0] || {}).id || '1');
     return {
       id: preserveId && text(raw.id) ? text(raw.id) : uid(),
-      name: name.slice(0, 40) || '导入的简历',
+      name: name.slice(0, 40) || t('import.fallbackName'),
       templateId: templateId,
       data: data,
       createdAt: nowIso(),
@@ -1771,7 +1856,7 @@
         var parsed = parseDraftFile(String(reader.result), file.name);
         var items = parsed.items;
         pendingImport = { items: items, activeIndex: parsed.activeIndex, fileName: file.name };
-        $('import-summary-title').textContent = '已读取 ' + items.length + ' 份稿件';
+        $('import-summary-title').textContent = t('import.summary', { n: items.length });
         $('import-file-name').textContent = file.name;
         $('import-names').innerHTML = items.slice(0, 6).map(function(item) {
           return '<span class="import-name-pill">' + escapeHtml(item.name) + '</span>';
@@ -1785,13 +1870,13 @@
         showModal('import-modal');
       } catch (error) {
         console.error('草稿导入失败:', error);
-        showToast('导入失败：' + error.message, true);
+        showToast(t('import.failed', { message: error.message }), true);
       } finally {
         $('draft-file-input').value = '';
       }
     };
     reader.onerror = function() {
-      showToast('草稿读取失败，请重试', true);
+      showToast(t('import.readFailed'), true);
       $('draft-file-input').value = '';
     };
     reader.readAsText(file, 'utf-8');
@@ -1828,13 +1913,16 @@
     renderRail();
     schedulePreview();
     if (autoSave) writeSnapshotNow();
-    showToast('已导入 ' + items.length + ' 份稿件' + (mode === 'append' && previousLength ? '，追加到现有列表' : ''));
+    showToast(t('toast.imported', {
+      n: items.length,
+      suffix: mode === 'append' && previousLength ? t('import.appendSuffix') : ''
+    }));
   }
 
   // ---------- 保存草稿 ----------
   function exportWorkspace() {
     if (!manuscripts.length) {
-      showToast('还没有可保存的稿件', true);
+      showToast(t('export.none'), true);
       return;
     }
     commitActive(true);
@@ -1843,12 +1931,12 @@
     var url = URL.createObjectURL(blob);
     var link = document.createElement('a');
     link.href = url;
-    link.download = 'ResumeCraft-全部稿件-' + dateStamp() + '.json';
+    link.download = t('export.fileAll') + dateStamp() + '.json';
     document.body.appendChild(link);
     link.click();
     link.remove();
     setTimeout(function() { URL.revokeObjectURL(url); }, 0);
-    showToast('已导出 ' + manuscripts.length + ' 份稿件');
+    showToast(t('toast.exported', { n: manuscripts.length }));
   }
 
   // ---------- 下载 PDF ----------
@@ -1859,7 +1947,7 @@
   function renderDownloadList() {
     var list = $('download-list');
     if (!manuscripts.length) {
-      list.innerHTML = '<div class="text-[11px] text-slate-400 py-6 text-center">还没有稿件</div>';
+      list.innerHTML = '<div class="text-[11px] text-slate-400 py-6 text-center">' + t('download.empty') + '</div>';
       updateDownloadUI();
       return;
     }
@@ -1869,7 +1957,7 @@
         '<span class="selection-dot"><i class="fa fa-check"></i></span>' +
         '<span class="min-w-0 flex-1">' +
           '<div class="download-row-name">' + escapeHtml(manuscript.name) + '</div>' +
-          '<div class="download-row-meta">' + escapeHtml(templateName(manuscript.templateId)) + (manuscript.pageCount ? ' · ' + manuscript.pageCount + ' 页' : '') + '</div>' +
+          '<div class="download-row-meta">' + escapeHtml(templateName(manuscript.templateId)) + (manuscript.pageCount ? t('meta.pages', { n: manuscript.pageCount }) : '') + '</div>' +
         '</span>' +
       '</button>';
     }).join('');
@@ -1885,9 +1973,9 @@
       row.disabled = downloadBusy;
     });
     var count = $('download-selected-count');
-    if (count) count.textContent = '已选 ' + downloadSelection.size + ' 份';
+    if (count) count.textContent = t('download.selected', { n: downloadSelection.size });
     var all = $('download-select-all');
-    if (all) all.textContent = downloadSelection.size === manuscripts.length && manuscripts.length > 0 ? '取消全选' : '全选';
+    if (all) all.textContent = downloadSelection.size === manuscripts.length && manuscripts.length > 0 ? t('download.unselectAll') : t('download.selectAll');
     var separate = $('download-separate-btn');
     var merge = $('download-merge-btn');
     if (separate) separate.disabled = downloadBusy || !downloadSelection.size;
@@ -1897,7 +1985,7 @@
 
   function openDownloadModal() {
     if (!manuscripts.length) {
-      showToast('还没有可下载的稿件', true);
+      showToast(t('download.noManuscripts'), true);
       return;
     }
     closeMobilePanels();
@@ -1929,7 +2017,8 @@
   }
 
   function safeFileName(name) {
-    return String(name || '简历').replace(/[\/\\:*?"<>|]/g, '').replace(/\.+$/g, '').trim().slice(0, 60) || '简历';
+    var fallback = t('download.fileSafeName');
+    return String(text(name) || fallback).replace(/[\/\\:*?"<>|]/g, '').replace(/\.+$/g, '').trim().slice(0, 60) || fallback;
   }
 
   function waitForPaint() {
@@ -1943,7 +2032,7 @@
       data: manuscript.data,
       templateId: manuscript.templateId
     });
-    if (!rendered.pages.length) throw new Error('没有可导出的页面');
+    if (!rendered.pages.length) throw new Error(t('download.noPages'));
     var host = $('pdf-host');
     for (var index = 0; index < rendered.pages.length; index += 1) {
       host.innerHTML = '';
@@ -1973,14 +2062,14 @@
     if (downloadBusy) return;
     var selected = selectedManuscripts();
     if (!selected.length) {
-      showToast('请至少选择一份稿件', true);
+      showToast(t('download.selectAtLeastOne'), true);
       return;
     }
     if (typeof window.jspdf === 'undefined' || typeof window.html2canvas === 'undefined') {
-      showToast('PDF 组件未加载，请刷新页面重试', true);
+      showToast(t('download.pdfMissing'), true);
       return;
     }
-    setDownloadBusy(true, '正在准备排版…');
+    setDownloadBusy(true, t('download.preparing'));
     try {
       var jsPDF = window.jspdf.jsPDF;
       if (merge) {
@@ -1988,26 +2077,26 @@
         var added = 0;
         for (var i = 0; i < selected.length; i += 1) {
           var manuscript = selected[i];
-          setDownloadBusy(true, '正在生成《' + manuscript.name + '》…');
+          setDownloadBusy(true, t('download.generating', { name: manuscript.name }));
           await forEachPdfPage(manuscript, async function(canvas) {
             addCanvasToPdf(merged, canvas, added > 0);
             added += 1;
           });
         }
-        if (!added) throw new Error('没有可导出的页面');
-        merged.save('ResumeCraft-合并稿件-' + dateStamp() + '.pdf');
+        if (!added) throw new Error(t('download.noPages'));
+        merged.save(t('download.mergedFile') + dateStamp() + '.pdf');
       } else {
         var usedNames = {};
         for (var j = 0; j < selected.length; j += 1) {
           var item = selected[j];
-          setDownloadBusy(true, '正在生成《' + item.name + '》（' + (j + 1) + '/' + selected.length + '）…');
+          setDownloadBusy(true, t('download.generatingStep', { name: item.name, index: j + 1, total: selected.length }));
           var pdf = new jsPDF('p', 'mm', 'a4');
           var pageCount = 0;
           await forEachPdfPage(item, async function(canvas) {
             addCanvasToPdf(pdf, canvas, pageCount > 0);
             pageCount += 1;
           });
-          if (!pageCount) throw new Error('《' + item.name + '》没有可导出的页面');
+          if (!pageCount) throw new Error(t('download.noPagesFor', { name: item.name }));
           var base = safeFileName(item.name);
           if (usedNames[base]) {
             usedNames[base] += 1;
@@ -2019,15 +2108,15 @@
           await new Promise(function(resolve) { setTimeout(resolve, 180); });
         }
       }
-      setDownloadBusy(false, '已生成 PDF');
-      showToast(merge ? '合并 PDF 已生成（' + selected.length + ' 份稿件）' : '已生成 ' + selected.length + ' 个 PDF');
+      setDownloadBusy(false, t('download.done'));
+      showToast(merge ? t('download.mergedToast', { n: selected.length }) : t('download.separateToast', { n: selected.length }));
       setTimeout(function() {
         if (!downloadBusy) hideModal('download-modal');
       }, 650);
     } catch (error) {
       console.error('PDF 生成失败:', error);
-      setDownloadBusy(false, 'PDF 生成失败，请重试', true);
-      showToast('PDF 生成失败，请重试', true);
+      setDownloadBusy(false, t('download.failed'), true);
+      showToast(t('download.failed'), true);
     }
   }
 
@@ -2046,10 +2135,10 @@
   }
 
   function openConfirm(options) {
-    $('confirm-title').textContent = options.title || '确认操作';
+    $('confirm-title').textContent = options.title || t('confirm.defaultTitle');
     $('confirm-message').textContent = options.message || '';
     var ok = $('confirm-ok-btn');
-    ok.textContent = options.confirmText || '确认';
+    ok.textContent = options.confirmText || t('confirm.defaultOk');
     ok.classList.add('btn-danger');
     confirmAction = options.onConfirm || null;
     confirmCancelAction = options.onCancel || null;
@@ -2229,11 +2318,15 @@
   }
 
   function init() {
+    // 先按中文抓取表单原型，切语言后再翻译；这样英文模式下新建的条目切回中文不会残留英文
     capturePrototypes();
+    if (I18N) I18N.init();
     bindEntryButtons();
     bindChipButtons();
     bindFormEvents();
     bindStaticEvents();
+    bindLanguageSwitches();
+    updateLanguageSwitches();
     document.body.dataset.appReady = '1';
 
     autoSave = readAutoSaveSetting();
@@ -2245,7 +2338,7 @@
         manuscripts = restored.manuscripts;
         activeId = restored.activeId;
         enterWorkspace();
-        setSaveState('已恢复本机草稿', true);
+        setSaveState(t('save.restored'), true);
         return;
       }
     }
