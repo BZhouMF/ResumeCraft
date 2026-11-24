@@ -486,11 +486,23 @@
         await waitForStyleSettle(host);
         host.innerHTML = '';
       },
-      fits: function(model, slot) {
+      // 在测量宿主中打开一页（渲染页框与另一槽位的内容），返回待装填的槽位元素。
+      openPage: function(model, slot) {
         host.innerHTML = template.renderPage(model);
         var content = host.querySelector('[data-slot="' + slot + '"]');
         if (!content) throw new Error('模板缺少槽位: ' + slot);
-        return content.scrollHeight <= content.clientHeight + FIT_TOLERANCE;
+        return content;
+      },
+      // 单独渲染一个块并提取其根节点（仅用于装填探测；另一槽位留空即可，
+      // 不影响本槽位节点的提取与测量）。
+      renderBlockNodes: function(block, pageNumber, fullname, slot) {
+        var model = slot === 'main'
+          ? pageModel(pageNumber, [block], [], fullname)
+          : pageModel(pageNumber, [], [block], fullname);
+        var scratch = document.createElement('div');
+        scratch.innerHTML = template.renderPage(model);
+        var content = scratch.querySelector('[data-slot="' + slot + '"]');
+        return content ? Array.prototype.slice.call(content.children) : [];
       },
       destroy: function() {
         host.remove();
@@ -507,7 +519,9 @@
     return maxIndex;
   }
 
-  function splitToFit(candidate, taken, fitsCandidate, pageNumber) {
+  // 拆分探测：只接收单个候选块。增量装填下 taken 已实时存在于测量宿主，
+  // 探测只需把候选块临时 append 后测量（fitsCandidate 内部负责回滚）。
+  function splitToFit(candidate, fitsCandidate, pageNumber) {
     if (!candidate.splittable) return null;
 
     if (candidate.type === 'chips' && candidate.items && candidate.items.length > 1) {
@@ -519,7 +533,7 @@
         var chipsCandidate = Object.assign({}, candidate, {
           items: candidate.items.slice(0, middle)
         });
-        if (fitsCandidate(taken.concat([chipsCandidate]))) {
+        if (fitsCandidate(chipsCandidate)) {
           best = middle;
           low = middle + 1;
         } else {
@@ -550,7 +564,7 @@
       var textCandidate = Object.assign({}, candidate, {
         text: original.slice(0, middleChar)
       });
-      if (fitsCandidate(taken.concat([textCandidate]))) {
+      if (fitsCandidate(textCandidate)) {
         bestChar = middleChar;
         lowChar = middleChar + 1;
       } else {
@@ -577,29 +591,57 @@
     ];
   }
 
-  function packPage(blocks, pageNumber, sidebarBlocks, fullname, template, measurer, slot) {
+  // 增量装填：在测量宿主里逐块 append 实测溢出，替代每次 fits() 都整页重渲染。
+  // 一页 N 个块从约 N²/2 次块渲染降到 O(N) 次，且测量的就是真实累积 DOM，
+  // 与最终渲染结构一致（槽位几何等价）。
+  function packPage(blocks, pageNumber, contextBlocks, fullname, template, measurer, slot) {
     var taken = [];
     var warnings = [];
     var cursor = 0;
     var remaining = blocks.slice();
 
-    function fits(candidateBlocks) {
-      var model = slot === 'main'
-        ? pageModel(pageNumber, candidateBlocks, sidebarBlocks, fullname)
-        : pageModel(pageNumber, sidebarBlocks, candidateBlocks, fullname);
-      return measurer.fits(model, slot);
+    var slotEl = measurer.openPage(
+      slot === 'main'
+        ? pageModel(pageNumber, [], contextBlocks, fullname)
+        : pageModel(pageNumber, contextBlocks, [], fullname),
+      slot
+    );
+    var appendedNodes = [];
+
+    function fits() {
+      return slotEl.scrollHeight <= slotEl.clientHeight + FIT_TOLERANCE;
+    }
+
+    function appendBlock(block) {
+      var nodes = measurer.renderBlockNodes(block, pageNumber, fullname, slot);
+      nodes.forEach(function(node) { slotEl.appendChild(node); });
+      appendedNodes.push(nodes);
+    }
+
+    function popBlock() {
+      var nodes = appendedNodes.pop() || [];
+      nodes.forEach(function(node) { node.remove(); });
+    }
+
+    function fitsWith(block) {
+      appendBlock(block);
+      var ok = fits();
+      popBlock();
+      return ok;
     }
 
     while (cursor < remaining.length) {
       var candidate = remaining[cursor];
-      if (fits(taken.concat([candidate]))) {
+      if (fitsWith(candidate)) {
+        appendBlock(candidate);
         taken.push(candidate);
         cursor += 1;
         continue;
       }
 
-      var split = splitToFit(candidate, taken, fits, pageNumber);
+      var split = splitToFit(candidate, fitsWith, pageNumber);
       if (split) {
+        appendBlock(split[0]);
         taken.push(split[0]);
         remaining.splice(cursor, 1, split[1]);
       }
@@ -609,14 +651,16 @@
     remaining = remaining.slice(cursor);
     if (!taken.length && remaining.length) {
       var forced = remaining.shift();
+      appendBlock(forced);
       taken.push(forced);
-      if (!fits(taken)) {
+      if (!fits()) {
         warnings.push('第 ' + pageNumber + ' 页有无法继续拆分的内容，请检查字号或内容');
       }
     }
 
     while (taken.length && remaining.length && taken[taken.length - 1].keepWithNext) {
       remaining.unshift(taken.pop());
+      popBlock();
     }
 
     return {
