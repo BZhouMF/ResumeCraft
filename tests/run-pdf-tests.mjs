@@ -1,4 +1,7 @@
 // PDF 打包下载端到端测试：一次下载得到一个 ZIP，内含「分开版本」与「合并版本」两个文件夹。
+// 约定（当前实现）：
+//   分开版本/<稿件>-第N页.pdf  —— 每页一个 PDF
+//   合并版本/<稿件>.pdf        —— 每份稿件只合并自己的页面，不跨稿件
 // 关键点：故意不传 --allow-file-access-from-files，让 canvas 污染检查生效，
 // 这样才能覆盖「稿件头像使用本地文件路径导致 toDataURL 抛 SecurityError」这类回归。
 // 运行：node tests/run-pdf-tests.mjs
@@ -10,19 +13,24 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const testsDir = dirname(fileURLToPath(import.meta.url));
 const projectRoot = resolve(testsDir, '..');
-const fixturePath = join(projectRoot, 'test-img', '工作台测试稿', 'ResumeCraft-模板测试稿-20份.json');
+// 用例 1：头像仍是本地路径（text.png），覆盖 canvas 污染与「跳过本地图片」的兜底
+const pathAvatarFixture = join(projectRoot, 'tests', 'fixtures', 'pdf-path-avatar.json');
+// 用例 2：头像为内嵌 data URL（应完整显示），1 份单页 + 1 份双页，用于校验 ZIP 结构
+const bundleFixture = join(projectRoot, 'tests', 'fixtures', 'pdf-bundle.json');
 const chromePath = process.env.CHROME_PATH || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
 const downloadDir = mkdtempSync(join(tmpdir(), 'resume-pdf-downloads-'));
 const profileDir = mkdtempSync(join(tmpdir(), 'resume-pdf-tests-'));
 const port = 10000 + Math.floor(Math.random() * 50000);
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+for (const fixture of [pathAvatarFixture, bundleFixture]) {
+  if (!existsSync(fixture)) {
+    console.error(`找不到测试夹具：${fixture}`);
+    process.exit(1);
+  }
+}
 if (!existsSync(chromePath)) {
   console.error(`找不到 Chrome：${chromePath}；可通过 CHROME_PATH 指定可执行文件`);
-  process.exit(1);
-}
-if (!existsSync(fixturePath)) {
-  console.error(`找不到测试稿：${fixturePath}`);
   process.exit(1);
 }
 
@@ -45,10 +53,6 @@ async function getJson(path) {
     await sleep(100);
   }
   throw new Error('Chrome DevTools endpoint did not start');
-}
-
-function expect(condition, message) {
-  if (!condition) throw new Error(message);
 }
 
 let socket;
@@ -75,7 +79,7 @@ function record(name, ok, detail) {
 
 function downloadedZips() {
   try {
-    return readdirSync(downloadDir).filter((name) => name.toLowerCase().endsWith('.zip'));
+    return readdirSync(downloadDir).filter((name) => name.toLowerCase().endsWith('.zip')).sort();
   } catch {
     return [];
   }
@@ -113,7 +117,12 @@ function pageCountOf(data) {
   return (data.toString('latin1').match(/\/Type\s*\/Page[^s]/g) || []).length;
 }
 
-async function waitForDownload(expected, timeout = 20000) {
+// 判定 PDF 里是否含有位图（头像 data URL 会以图像 XObject 形式写入）
+function hasImageOf(data) {
+  return /\/Subtype\s*\/Image/.test(data.toString('latin1'));
+}
+
+async function waitForDownload(expected, timeout = 40000) {
   const started = Date.now();
   while (Date.now() - started < timeout) {
     const files = downloadedZips();
@@ -123,7 +132,9 @@ async function waitForDownload(expected, timeout = 20000) {
   return downloadedZips();
 }
 
-async function openAppWithFixture() {
+async function openAppWithFixture(fixturePath) {
+  // 每个用例都从空工作区开始，避免上一轮导入的稿件残留
+  try { await evaluate(`localStorage.clear(); true`); } catch {}
   await send('Page.navigate', { url: pathToFileURL(join(projectRoot, 'jianli.html')).href });
   await sleep(1200);
   await waitUntil(`Boolean(document.getElementById('welcome-import-btn') && document.body.dataset.appReady === '1')`, 20000);
@@ -140,6 +151,18 @@ async function openAppWithFixture() {
   await evaluate(`document.getElementById('import-confirm-btn').click(); true`);
   await waitUntil(`Boolean(!document.getElementById('app-shell').classList.contains('hidden'))`, 20000);
   await sleep(800);
+}
+
+async function runBundle() {
+  const before = downloadedZips().length;
+  await evaluate(`document.getElementById('download-zip-btn').click(); true`);
+  const files = await waitForDownload(before + 1);
+  const state = await evaluate(`({
+    error: document.getElementById('download-progress').classList.contains('is-error'),
+    text: document.getElementById('download-progress').textContent.trim()
+  })`);
+  const zipFile = files.length > before ? join(downloadDir, files[files.length - 1]) : '';
+  return { state, entries: zipFile ? readZipEntries(zipFile) : [] };
 }
 
 try {
@@ -185,60 +208,68 @@ try {
   await send('Page.enable');
   await send('Runtime.enable');
   await send('Page.setDownloadBehavior', { behavior: 'allow', downloadPath: downloadDir });
-  await openAppWithFixture();
 
-  // 用例 1：只选默认的一份（头像为本地路径 text.png），打包下载仍应成功
+  // ---------- 用例 1：本地路径头像（canvas 污染兜底）----------
+  await openAppWithFixture(pathAvatarFixture);
   await evaluate(`document.getElementById('download-pdf-btn').click(); true`);
   await sleep(300);
-  const selectedCount = await evaluate(`document.getElementById('download-selected-count').textContent.trim()`);
+  const singleCount = await evaluate(`document.getElementById('download-selected-count').textContent.trim()`);
   await evaluate(`document.getElementById('download-zip-btn').click(); true`);
-  const zipFiles = await waitForDownload(1, 30000);
-  const zipState = await evaluate(`({
+  const firstZip = await waitForDownload(1, 30000);
+  const firstState = await evaluate(`({
     error: document.getElementById('download-progress').classList.contains('is-error'),
     text: document.getElementById('download-progress').textContent.trim()
   })`);
-  record('打包下载：默认选中 1 份', selectedCount === '1 selected', selectedCount);
-  record('打包下载：无失败提示', zipState.error === false, zipState.text || '(empty)');
-  record('打包下载：落地 1 个 ZIP', zipFiles.length === 1 && zipFiles[0].endsWith('.zip'), zipFiles.join(', ') || 'none');
+  record('本地路径头像：默认选中 1 份', singleCount === '1 selected', singleCount);
+  record('本地路径头像：导出不失败（污染被兜底）', firstState.error === false, firstState.text || '(empty)');
+  record('本地路径头像：落地 1 个 ZIP', firstZip.length === 1 && firstZip[0].endsWith('.zip'), firstZip.join(', ') || 'none');
+  const firstEntries = firstZip.length ? readZipEntries(join(downloadDir, firstZip[0])) : [];
+  const firstSeparate = firstEntries.filter((entry) => entry.name.startsWith('Separate/'));
+  const firstMerged = firstEntries.filter((entry) => entry.name.startsWith('Merged/'));
+  record('本地路径头像：分开 1 页 + 合并 1 份', firstSeparate.length === 1 && firstMerged.length === 1,
+    firstEntries.map((entry) => entry.name).join(' | ') || 'empty');
+  record('本地路径头像：分开/合并均 1 页', firstSeparate.every((entry) => pageCountOf(entry.data) === 1)
+    && firstMerged.every((entry) => pageCountOf(entry.data) === 1),
+    firstEntries.map((entry) => `${entry.name} ${pageCountOf(entry.data)}`).join(', ') || 'none');
+  record('本地路径头像：控制台无异常', consoleErrors.length === 0, consoleErrors.join(' | '));
 
-  const singleZip = zipFiles.length ? readZipEntries(join(downloadDir, zipFiles[0])) : [];
-  const singleSeparate = singleZip.filter((entry) => entry.name.indexOf('Separate/') === 0);
-  const singleMerged = singleZip.filter((entry) => entry.name.indexOf('Merged/') === 0);
-  record('打包下载：ZIP 含两个文件夹', singleSeparate.length === 1 && singleMerged.length === 1,
-    singleZip.map((entry) => entry.name).join(' | ') || 'empty');
-  record('打包下载：分开版本 1 份 1 页', singleSeparate.length === 1 && pageCountOf(singleSeparate[0].data) === 1,
-    singleSeparate.map((entry) => `${entry.name} ${pageCountOf(entry.data)} 页`).join(', ') || 'none');
-  record('打包下载：合并版本 1 份 1 页', singleMerged.length === 1 && pageCountOf(singleMerged[0].data) === 1,
-    singleMerged.map((entry) => `${entry.name} ${pageCountOf(entry.data)} 页`).join(', ') || 'none');
-  record('打包下载：控制台无异常', consoleErrors.length === 0, consoleErrors.join(' | '));
-
-  // 用例 2：选中两份，ZIP 里分开版本 2 份、合并版本 1 份 2 页
+  // ---------- 用例 2：data URL 头像 + 单页/双页两份稿件 ----------
   consoleErrors.length = 0;
-  const before = downloadedZips().length;
+  await openAppWithFixture(bundleFixture);
   await evaluate(`document.getElementById('download-pdf-btn').click(); true`);
   await sleep(300);
-  await evaluate(`(() => {
-    const rows = Array.from(document.querySelectorAll('.download-row'));
-    const target = rows[2];
-    if (target && target.getAttribute('aria-pressed') !== 'true') target.click();
-    return rows.length;
-  })()`);
+  const expectedNames = await evaluate(`document.querySelectorAll('#download-list .download-row').length`);
+  await evaluate(`document.getElementById('download-select-all').click(); true`);
   await waitUntil(`document.getElementById('download-selected-count').textContent.trim() === '2 selected'`, 4000);
-  await evaluate(`document.getElementById('download-zip-btn').click(); true`);
-  const bundleFiles = await waitForDownload(before + 1, 40000);
-  const bundleState = await evaluate(`({
-    error: document.getElementById('download-progress').classList.contains('is-error'),
-    text: document.getElementById('download-progress').textContent.trim()
-  })`);
-  record('合并版本：无失败提示', bundleState.error === false, bundleState.text || '(empty)');
-  record('合并版本：落地第 2 个 ZIP', bundleFiles.length === before + 1, bundleFiles.join(', ') || 'none');
-  const bundleZip = bundleFiles.length > before ? readZipEntries(join(downloadDir, bundleFiles[bundleFiles.length - 1])) : [];
-  const bundleSeparate = bundleZip.filter((entry) => entry.name.indexOf('Separate/') === 0);
-  const bundleMerged = bundleZip.filter((entry) => entry.name.indexOf('Merged/') === 0);
-  record('合并版本：分开版本 2 份', bundleSeparate.length === 2, bundleSeparate.map((entry) => entry.name).join(' | ') || 'none');
-  record('合并版本：合并版本 1 份 2 页', bundleMerged.length === 1 && pageCountOf(bundleMerged[0].data) === 2,
-    bundleMerged.map((entry) => `${entry.name} ${pageCountOf(entry.data)} 页`).join(', ') || 'none');
-  record('合并版本：控制台无异常', consoleErrors.length === 0, consoleErrors.join(' | '));
+  const subtree = await runBundle();
+  const separate = subtree.entries.filter((entry) => entry.name.startsWith('Separate/'));
+  const merged = subtree.entries.filter((entry) => entry.name.startsWith('Merged/'));
+
+  record('结构：清单含 2 份稿件', expectedNames === 2, String(expectedNames));
+  record('结构：导出无失败提示', subtree.state.error === false, subtree.state.text || '(empty)');
+  // 单页稿 1 页 + 双页稿 2 页 => 分开版本 3 个 PDF，每个 1 页
+  record('结构：分开版本=每页一个 PDF（共 3 个）', separate.length === 3,
+    separate.map((entry) => entry.name).join(' | ') || 'none');
+  record('结构：分开版本每个 PDF 只有 1 页',
+    separate.length === 3 && separate.every((entry) => pageCountOf(entry.data) === 1),
+    separate.map((entry) => `${entry.name} ${pageCountOf(entry.data)} 页`).join(', ') || 'none');
+  const pageFilesNamed = ['-page-1.pdf', '-page-2.pdf'].every((suffix) => separate.some((entry) => entry.name.endsWith(suffix)));
+  record('结构：分开版本按页命名（-page-N.pdf）', pageFilesNamed,
+    separate.map((entry) => entry.name).join(' | ') || 'none');
+  // 合并版本 2 个：单页稿 1 页、双页稿 2 页，且不跨稿件
+  record('结构：合并版本=每稿一份（共 2 个）', merged.length === 2,
+    merged.map((entry) => entry.name).join(' | ') || 'none');
+  const mergedCounts = merged.map((entry) => pageCountOf(entry.data)).sort((a, b) => a - b).join('/');
+  record('结构：合并版本页数=1/2（不跨稿件）', merged.length === 2 && mergedCounts === '1/2', mergedCounts);
+  const mergedMatchesSeparate = merged.every((entry) => {
+    const base = entry.name.replace('Merged/', '').replace('.pdf', '');
+    return separate.some((page) => page.name.startsWith(`Separate/${base}-page-`));
+  });
+  record('结构：合并文件名与分开版本稿件名一致', mergedMatchesSeparate,
+    merged.map((entry) => entry.name).join(' | ') || 'none');
+  record('头像：data URL 头像写入 PDF 图像对象', merged.some((entry) => hasImageOf(entry.data)),
+    merged.map((entry) => `${entry.name} images=${hasImageOf(entry.data)}`).join(', ') || 'none');
+  record('结构：控制台无异常', consoleErrors.length === 0, consoleErrors.join(' | '));
 
   const failed = results.filter((item) => !item.ok);
   console.log(`\n${results.length - failed.length}/${results.length} PASS`);
@@ -254,4 +285,3 @@ try {
   try { rmSync(downloadDir, { recursive: true, force: true }); } catch {}
   process.exit(process.exitCode || 0);
 }
-

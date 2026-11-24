@@ -420,6 +420,13 @@ try {
       expression: 'document.getElementById("avatar-upload")',
       returnByValue: false
     });
+    // 导入的夹具已带内嵌头像，先记录上传前各稿件头像键的值，用于定位“刚被换掉”的那一份
+    const avatarKeysBefore = await evaluate(`(() => {
+      const keys = Object.keys(localStorage).filter((key) => key.startsWith('resumecraft.avatar.'));
+      const map = {};
+      keys.forEach((key) => { map[key] = (localStorage.getItem(key) || '').length; });
+      return map;
+    })()`);
     await send('DOM.setFileInputFiles', {
       files: [join(projectRoot, 'test-img', '2-极简黑白灰-第1页.png')],
       objectId: avatarInput.result.objectId
@@ -429,21 +436,29 @@ try {
       return preview && !preview.classList.contains('hidden') &&
         (preview.getAttribute('src') || '').startsWith('data:image/jpeg');
     })()`, 5000);
-    await waitUntil(`Object.keys(localStorage).some((key) => key.startsWith('resumecraft.avatar.'))`, 5000);
+    await waitUntil(`(() => {
+      const before = ${JSON.stringify(avatarKeysBefore)};
+      return Object.keys(localStorage)
+        .filter((key) => key.startsWith('resumecraft.avatar.'))
+        .some((key) => !(key in before) || String((localStorage.getItem(key) || '').length) !== String(before[key]));
+    })()`, 8000);
 
     const separated = await evaluate(`(() => {
+      const before = ${JSON.stringify(avatarKeysBefore)};
       const keys = Object.keys(localStorage).filter((key) => key.startsWith('resumecraft.avatar.'));
-      const id = keys[0].slice('resumecraft.avatar.'.length);
+      const candidates = keys.filter((key) => !(key in before) || String((localStorage.getItem(key) || '').length) !== String(before[key]));
+      const key = candidates[0] || '';
+      const id = key.slice('resumecraft.avatar.'.length);
       const stored = JSON.parse(localStorage.getItem('resumecraft.workspace.v2') || '{}');
       const manuscript = (stored.manuscripts || []).find((item) => item.id === id) || {};
       return {
         id: id,
         avatarKeys: keys.length,
-        storedAvatar: localStorage.getItem(keys[0]) || '',
+        storedAvatar: key ? (localStorage.getItem(key) || '') : '',
         snapshotAvatar: manuscript.data && manuscript.data.avatar ? manuscript.data.avatar : ''
       };
     })()`);
-    expect(separated.avatarKeys === 1, `应恰有 1 个独立头像键，实际 ${separated.avatarKeys} 个`);
+    expect(Boolean(separated.id), '应有一份稿件的头像键被写入/更新');
     expect(separated.storedAvatar.startsWith('data:image/jpeg'), '独立头像键应存 dataURL');
     expect(separated.snapshotAvatar === '', '快照内的头像应为空（分离存储）');
 

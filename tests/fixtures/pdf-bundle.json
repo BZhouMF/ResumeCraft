@@ -1,0 +1,223 @@
+{
+  "format": "resumecraft-workspace",
+  "version": 2,
+  "activeId": "test-short-1",
+  "manuscripts": [
+    {
+      "id": "test-short-1",
+      "name": "单页 · 林晚秋 · 专业侧栏",
+      "templateId": "1",
+      "createdAt": "2026-11-23T19:30:00+08:00",
+      "updatedAt": "2026-11-23T19:30:00+08:00",
+      "data": {
+        "fullname": "林晚秋",
+        "age": "24",
+        "politicalStatus": "共青团员",
+        "phone": "13908170022",
+        "email": "linwanqiu@163.com",
+        "jobIntention": "Python 后端开发工程师",
+        "address": "成都市温江区",
+        "website": "https://github.com/linwanqiu",
+        "avatar": "data:image/jpeg;base64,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",
+        "education": [
+          {
+            "start": "2022-09",
+            "end": "2026-06",
+            "school": "成都信息工程大学",
+            "major": "软件工程（本科）",
+            "courses": "数据结构、操作系统、数据库系统、计算机网络、软件工程导论"
+          }
+        ],
+        "experience": [
+          {
+            "start": "2025-06",
+            "end": "2025-10",
+            "company": "成都云杉科技",
+            "position": "后端开发实习生",
+            "description": "参与商家后台的接口开发，用 FastAPI 完成订单导出和对账两个模块，编写了 40 多个单元测试。把对账脚本从逐条查询改成批量处理，单次运行时间从 12 分钟降到 2 分钟以内。整理了一份接口文档，实习结束前把两个模块完整交接了出去。"
+          },
+          {
+            "start": "2024-07",
+            "end": "2024-09",
+            "company": "成都锐思数据",
+            "position": "后端开发实习生",
+            "description": "在数据组负责看板后端的三个统计接口和导出功能，用 Flask + MySQL 实现。把每天手工执行的统计 SQL 改成定时任务，早上九点前自动生成日报。补了参数校验和失败重试，导出一度超时的问题没有再出现。"
+          }
+        ],
+        "projects": [
+          {
+            "name": "校园二手书交易小程序后端",
+            "start": "2025-03",
+            "end": "2025-06",
+            "role": "独立开发",
+            "description": "课程设计项目，PostgreSQL 存储，实现了发布、搜索、留言和交易评价功能，接口按资源划分并配了简单的权限校验，部署在学校服务器上供同专业同学使用。"
+          },
+          {
+            "name": "校园空教室查询接口",
+            "start": "2024-10",
+            "end": "2025-01",
+            "role": "个人项目",
+            "description": "从教务公开课表整理课程安排，按教学楼和时间段计算空闲教室，提供查询接口和简单网页。用 Redis 缓存当天结果，热门时段查询约 30ms 返回。"
+          },
+          {
+            "name": "实验室设备借用管理系统",
+            "start": "2024-03",
+            "end": "2024-05",
+            "role": "课程项目 · 后端负责",
+            "description": "三人小组完成，负责设备台账、借用申请和归还提醒三个模块。用 Spring Boot + MySQL，按角色区分管理员和普通学生权限，答辩时被选为班级示范项目。"
+          }
+        ],
+        "campus": [
+          {
+            "name": "校计算机协会 技术部干事",
+            "start": "2023-09",
+            "end": "2024-06",
+            "role": "技术部干事",
+            "description": "维护协会的课程资料分享页，组织过两次新生编程入门分享，累计参加约 60 人。"
+          }
+        ],
+        "papers": [],
+        "patents": [],
+        "copyrights": [
+          {
+            "name": "校园二手书交易小程序 V1.0",
+            "number": "2025SR0456789",
+            "date": "2025-07"
+          }
+        ],
+        "skills": "Python, FastAPI, Django, Flask, PostgreSQL, MySQL, Redis, Docker, Git, Linux",
+        "honors": "校优秀学生奖学金（2024）\n全国大学生数学建模竞赛 省级三等奖（2024）\n校级优秀毕业生（2026）\n蓝桥杯 Python 程序设计 省级二等奖（2025）\n校“互联网+”创新创业大赛 三等奖（2025）\n全国大学生英语竞赛 校级二等奖（2024）\n校三好学生（2023、2024）\n校程序设计竞赛 二等奖（2023）",
+        "certificates": "大学英语六级（CET-6）\n全国计算机二级（Python）\n软件设计师（软考中级，2025）\n普通话二级甲等（2024）\n阿里云 ACA 云计算认证（2025）\n华为 HCIA-Cloud Service（2024）\n全国计算机三级 数据库技术（2024）\n红十字急救员证（2023）",
+        "selfIntro": "习惯先跑通再优化，提交代码前会自己过一遍边界情况；遇到不确定的接口行为，会先写个小脚本验证再改代码。做项目时会把失败重试、参数校验和异常提示提前写进接口文档，避免上线后再补。平时维护一份自己的踩坑笔记，按数据库、缓存和部署分类整理，遇到相似问题能快速找回上下文。"
+      }
+    },
+    {
+      "id": "test-long-1",
+      "name": "多页 · 陈叙 · 专业侧栏",
+      "templateId": "1",
+      "createdAt": "2026-11-23T19:30:00+08:00",
+      "updatedAt": "2026-11-23T19:30:00+08:00",
+      "data": {
+        "fullname": "陈叙",
+        "age": "29",
+        "politicalStatus": "群众",
+        "phone": "13801097655",
+        "email": "chenxu.dev@gmail.com",
+        "jobIntention": "高级后端工程师 / 平台方向",
+        "address": "杭州市余杭区",
+        "website": "https://github.com/chenxu-dev",
+        "avatar": "data:image/jpeg;base64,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",
+        "education": [
+          {
+            "start": "2015-09",
+            "end": "2019-06",
+            "school": "浙江工业大学",
+            "major": "计算机科学与技术（本科）",
+            "courses": "数据结构、操作系统、编译原理、数据库系统、分布式计算"
+          }
+        ],
+        "experience": [
+          {
+            "start": "2023-04",
+            "end": "至今",
+            "company": "杭州白泽网络科技",
+            "position": "高级后端工程师 · 交易平台组",
+            "description": "负责订单与结算核心链路，日均订单量约 1800 万。主导结算服务的分库分表改造，按商户维度拆分 8 个分片，灰度迁移历时六周，切换当晚无故障。推动订单状态机重构，把散落在 7 个服务里的状态判断收敛到统一模块，新人上手周期明显缩短。建立大促容量评估流程，连续两年双 11 期间核心接口 P99 稳定在 80ms 以内。带 4 人小组，负责方案评审、值班排期和新人培养。兼任组内接口规范评审人，整理了一份常见踩坑清单在部门内分享。"
+          },
+          {
+            "start": "2020-07",
+            "end": "2023-03",
+            "company": "上海鹤鸣信息技术",
+            "position": "后端工程师 · 风控平台",
+            "description": "参与实时风控引擎的规则执行模块开发，支持运营同事自助配置规则，上线后规则调整从发版改为配置下发，平均生效时间从两天缩到五分钟。负责名单服务的数据同步链路，用 Binlog 订阅替代定时全量拉取，同步延迟从分钟级降到秒级。编写了覆盖主要规则类型的回归测试集，接管模块后线上缺陷数逐季下降。"
+          },
+          {
+            "start": "2019-03",
+            "end": "2020-06",
+            "company": "南京青禾软件",
+            "position": "初级后端工程师",
+            "description": "维护企业客户管理系统的合同和回款模块，完成需求开发 30 余项。把回款逾期提醒从人工导出改为定时任务加站内信推送，减少了财务同事的重复劳动。实习转正后独立负责过一个子系统的版本发布，养成了写变更清单和回滚预案的习惯。"
+          },
+          {
+            "start": "2024-03",
+            "end": "至今",
+            "company": "开源社区 · Flowmesh 项目",
+            "position": "维护者（业余时间）",
+            "description": "一个轻量的服务流量观测工具，支持按服务维度查看调用延迟分布。主要负责 issue 分流和社区 PR review，累计合并 40 余个补丁，独立发布过 3 个小版本，也给新贡献者写过两篇上手文档。"
+          }
+        ],
+        "projects": [
+          {
+            "name": "订单查询链路性能优化",
+            "start": "2023-09",
+            "end": "2024-01",
+            "role": "后端负责人",
+            "description": "大促期间订单详情页多次出现响应抖动，排查后定位到热点商户的详情查询打满数据库。改造为本地缓存加 Redis 二级缓存，缓存失效通过 binlog 消息驱动，避免脏数据长时间停留。同步治理了 20 余条慢查询，重写了两张核心表的联合索引。优化后详情接口 P99 从约 900ms 降到 120ms，数据库 CPU 峰值下降约三成半，后续两个大促未再出现同类告警。"
+          },
+          {
+            "name": "统一网关限流与灰度平台",
+            "start": "2024-03",
+            "end": "2024-09",
+            "role": "项目主要负责人",
+            "description": "将各业务线自建的限流逻辑收敛到统一平台，支持按接口、商户和调用方三个维度配置。灰度发布模块按商户白名单逐步放量，配套提供命中率与拦截明细报表。上线后接入了 14 个核心服务，大促期间的临时限流调整不再需要值班同学改配置重启。项目交付时补了完整的接入文档和两场组内培训，新服务平均接入时间控制在半天以内。"
+          },
+          {
+            "name": "结算对账自动化",
+            "start": "2021-04",
+            "end": "2021-10",
+            "role": "核心开发",
+            "description": "与支付渠道账单自动核对，差异单按金额和类型分级处理，普通差异自动补单。对账完成时间从每天上午 11 点提前到 7 点半，人工处理差异单量下降约八成。期间补齐了渠道账单延迟、重复推送等十几种边界场景的处理逻辑，并形成排查手册留给值班同事。"
+          },
+          {
+            "name": "内部日志检索与告警平台",
+            "start": "2022-02",
+            "end": "2022-08",
+            "role": "核心开发",
+            "description": "把分散在多台机器的业务日志接入统一检索，支持按订单号和商户号串联查询。告警规则支持按错误码和频率组合配置，误报率明显降低。上线后排查线上问题的平均定位时间从半小时缩到十分钟左右。平台后续推广到另外四个业务组，成为组内排障的默认入口。"
+          },
+          {
+            "name": "多租户配置中心",
+            "start": "2022-11",
+            "end": "2023-06",
+            "role": "核心开发",
+            "description": "把散落在各服务的开关配置收敛到统一配置中心，支持按环境、租户和灰度比例读取。设计配置快照与回滚机制，误发布时可在控制台一键恢复到上一个版本。接入 20 多个服务后，临时开关调整平均耗时从半小时降到两分钟，配置事故数量明显下降。"
+          },
+          {
+            "name": "值班机器人与故障复盘库",
+            "start": "2024-10",
+            "end": "2025-02",
+            "role": "独立完成",
+            "description": "把告警收敛、值班排班和故障复盘串成一个小型机器人，告警触发后自动拉群并带上最近一次变更记录。复盘模板会要求补齐影响范围、根因和后续动作，未关闭的 action 每周自动提醒。上线半年累计沉淀 30 多篇复盘，重复问题发生率有所下降。"
+          }
+        ],
+        "campus": [
+          {
+            "name": "浙江工业大学杭州校友会 技术分享嘉宾",
+            "start": "2025-04",
+            "end": "2025-04",
+            "role": "分享嘉宾",
+            "description": "面向在校生分享后端实习与校招准备，现场约 80 人，整理了一份从项目经历到面试复盘的讲义。"
+          }
+        ],
+        "papers": [],
+        "patents": [],
+        "copyrights": [
+          {
+            "name": "白泽结算对账系统 V2.0",
+            "number": "2024SR0987654",
+            "date": "2024-08"
+          },
+          {
+            "name": "商户自助接入平台 V1.0",
+            "number": "2025SR0123456",
+            "date": "2025-03"
+          }
+        ],
+        "skills": "Java, Spring Boot, MySQL, Redis, Kafka, RocketMQ, Docker, Kubernetes, Python, Grafana",
+        "honors": "公司年度优秀员工（2024）\n交易平台组技术攻坚奖（2023）\n年度优秀导师（2022）",
+        "certificates": "PMP 项目管理专业人士（2023）\n系统架构设计师（软考高级，2022）",
+        "selfIntro": "偏好先把链路和失败路径想清楚再动手，线上问题坚持复盘并落到工具或流程上。希望下一份工作继续在交易或平台方向深挖，带小组把系统做稳。"
+      }
+    }
+  ]
+}

@@ -1992,6 +1992,16 @@
     renderRail();
     schedulePreview();
     if (autoSave) writeSnapshotNow();
+    // 头像指向本地文件（非 data:/blob:）时，file:// 下无法把像素写进 PDF，
+    // 提前提示用户重新上传，避免导出后头像位空白却不知道为什么
+    var pathAvatars = items.filter(function(item) {
+      var avatar = item.data && item.data.avatar ? String(item.data.avatar) : '';
+      return avatar && !/^(data:|blob:)/i.test(avatar);
+    }).length;
+    if (pathAvatars) {
+      showToast(t('toast.importedPathAvatar', { n: items.length, m: pathAvatars }));
+      return;
+    }
     showToast(t('toast.imported', {
       n: items.length,
       suffix: mode === 'append' && previousLength ? t('import.appendSuffix') : ''
@@ -2176,9 +2186,8 @@
     host.innerHTML = '';
   }
 
-  function addCanvasToPdf(pdf, canvas, newPage) {
+  function addImageToPdf(pdf, canvas, newPage, image) {
     if (newPage) pdf.addPage();
-    var image = canvas.toDataURL('image/jpeg', 1.0);
     var height = canvas.height * 210 / canvas.width;
     pdf.addImage(image, 'JPEG', 0, 0, 210, height);
   }
@@ -2280,8 +2289,8 @@
     setTimeout(function() { URL.revokeObjectURL(url); }, 0);
   }
 
-  // 每份稿件只排版/截图一次，同一批图层同时写入「分开版本」和「合并版本」，
-  // 最后打成一个 ZIP 下载，避免浏览器拦截多文件下载。
+  // 每份稿件只排版/截图一次；每页图片只编码一次，同时用于「单页 PDF」与「该稿件的合并 PDF」。
+  // ZIP 结构：分开版本/<稿件>-第N页.pdf，合并版本/<稿件>.pdf（只合并本稿件的页面）。
   async function generatePdfBundle() {
     if (downloadBusy) return;
     var selected = selectedManuscripts();
@@ -2297,24 +2306,15 @@
     pdfSkippedImages = 0;
     try {
       var jsPDF = window.jspdf.jsPDF;
-      var merged = new jsPDF('p', 'mm', 'a4');
-      var mergedPages = 0;
       var usedNames = {};
       var zipFiles = [];
+      var pageTotal = 0;
+      var mergedTotal = 0;
       var separateFolder = t('download.folderSeparate') + '/';
       var mergedFolder = t('download.folderMerged') + '/';
       for (var i = 0; i < selected.length; i += 1) {
         var item = selected[i];
         setDownloadBusy(true, t('download.generatingStep', { name: item.name, index: i + 1, total: selected.length }));
-        var pdf = new jsPDF('p', 'mm', 'a4');
-        var pageCount = 0;
-        await forEachPdfPage(item, async function(canvas) {
-          addCanvasToPdf(pdf, canvas, pageCount > 0);
-          addCanvasToPdf(merged, canvas, mergedPages > 0);
-          pageCount += 1;
-          mergedPages += 1;
-        });
-        if (!pageCount) throw new Error(t('download.noPagesFor', { name: item.name }));
         var base = safeFileName(item.name);
         if (usedNames[base]) {
           usedNames[base] += 1;
@@ -2322,15 +2322,30 @@
         } else {
           usedNames[base] = 1;
         }
-        zipFiles.push({ name: separateFolder + base + '.pdf', data: new Uint8Array(pdf.output('arraybuffer')) });
+        var merged = new jsPDF('p', 'mm', 'a4');
+        var pageCount = 0;
+        await forEachPdfPage(item, async function(canvas, index) {
+          var image = canvas.toDataURL('image/jpeg', 1.0);
+          var single = new jsPDF('p', 'mm', 'a4');
+          addImageToPdf(single, canvas, false, image);
+          zipFiles.push({
+            name: separateFolder + t('download.pageFile', { name: base, n: index + 1 }) + '.pdf',
+            data: new Uint8Array(single.output('arraybuffer'))
+          });
+          addImageToPdf(merged, canvas, index > 0, image);
+          pageCount += 1;
+          pageTotal += 1;
+        });
+        if (!pageCount) throw new Error(t('download.noPagesFor', { name: item.name }));
+        zipFiles.push({ name: mergedFolder + base + '.pdf', data: new Uint8Array(merged.output('arraybuffer')) });
+        mergedTotal += 1;
       }
-      if (!mergedPages) throw new Error(t('download.noPages'));
-      zipFiles.push({ name: mergedFolder + t('download.mergedFile') + dateStamp() + '.pdf', data: new Uint8Array(merged.output('arraybuffer')) });
+      if (!pageTotal) throw new Error(t('download.noPages'));
       setDownloadBusy(true, t('download.packing'));
       saveBlob(buildZip(zipFiles), t('download.zipFile') + timeStamp() + '.zip');
       setDownloadBusy(false, t('download.done'));
       if (pdfSkippedImages) showToast(t('download.skippedImages', { n: pdfSkippedImages }));
-      else showToast(t('download.zipToast', { n: selected.length }));
+      else showToast(t('download.zipToast', { pages: pageTotal, manuscripts: mergedTotal }));
       setTimeout(function() {
         if (!downloadBusy) hideModal('download-modal');
       }, 650);

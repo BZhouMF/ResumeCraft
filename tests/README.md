@@ -11,7 +11,12 @@ node tests/run-switch-tests.mjs
 
 `run-switch-tests.mjs` 覆盖稿件切换（10 项）：连续切换后预览内容必须对应目标稿件；点击到排版开始的延迟 <100ms（防止又走回输入防抖）；来回切 3 次只触发 1 次重排（缓存生效）；编辑姓名后预览立即更新、切走再切回仍是新内容；0 个 JS 异常。切换耗时只打 INFO（本机负载会影响绝对值，断言只看结构性指标）。
 
-`run-pdf-tests.mjs` 覆盖 PDF 打包下载端到端（12 项）：导入 20 份测试稿、英文界面下仅选默认一份（该稿头像为相对路径 `text.png`），点「打包下载」应落地一个 ZIP，内含 `Separate/` 与 `Merged/` 两个文件夹，且分开版 1 份 1 页、合并版 1 份 1 页、无失败提示、无控制台异常；再选中两份，ZIP 内分开版 2 份、合并版 1 份 2 页。测试用 Node 直接读 ZIP 中央目录（应用写的是 store 模式）校验文件名与页数。**该脚本故意不传 `--allow-file-access-from-files`**：带上这个参数会关闭 canvas 污染检查，从而漏掉「本地路径图片让 `toDataURL` 抛 `SecurityError`」的回归。
+`run-pdf-tests.mjs` 覆盖 PDF 打包下载端到端（16 项），ZIP 结构约定为「分开版本=每页一个 PDF、合并版本=每份稿件只合并自己的页面」：
+
+- 用例 1（`tests/fixtures/pdf-path-avatar.json`，头像仍是本地路径 `text.png`）：导入后在英文界面只选默认一份，点「打包下载」应落地一个 ZIP，内含 `Separate/` 与 `Merged/`，各 1 页，无失败提示、无控制台异常（验证 canvas 污染兜底）。
+- 用例 2（`tests/fixtures/pdf-bundle.json`，头像为内嵌 data URL，1 份单页 + 1 份双页）：全选导出后 `Separate/` 应为 3 个各 1 页的 PDF（`<稿件>-page-N.pdf`），`Merged/` 应为 2 个（1 页与 2 页，不跨稿件），合并件文件名与分开件同源，且 PDF 内含图像对象（头像真正写入）。
+
+测试用 Node 直接读 ZIP 中央目录（应用写的是 store 模式）校验文件名与页数。**该脚本故意不传 `--allow-file-access-from-files`**：带上这个参数会关闭 canvas 污染检查，从而漏掉「本地路径图片让 `toDataURL` 抛 `SecurityError`」的回归。
 
 `run-layout-tests.mjs` 覆盖排版、越界、内容完整性和主应用冒烟；末尾另有一组界面语言用例（默认中文、设置内切英文、外壳/表单/预览文案即时切换、简历排版同步转英文且正文不翻译、重载保持偏好、切回中文无英文残留、旧 `resumecraft.resumeLang` 键已被清理）。英文排版本身另有 23 项用例：日期转换与中文模式基线各 1 项，10 套模板各「英文短稿」与「英文长稿」两项（板块标题无中文残留、日期无「至今」、长稿至少两页且从第 2 页起页脚为 `Page N`、内容完整、无越界）。`run-locator-tests.mjs` 是双向定位的端到端测试，共 15 项。Chrome 不在默认路径时，用环境变量 `CHROME_PATH` 指定可执行文件。
 
@@ -20,9 +25,11 @@ node tests/run-switch-tests.mjs
 - 20 份模板长短稿与 `test-img/工作台测试稿/ResumeCraft-模板测试稿-20份.json` 完全一致（覆盖 10 套模板）：模板 1–7 为原始测试稿；模板 8（松绿清新，侧栏版式）克隆模板 3 数据，模板 9/10（朱砂稳重、青瓷经典，单栏版式）克隆模板 2 数据。
 - 1 份「定位全字段 · 陈叙 · 专业侧栏」在模板 1 长稿基础上补了 2 篇论文、2 项专利、24 条荣誉和 16 条证书，渲染为 3 页；第 2 页有项目续段、校园、论文、专利、软著和补充荣誉，第 3 页有证书和自我评价。
 
-另有 2 份行为回归夹具：
+另有 4 份行为回归夹具：
 
 - `locator-activeid-workspace.json`：activeId 指向第 2 份稿件，验证导入 v2 整包后恢复导出时正在编辑的稿件。
 - `locator-duplicates-workspace.json`：荣誉/证书含重复文本，验证右侧点击按块 id 的条目索引定位到正确的输入框。
+- `pdf-path-avatar.json`：1 份头像仍指向本地文件（`text.png`）的稿件，验证 PDF 导出时 canvas 污染被兜底、仍能出图。
+- `pdf-bundle.json`：1 份单页 + 1 份双页（头像为内嵌 data URL），验证「分开版本=每页一个 PDF / 合并版本=每稿自己合并」与头像真正写进 PDF。
 
 夹具是测试基线，改动模板或数据模型后应同步更新，并保持第 2、3 页的上述定位场景。

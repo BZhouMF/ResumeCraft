@@ -227,8 +227,8 @@
       'Choose the manuscripts to export. Each download is packed into one ZIP holding a separate set and a merged set.',
     '全选': 'Select all',
     '已选 0 份': '0 selected',
-    'ZIP 内含两个文件夹：「分开版本」每份稿件一个 PDF；「合并版本」按列表顺序合成一个 PDF。当前导出为图片型 PDF，排版与右侧预览一致。':
-      'The ZIP holds two folders: “Separate” with one PDF per manuscript, and “Merged” with one PDF in list order. Exports are image-based PDFs laid out exactly like the preview.',
+    'ZIP 内含两个文件夹：「分开版本」每页一个 PDF；「合并版本」每份稿件只合自己的页面（不跨稿件合并）。当前导出为图片型 PDF，排版与右侧预览一致。头像若指向本地文件（如 text.png），导出时无法嵌入，请在该稿件重新上传一次头像。':
+      'The ZIP holds two folders: “Separate” with one PDF per page, and “Merged” where each manuscript merges only its own pages. Exports are image-based PDFs laid out exactly like the preview. An avatar pointing to a local file (e.g. text.png) cannot be embedded — re-upload it in that manuscript.',
     '打包下载': 'Download ZIP',
 
     // 确认 / 重命名 / 菜单
@@ -321,6 +321,10 @@
     'import.failed': { zh: '导入失败：{message}', en: 'Import failed: {message}' },
     'import.readFailed': { zh: '草稿读取失败，请重试', en: 'Could not read the draft — try again' },
     'toast.imported': { zh: '已导入 {n} 份稿件{suffix}', en: 'Imported {n} manuscript(s){suffix}' },
+    'toast.importedPathAvatar': {
+      zh: '已导入 {n} 份稿件，其中 {m} 份头像指向本地文件，导出 PDF 时无法嵌入，请在各稿件重新上传一次头像',
+      en: 'Imported {n} manuscript(s); {m} of them use a local-file avatar that cannot be embedded in PDF — re-upload those avatars'
+    },
     'import.appendSuffix': { zh: '，追加到现有列表', en: ', appended to the list' },
 
     'export.none': { zh: '还没有可保存的稿件', en: 'No manuscripts to save yet' },
@@ -333,7 +337,6 @@
     'download.unselectAll': { zh: '取消全选', en: 'Clear selection' },
     'download.noManuscripts': { zh: '还没有可下载的稿件', en: 'No manuscripts to download yet' },
     'download.fileSafeName': { zh: '简历', en: 'resume' },
-    'download.mergedFile': { zh: 'ResumeCraft-合并稿件-', en: 'ResumeCraft-merged-' },
     'download.noPages': { zh: '没有可导出的页面', en: 'No pages to export' },
     'download.noPagesFor': { zh: '《{name}》没有可导出的页面', en: '“{name}” has no pages to export' },
     'download.selectAtLeastOne': { zh: '请至少选择一份稿件', en: 'Select at least one manuscript' },
@@ -348,7 +351,8 @@
     'download.zipFile': { zh: 'ResumeCraft-稿件包-', en: 'ResumeCraft-bundle-' },
     'download.folderSeparate': { zh: '分开版本', en: 'Separate' },
     'download.folderMerged': { zh: '合并版本', en: 'Merged' },
-    'download.zipToast': { zh: '已打包下载：{n} 份分开版本 + 1 份合并版本', en: 'ZIP ready: {n} separate PDFs + 1 merged PDF' },
+    'download.zipToast': { zh: '已打包下载：分开 {pages} 页 + 合并 {manuscripts} 份', en: 'ZIP ready: {pages} single pages + {manuscripts} per-manuscript PDFs' },
+    'download.pageFile': { zh: '{name}-第{n}页', en: '{name}-page-{n}' },
 
     'preview.pageBadge': { zh: '{n} 页', en: '{n} p' },
     'preview.pagePrefix': { zh: '第', en: 'Page' },
