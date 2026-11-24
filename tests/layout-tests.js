@@ -18,6 +18,23 @@
     return result.pages.map(visibleText).join(' ');
   }
 
+  // 把对象里每个字符串都替换成注入载荷，用于验证所有字段的 HTML/脚本内容都被当作纯文本渲染
+  function injectPayloads(value) {
+    if (typeof value === 'string') {
+      return '<script>window.__resumeXss=1</script>' +
+        '<img src=x onerror="window.__resumeXss=2">' +
+        '<svg/onload=window.__resumeXss=3>' +
+        '<a href="javascript:window.__resumeXss=4">x</a>';
+    }
+    if (Array.isArray(value)) return value.map(injectPayloads);
+    if (value && typeof value === 'object') {
+      const copy = {};
+      Object.keys(value).forEach(function(key) { copy[key] = injectPayloads(value[key]); });
+      return copy;
+    }
+    return value;
+  }
+
   function assertBlocksLocatable(result, templateName) {
     result.pages.forEach(function(page, pageIndex) {
       page.querySelectorAll('.resume-block').forEach(function(block) {
@@ -148,6 +165,51 @@
     } finally {
       preview.remove();
     }
+  });
+
+  // ========== 安全回归：所有字段注入 HTML/脚本载荷必须按纯文本渲染、不产生元素、不执行脚本 ==========
+
+  (window.templateRegistry || []).forEach(function(tmpl) {
+    test('模板「' + tmpl.name + '」注入载荷按纯文本渲染', async function() {
+      var payload = '<script>window.__resumeXss = 1</script><img src=x onerror="window.__resumeXss=2">';
+      var data = JSON.parse(JSON.stringify(window.ResumeFixtures.short));
+      window.__resumeXss = 0;
+      data.fullname = payload;
+      data.age = payload;
+      data.politicalStatus = payload;
+      data.phone = payload;
+      data.email = payload;
+      data.jobIntention = payload;
+      data.address = payload;
+      data.website = payload;
+      data.avatar = payload;
+      ['education', 'experience', 'projects', 'campus', 'papers', 'patents', 'copyrights'].forEach(function(kind) {
+        (data[kind] || []).forEach(function(record) {
+          Object.keys(record).forEach(function(key) { record[key] = payload; });
+        });
+      });
+      ['skills', 'honors', 'certificates'].forEach(function(kind) {
+        if (Array.isArray(data[kind])) data[kind] = data[kind].map(function() { return payload; });
+      });
+      data.selfIntro = payload;
+      var result = await window.ResumeLayout.renderResume({ data: data, templateId: tmpl.id });
+      var host = document.createElement('div');
+      host.style.cssText = 'position:fixed;left:-20000px;top:0;width:800px;';
+      document.body.appendChild(host);
+      try {
+        result.pages.forEach(function(page) { host.appendChild(page); });
+        await new Promise(function(resolve) { setTimeout(resolve, 50); });
+        assert(window.__resumeXss !== 1 && window.__resumeXss !== 2, '检测到注入脚本执行：' + window.__resumeXss);
+        assert(
+          host.querySelector('script, iframe, object, embed, svg, link, meta, img[onerror]') === null,
+          '渲染结果中出现注入的元素节点'
+        );
+        assert(host.textContent.includes('<script>'), '载荷应按纯文本原样展示');
+      } finally {
+        delete window.__resumeXss;
+        host.remove();
+      }
+    });
   });
 
   // ========== 通用模板回归：注册表中的每一套模板都必须通过同一组排版检查 ==========

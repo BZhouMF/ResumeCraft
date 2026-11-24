@@ -1,33 +1,13 @@
 (function() {
   'use strict';
 
-  function escapeHtml(value) {
-    return String(value == null ? '' : value)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;');
-  }
-
-  function safeUrl(value) {
-    try {
-      var url = new URL(value, window.location.href);
-      return url.protocol === 'http:' || url.protocol === 'https:' ? url.href : '';
-    } catch {
-      return '';
-    }
-  }
-
-  function multiline(value) {
-    return escapeHtml(value).replace(/\n/g, '<br>');
-  }
+  var S = window.ResumeTemplateShared;
+  var escapeHtml = S.escapeHtml;
+  var safeUrl = S.safeUrl;
+  var multiline = S.multiline;
 
   function continuedLabel(block) {
-    if (!block.continued || !block.contextLabel) return '';
-    var tone = block.slot === 'sidebar' ? 'text-white/60' : 'text-slate-400';
-    return '<div class="text-[10px] leading-4 ' + tone + ' mb-0.5">' +
-      escapeHtml(block.contextLabel) + '（续）</div>';
+    return S.continuedLabel(block, block.slot === 'sidebar' ? 'text-white/60' : 'text-slate-400');
   }
 
   function renderSection(block) {
