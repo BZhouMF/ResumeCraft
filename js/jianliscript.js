@@ -8,6 +8,7 @@
   var LEGACY_DRAFT_FORMAT = 'resumecraft-draft';
   var SNAPSHOT_KEY = 'resumecraft.workspace.v2';
   var AUTOSAVE_KEY = 'resumecraft.autosave';
+  var AVATAR_KEY_PREFIX = 'resumecraft.avatar.';
   var DRAFT_KEYS = [
     'fullname', 'age', 'politicalStatus', 'phone', 'email', 'jobIntention',
     'address', 'website', 'avatar', 'education', 'experience', 'projects',
@@ -388,11 +389,11 @@
         try {
           var size = Math.min(image.width, image.height);
           var canvas = document.createElement('canvas');
-          canvas.width = 512;
-          canvas.height = 512;
+          canvas.width = 320;
+          canvas.height = 320;
           var context = canvas.getContext('2d');
           context.fillStyle = '#FFFFFF';
-          context.fillRect(0, 0, 512, 512);
+          context.fillRect(0, 0, 320, 320);
           context.drawImage(
             image,
             (image.width - size) / 2,
@@ -401,10 +402,10 @@
             size,
             0,
             0,
-            512,
-            512
+            320,
+            320
           );
-          setAvatar(canvas.toDataURL('image/jpeg', 0.88));
+          setAvatar(canvas.toDataURL('image/jpeg', 0.82));
           commitActive(true);
           schedulePreview();
         } catch (error) {
@@ -762,6 +763,7 @@
         var index = manuscripts.indexOf(manuscript);
         var wasActive = activeId === manuscript.id;
         manuscripts.splice(index, 1);
+        try { localStorage.removeItem(AVATAR_KEY_PREFIX + manuscript.id); } catch (error) {}
         if (!manuscripts.length) {
           activeId = null;
           previewPages = [];
@@ -975,11 +977,24 @@
       if (!parsed || parsed.format !== DRAFT_FORMAT || !Array.isArray(parsed.manuscripts)) return null;
       var items = parsed.manuscripts.map(function(item) { return sanitizeManuscript(item, '恢复的简历', true); }).filter(Boolean);
       if (!items.length) return null;
+      items.forEach(function(item) {
+        if (item.data && !item.data.avatar) {
+          try {
+            var savedAvatar = localStorage.getItem(AVATAR_KEY_PREFIX + item.id);
+            if (savedAvatar && savedAvatar.indexOf('data:image/') === 0) item.data.avatar = savedAvatar;
+          } catch (error) {}
+        }
+      });
       var active = items.some(function(item) { return item.id === parsed.activeId; }) ? parsed.activeId : items[0].id;
       return { manuscripts: items, activeId: active };
     } catch (error) {
       return null;
     }
+  }
+
+  function avatarIsSeparated(id, avatar) {
+    if (!avatar || avatar.indexOf('data:image/') !== 0) return false;
+    try { return localStorage.getItem(AVATAR_KEY_PREFIX + id) === avatar; } catch (error) { return false; }
   }
 
   function buildPayload() {
@@ -989,13 +1004,15 @@
       savedAt: nowIso(),
       activeId: activeId,
       manuscripts: manuscripts.map(function(manuscript) {
+        var data = clone(manuscript.data);
+        if (avatarIsSeparated(manuscript.id, data.avatar)) data.avatar = '';
         return {
           id: manuscript.id,
           name: manuscript.name,
           templateId: manuscript.templateId,
           createdAt: manuscript.createdAt,
           updatedAt: manuscript.updatedAt,
-          data: manuscript.data
+          data: data
         };
       })
     };
@@ -1004,6 +1021,20 @@
   function writeSnapshotNow() {
     if (!autoSave) return true;
     try {
+      // 头像 dataURL 体积大且不常变，拆到独立键，快照本体不再整体重写头像
+      manuscripts.forEach(function(manuscript) {
+        var avatar = manuscript.data && manuscript.data.avatar;
+        if (avatar && avatar.indexOf('data:image/') === 0) {
+          try { localStorage.setItem(AVATAR_KEY_PREFIX + manuscript.id, avatar); } catch (error) { /* 空间不足时保留在快照内 */ }
+        }
+      });
+      // 清理已删除稿件的孤儿头像键
+      Object.keys(localStorage).forEach(function(key) {
+        if (key.indexOf(AVATAR_KEY_PREFIX) === 0 &&
+            !manuscripts.some(function(manuscript) { return AVATAR_KEY_PREFIX + manuscript.id === key; })) {
+          try { localStorage.removeItem(key); } catch (error) {}
+        }
+      });
       localStorage.setItem(SNAPSHOT_KEY, JSON.stringify(buildPayload()));
       setSaveState('已保存 · ' + formatClock(), true);
       return true;
@@ -2060,6 +2091,12 @@
       requestAnimationFrame(function() { fitPreview({ preserveScroll: true }); });
     });
     window.addEventListener('beforeunload', function() {
+      if (!autoSave) return;
+      commitActive(true);
+      writeSnapshotNow();
+    });
+    // beforeunload 在移动端与 bfcache 下不可靠，pagehide 兜底防丢最后几秒的输入
+    window.addEventListener('pagehide', function() {
       if (!autoSave) return;
       commitActive(true);
       writeSnapshotNow();
