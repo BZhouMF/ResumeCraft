@@ -125,6 +125,7 @@
   var toastTimer = null;
   var downloadSelection = new Set();
   var downloadBusy = false;
+  var pdfSkippedImages = 0;
   var pendingImport = null;
   var confirmAction = null;
   var confirmCancelAction = null;
@@ -2038,6 +2039,51 @@
     });
   }
 
+  function waitForFonts() {
+    if (!document.fonts || !document.fonts.ready) return Promise.resolve();
+    return document.fonts.ready.catch(function() {});
+  }
+
+  function imageNeedsInlining(img) {
+    var src = img.getAttribute('src') || '';
+    return src !== '' && src.indexOf('data:') !== 0 && src.indexOf('blob:') !== 0;
+  }
+
+  function canvasIsTainted(canvas) {
+    try {
+      var context = canvas.getContext('2d');
+      if (!context) return false;
+      context.getImageData(0, 0, 1, 1);
+      return false;
+    } catch (error) {
+      return Boolean(error) && error.name === 'SecurityError';
+    }
+  }
+
+  // file:// 下引用本地文件路径的图片（如旧稿里的头像）会污染 canvas，
+  // 让 toDataURL 抛 SecurityError。这里只隐藏这类图片（保留版面），
+  // 让 PDF 仍能生成，并记录张数用于提示。
+  function hideLocalImages(page) {
+    var hidden = 0;
+    Array.prototype.forEach.call(page.querySelectorAll('img'), function(img) {
+      if (!imageNeedsInlining(img)) return;
+      img.style.visibility = 'hidden';
+      hidden += 1;
+    });
+    return hidden;
+  }
+
+  function capturePage(page) {
+    return window.html2canvas(page, {
+      scale: 2,
+      useCORS: true,
+      logging: false,
+      backgroundColor: '#FFFFFF',
+      width: 800,
+      height: 1123
+    });
+  }
+
   async function forEachPdfPage(manuscript, callback) {
     var rendered = await window.ResumeLayout.renderResume({
       data: manuscript.data,
@@ -2045,19 +2091,21 @@
       lang: resumeLang()
     });
     if (!rendered.pages.length) throw new Error(t('download.noPages'));
+    await waitForFonts();
     var host = $('pdf-host');
     for (var index = 0; index < rendered.pages.length; index += 1) {
       host.innerHTML = '';
       host.appendChild(rendered.pages[index]);
       await waitForPaint();
-      var canvas = await window.html2canvas(rendered.pages[index], {
-        scale: 2,
-        useCORS: true,
-        logging: false,
-        backgroundColor: '#FFFFFF',
-        width: 800,
-        height: 1123
-      });
+      var canvas = await capturePage(rendered.pages[index]);
+      if (canvasIsTainted(canvas)) {
+        var hidden = hideLocalImages(rendered.pages[index]);
+        if (hidden) {
+          pdfSkippedImages += hidden;
+          canvas = await capturePage(rendered.pages[index]);
+        }
+        if (canvasIsTainted(canvas)) throw new Error(t('download.tainted'));
+      }
       await callback(canvas, index, rendered.pages.length);
     }
     host.innerHTML = '';
@@ -2082,6 +2130,7 @@
       return;
     }
     setDownloadBusy(true, t('download.preparing'));
+    pdfSkippedImages = 0;
     try {
       var jsPDF = window.jspdf.jsPDF;
       if (merge) {
@@ -2121,7 +2170,8 @@
         }
       }
       setDownloadBusy(false, t('download.done'));
-      showToast(merge ? t('download.mergedToast', { n: selected.length }) : t('download.separateToast', { n: selected.length }));
+      if (pdfSkippedImages) showToast(t('download.skippedImages', { n: pdfSkippedImages }));
+      else showToast(merge ? t('download.mergedToast', { n: selected.length }) : t('download.separateToast', { n: selected.length }));
       setTimeout(function() {
         if (!downloadBusy) hideModal('download-modal');
       }, 650);

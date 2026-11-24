@@ -346,6 +346,8 @@
     'download.mergedToast': { zh: '合并 PDF 已生成（{n} 份稿件）', en: 'Merged PDF created ({n} manuscripts)' },
     'download.separateToast': { zh: '已生成 {n} 个 PDF', en: 'Created {n} PDFs' },
     'download.failed': { zh: 'PDF 生成失败，请重试', en: 'PDF export failed — try again' },
+    'download.tainted': { zh: '有图片无法读取，导致无法生成 PDF', en: 'Some images cannot be read, so PDF export failed' },
+    'download.skippedImages': { zh: 'PDF 已生成，但有 {n} 张本地图片（如头像）无法嵌入，请重新上传后再导出', en: 'PDF ready — {n} local image(s) such as avatars could not be embedded; re-upload them to include' },
 
     'preview.pageBadge': { zh: '{n} 页', en: '{n} p' },
     'preview.pagePrefix': { zh: '第', en: 'Page' },
