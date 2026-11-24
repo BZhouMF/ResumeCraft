@@ -1065,7 +1065,16 @@
     try { return localStorage.getItem(AVATAR_KEY_PREFIX + id) === avatar; } catch (error) { return false; }
   }
 
-  function buildPayload() {
+  function readSeparatedAvatar(id) {
+    try {
+      var stored = localStorage.getItem(AVATAR_KEY_PREFIX + id);
+      return stored && stored.indexOf('data:image/') === 0 ? stored : '';
+    } catch (error) {
+      return '';
+    }
+  }
+
+  function buildPayload(embedAvatars) {
     return {
       format: DRAFT_FORMAT,
       version: DRAFT_VERSION,
@@ -1073,7 +1082,10 @@
       activeId: activeId,
       manuscripts: manuscripts.map(function(manuscript) {
         var data = clone(manuscript.data);
-        if (avatarIsSeparated(manuscript.id, data.avatar)) data.avatar = '';
+        if (avatarIsSeparated(manuscript.id, data.avatar)) {
+          // 快照不重复写大头像；导出时必须携带真实头像，避免换设备导入后丢失
+          data.avatar = embedAvatars ? readSeparatedAvatar(manuscript.id) : '';
+        }
         return {
           id: manuscript.id,
           name: manuscript.name,
@@ -1172,7 +1184,13 @@
       onConfirm: function() {
         autoSave = false;
         writeAutoSaveSetting(false);
-        try { localStorage.removeItem(SNAPSHOT_KEY); } catch (error) {}
+        try {
+          localStorage.removeItem(SNAPSHOT_KEY);
+          // 同步清理独立存放的头像，避免隐私残留与空间占用
+          Object.keys(localStorage).forEach(function(key) {
+            if (key.indexOf(AVATAR_KEY_PREFIX) === 0) localStorage.removeItem(key);
+          });
+        } catch (error) {}
         updateAutoSaveUI();
         setSaveState('仅本次会话');
         showToast('已关闭本机自动保存');
@@ -1820,7 +1838,7 @@
       return;
     }
     commitActive(true);
-    var payload = buildPayload();
+    var payload = buildPayload(true);
     var blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
     var url = URL.createObjectURL(blob);
     var link = document.createElement('a');

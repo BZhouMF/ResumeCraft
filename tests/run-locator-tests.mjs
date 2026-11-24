@@ -1,7 +1,7 @@
 // 双向定位端到端测试：正式入口 + 真实工作区 + 21 份夹具。
 // 运行：node tests/run-locator-tests.mjs
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -389,6 +389,75 @@ try {
     const rendered = await evaluate('document.getElementById("preview-canvas").textContent');
     expect(includes(rendered, marker), '编辑后的项目描述未出现在预览中');
     return `项目描述编辑后仍在第 ${state.page} 页，预览已更新`;
+  });
+
+  await test('头像：快照分离存储、导出完整、关自动保存清理', async () => {
+    await call('switchTo', richName);
+    await evaluate(`(() => {
+      const toggle = document.getElementById('autosave-toggle');
+      if (!toggle.checked) toggle.click();
+    })()`);
+    await waitUntil(`document.getElementById('autosave-toggle').checked === true`, 4000);
+
+    const avatarInput = await send('Runtime.evaluate', {
+      expression: 'document.getElementById("avatar-upload")',
+      returnByValue: false
+    });
+    await send('DOM.setFileInputFiles', {
+      files: [join(projectRoot, 'test-img', '2-极简黑白灰-第1页.png')],
+      objectId: avatarInput.result.objectId
+    });
+    await waitUntil(`(() => {
+      const preview = document.getElementById('avatar-preview');
+      return preview && !preview.classList.contains('hidden') &&
+        (preview.getAttribute('src') || '').startsWith('data:image/jpeg');
+    })()`, 5000);
+    await waitUntil(`Object.keys(localStorage).some((key) => key.startsWith('resumecraft.avatar.'))`, 5000);
+
+    const separated = await evaluate(`(() => {
+      const keys = Object.keys(localStorage).filter((key) => key.startsWith('resumecraft.avatar.'));
+      const id = keys[0].slice('resumecraft.avatar.'.length);
+      const stored = JSON.parse(localStorage.getItem('resumecraft.workspace.v2') || '{}');
+      const manuscript = (stored.manuscripts || []).find((item) => item.id === id) || {};
+      return {
+        id: id,
+        avatarKeys: keys.length,
+        storedAvatar: localStorage.getItem(keys[0]) || '',
+        snapshotAvatar: manuscript.data && manuscript.data.avatar ? manuscript.data.avatar : ''
+      };
+    })()`);
+    expect(separated.avatarKeys === 1, `应恰有 1 个独立头像键，实际 ${separated.avatarKeys} 个`);
+    expect(separated.storedAvatar.startsWith('data:image/jpeg'), '独立头像键应存 dataURL');
+    expect(separated.snapshotAvatar === '', '快照内的头像应为空（分离存储）');
+
+    const downloadDir = mkdtempSync(join(tmpdir(), 'resume-avatar-export-'));
+    await send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: downloadDir, eventsEnabled: true });
+    await evaluate(`document.getElementById('save-draft-btn').click()`);
+    let exported = null;
+    for (let attempt = 0; attempt < 60 && !exported; attempt += 1) {
+      await sleep(100);
+      const files = readdirSync(downloadDir).filter((name) => name.endsWith('.json'));
+      if (files.length) exported = JSON.parse(readFileSync(join(downloadDir, files[0]), 'utf8'));
+    }
+    try { rmSync(downloadDir, { recursive: true, force: true }); } catch {}
+    expect(Boolean(exported), '导出 JSON 未生成');
+    const exportedManuscript = (exported.manuscripts || []).find((item) => item.id === separated.id) || {};
+    expect(
+      String(exportedManuscript.data && exportedManuscript.data.avatar || '').startsWith('data:image/jpeg'),
+      '导出 JSON 中头像应完整保留'
+    );
+
+    await evaluate(`document.getElementById('autosave-toggle').click()`);
+    await waitUntil(`document.getElementById('confirm-modal') && !document.getElementById('confirm-modal').classList.contains('hidden')`, 3000);
+    await evaluate(`document.getElementById('confirm-ok-btn').click()`);
+    await waitUntil(`document.getElementById('confirm-modal').classList.contains('hidden') && document.getElementById('autosave-toggle').checked === false`, 3000);
+    const cleaned = await evaluate(`(() => ({
+      avatarKeys: Object.keys(localStorage).filter((key) => key.startsWith('resumecraft.avatar.')).length,
+      snapshot: localStorage.getItem('resumecraft.workspace.v2')
+    }))()`);
+    expect(cleaned.avatarKeys === 0, `关闭自动保存后应清空头像键，实际剩 ${cleaned.avatarKeys} 个`);
+    expect(cleaned.snapshot === null, '关闭自动保存后应删除快照');
+    return '头像键分离存储 → 导出 JSON 完整携带 → 关自动保存全部清除';
   });
 
   await test('无 JavaScript 异常', async () => {
