@@ -1122,7 +1122,30 @@
     </div>
   </div>
 
+  <!-- 重命名稿件 -->
+  <div id="rename-modal" class="modal-backdrop hidden" style="z-index:100;">
+    <div class="modal-panel" style="max-width:420px;">
+      <div class="modal-head">
+        <div>
+          <div class="modal-kicker">Rename</div>
+          <h3 class="modal-title">重命名稿件</h3>
+        </div>
+        <button class="modal-close" data-close="rename-modal" aria-label="关闭"><i class="fa fa-times"></i></button>
+      </div>
+      <div class="modal-body">
+        <label for="rename-name-input" class="field-label">稿件名称 <span class="text-red-500">*</span></label>
+        <input id="rename-name-input" type="text" class="text-input" maxlength="40" placeholder="例如：后端开发 · 成都">
+        <p id="rename-name-error" class="field-error">请填写稿件名称</p>
+      </div>
+      <div class="modal-foot">
+        <button id="rename-cancel-btn" class="btn-secondary">取消</button>
+        <button id="rename-ok-btn" class="btn-primary">保存</button>
+      </div>
+    </div>
+  </div>
+
   <div id="manuscript-menu" class="manuscript-menu hidden">
+    <button class="menu-action" data-menu-action="rename"><i class="fa fa-pencil text-[11px] text-slate-400"></i> 重命名</button>
     <button class="menu-action" data-menu-action="duplicate"><i class="fa fa-copy text-[11px] text-slate-400"></i> 复制稿件</button>
     <button class="menu-action danger" data-menu-action="delete"><i class="fa fa-trash-o text-[11px]"></i> 删除稿件</button>
   </div>

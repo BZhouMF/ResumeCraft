@@ -132,6 +132,7 @@
   var confirmAction = null;
   var confirmCancelAction = null;
   var menuManuscriptId = null;
+  var renameManuscriptId = null;
   var prototypes = {};
   var resizeFrame = null;
 
@@ -795,6 +796,64 @@
         showToast('稿件已删除');
       }
     });
+  }
+
+  function openRenameModal(id) {
+    var manuscript = findManuscript(id);
+    if (!manuscript) return;
+    commitActive(true);
+    renameManuscriptId = id;
+    var input = $('rename-name-input');
+    input.value = manuscript.name;
+    setRenameNameError('');
+    showModal('rename-modal');
+    setTimeout(function() {
+      input.focus();
+      input.select();
+    }, 120);
+  }
+
+  function renameNameError() {
+    var name = text($('rename-name-input').value);
+    if (!name) return '请填写稿件名称';
+    if (name.length > 40) return '稿件名称不能超过 40 个字符';
+    if (manuscripts.some(function(manuscript) {
+      return manuscript.id !== renameManuscriptId && manuscript.name === name;
+    })) {
+      return '已有同名稿件，请换一个名称';
+    }
+    return '';
+  }
+
+  function setRenameNameError(message) {
+    var input = $('rename-name-input');
+    var error = $('rename-name-error');
+    input.classList.toggle('is-error', Boolean(message));
+    error.classList.toggle('show', Boolean(message));
+    if (message) error.textContent = message;
+  }
+
+  function confirmRename() {
+    var manuscript = findManuscript(renameManuscriptId);
+    if (!manuscript) {
+      hideModal('rename-modal');
+      renameManuscriptId = null;
+      return;
+    }
+    var name = text($('rename-name-input').value);
+    var error = renameNameError();
+    if (error) {
+      setRenameNameError(error);
+      return;
+    }
+    manuscript.name = name.slice(0, 40);
+    manuscript.updatedAt = nowIso();
+    hideModal('rename-modal');
+    renameManuscriptId = null;
+    renderRail();
+    if (activeId === manuscript.id) updateHeader(manuscript);
+    if (autoSave) writeSnapshotNow();
+    showToast('已重命名为「' + manuscript.name + '」');
   }
 
   // ---------- 启动页 / 工作区 ----------
@@ -2070,6 +2129,19 @@
     $('confirm-ok-btn').addEventListener('click', function() { closeConfirm(false); });
     $('confirm-cancel-btn').addEventListener('click', function() { closeConfirm(true); });
 
+    $('rename-ok-btn').addEventListener('click', confirmRename);
+    $('rename-cancel-btn').addEventListener('click', function() {
+      hideModal('rename-modal');
+      renameManuscriptId = null;
+    });
+    $('rename-name-input').addEventListener('input', function() {
+      var error = renameNameError();
+      setRenameNameError(error && this.value.trim() ? error : '');
+    });
+    $('rename-name-input').addEventListener('keydown', function(event) {
+      if (event.key === 'Enter') confirmRename();
+    });
+
     document.querySelectorAll('[data-close]').forEach(function(button) {
       button.addEventListener('click', function() {
         var id = button.getAttribute('data-close');
@@ -2099,6 +2171,7 @@
       var id = menuManuscriptId;
       closeManuscriptMenu();
       if (action.getAttribute('data-menu-action') === 'duplicate') duplicateManuscript(id);
+      else if (action.getAttribute('data-menu-action') === 'rename') openRenameModal(id);
       else if (action.getAttribute('data-menu-action') === 'delete') deleteManuscript(id);
     });
     $('manuscript-list').addEventListener('scroll', closeManuscriptMenu);
