@@ -348,6 +348,7 @@ renderResume({
 | 2026-11-24 | PDF 导出排查（定位根因） | 通过；用户截图里的红色 `PDF export failed — try again` 已在无头 Chrome 复现：测试稿头像字段是相对路径 `text.png`，`file://` 下该图片进入 html2canvas 画布后污染 canvas，`canvas.toDataURL` 抛 `SecurityError: Tainted canvases may not be exported`。此前复现不了是因为探针加了 `--allow-file-access-from-files` 关闭了污染检查 |
 | 2026-11-24 | PDF 导出修复 | 通过；`forEachPdfPage` 先等 `document.fonts.ready`，截图后用 1×1 `getImageData` 检测污染；命中则隐藏本地路径图片（版面保留）再截一次，仍污染才报错；成功时若有图片被跳过，toast 提示张数（中英各一条词条），红字失败提示不再误报。去掉豁免参数后实测：默认一份分别下载成功 1 页 1.6 MB，选两份合并成功 2 页 2.3 MB，0 控制台异常；抽出 PDF 页面图核对，头像位置留空但版式未破 |
 | 2026-11-24 | 三回归 | 通过；`run-layout-tests.mjs` 85 行 PASS、0 FAIL；`run-locator-tests.mjs` 15/15；新增 `run-pdf-tests.mjs` 9/9 |
+| 2026-11-24 | 正常头像仍进 PDF | 通过；把稿件头像换成 data URL 后导出（同样不带豁免参数），PDF 首页头像位正常显示照片、无控制台异常、无跳过提示，说明只有本地路径图片会被跳过 |
 
 ## 变更记录
 
