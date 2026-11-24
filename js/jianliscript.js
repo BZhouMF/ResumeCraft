@@ -189,8 +189,8 @@
     return t ? t.name : '未选择版式';
   }
   function templateColor(id) {
-    var t = templateById(id);
-    return t && t.colors ? t.colors.main : '#165DFF';
+    var template = window.ResumeTemplates && window.ResumeTemplates[String(id)];
+    return template && template.colors ? template.colors.main : '#165DFF';
   }
   function blankResume() {
     return {
@@ -843,7 +843,7 @@
       selectedCreateTemplate = String(list[0].id);
     }
     grid.innerHTML = list.map(function(tmpl) {
-      var color = tmpl.colors ? tmpl.colors.main : '#165DFF';
+      var color = templateColor(tmpl.id);
       return '<button type="button" class="create-card" data-template="' + tmpl.id + '" style="--card-color:' + color + '">' +
         '<div class="create-card-preview" id="create-cover-' + tmpl.id + '">' +
           '<div class="create-card-skeleton"></div>' +
