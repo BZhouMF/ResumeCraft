@@ -8,7 +8,7 @@ node tests/run-locator-tests.mjs
 node tests/run-pdf-tests.mjs
 ```
 
-`run-pdf-tests.mjs` 覆盖 PDF 导出端到端（9 项）：导入 20 份测试稿、英文界面下「分别下载」默认选中的一份（该稿头像为相对路径 `text.png`）应成功落地 1 页 PDF、无失败提示、无控制台异常；再选两份「合并为一个」应成功且合并件为 2 页。**该脚本故意不传 `--allow-file-access-from-files`**：带上这个参数会关闭 canvas 污染检查，从而漏掉「本地路径图片让 `toDataURL` 抛 `SecurityError`」的回归。
+`run-pdf-tests.mjs` 覆盖 PDF 打包下载端到端（12 项）：导入 20 份测试稿、英文界面下仅选默认一份（该稿头像为相对路径 `text.png`），点「打包下载」应落地一个 ZIP，内含 `Separate/` 与 `Merged/` 两个文件夹，且分开版 1 份 1 页、合并版 1 份 1 页、无失败提示、无控制台异常；再选中两份，ZIP 内分开版 2 份、合并版 1 份 2 页。测试用 Node 直接读 ZIP 中央目录（应用写的是 store 模式）校验文件名与页数。**该脚本故意不传 `--allow-file-access-from-files`**：带上这个参数会关闭 canvas 污染检查，从而漏掉「本地路径图片让 `toDataURL` 抛 `SecurityError`」的回归。
 
 `run-layout-tests.mjs` 覆盖排版、越界、内容完整性和主应用冒烟；末尾另有一组界面语言用例（默认中文、设置内切英文、外壳/表单/预览文案即时切换、简历排版同步转英文且正文不翻译、重载保持偏好、切回中文无英文残留、旧 `resumecraft.resumeLang` 键已被清理）。英文排版本身另有 23 项用例：日期转换与中文模式基线各 1 项，10 套模板各「英文短稿」与「英文长稿」两项（板块标题无中文残留、日期无「至今」、长稿至少两页且从第 2 页起页脚为 `Page N`、内容完整、无越界）。`run-locator-tests.mjs` 是双向定位的端到端测试，共 15 项。Chrome 不在默认路径时，用环境变量 `CHROME_PATH` 指定可执行文件。
 

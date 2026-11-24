@@ -1,9 +1,9 @@
-// PDF 导出端到端测试（区分下载 + 合并下载）。
+// PDF 打包下载端到端测试：一次下载得到一个 ZIP，内含「分开版本」与「合并版本」两个文件夹。
 // 关键点：故意不传 --allow-file-access-from-files，让 canvas 污染检查生效，
 // 这样才能覆盖「稿件头像使用本地文件路径导致 toDataURL 抛 SecurityError」这类回归。
 // 运行：node tests/run-pdf-tests.mjs
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -73,27 +73,54 @@ function record(name, ok, detail) {
   if (!ok) process.exitCode = 1;
 }
 
-function downloadedPdfs() {
+function downloadedZips() {
   try {
-    return readdirSync(downloadDir).filter((name) => name.toLowerCase().endsWith('.pdf'));
+    return readdirSync(downloadDir).filter((name) => name.toLowerCase().endsWith('.zip'));
   } catch {
     return [];
   }
 }
 
-function pageCount(file) {
-  const raw = readFileSync(file).toString('latin1');
-  return (raw.match(/\/Type\s*\/Page[^s]/g) || []).length;
+// 只读 ZIP 中央目录，取出文件名与数据（本应用写的是 store 模式，无压缩）
+function readZipEntries(file) {
+  const buffer = readFileSync(file);
+  let endOffset = -1;
+  for (let index = buffer.length - 22; index >= 0; index -= 1) {
+    if (buffer.readUInt32LE(index) === 0x06054b50) { endOffset = index; break; }
+  }
+  if (endOffset < 0) throw new Error('ZIP 缺少中央目录结尾记录');
+  const entryCount = buffer.readUInt16LE(endOffset + 10);
+  let position = buffer.readUInt32LE(endOffset + 16);
+  const entries = [];
+  for (let index = 0; index < entryCount; index += 1) {
+    if (buffer.readUInt32LE(position) !== 0x02014b50) throw new Error('ZIP 中央目录记录损坏');
+    const size = buffer.readUInt32LE(position + 24);
+    const nameLength = buffer.readUInt16LE(position + 28);
+    const extraLength = buffer.readUInt16LE(position + 30);
+    const commentLength = buffer.readUInt16LE(position + 32);
+    const localOffset = buffer.readUInt32LE(position + 42);
+    const name = buffer.subarray(position + 46, position + 46 + nameLength).toString('utf8');
+    const localNameLength = buffer.readUInt16LE(localOffset + 26);
+    const localExtraLength = buffer.readUInt16LE(localOffset + 28);
+    const dataStart = localOffset + 30 + localNameLength + localExtraLength;
+    entries.push({ name, data: buffer.subarray(dataStart, dataStart + size) });
+    position += 46 + nameLength + extraLength + commentLength;
+  }
+  return entries;
+}
+
+function pageCountOf(data) {
+  return (data.toString('latin1').match(/\/Type\s*\/Page[^s]/g) || []).length;
 }
 
 async function waitForDownload(expected, timeout = 20000) {
   const started = Date.now();
   while (Date.now() - started < timeout) {
-    const files = downloadedPdfs();
+    const files = downloadedZips();
     if (files.length >= expected) return files;
     await sleep(150);
   }
-  return downloadedPdfs();
+  return downloadedZips();
 }
 
 async function openAppWithFixture() {
@@ -160,28 +187,34 @@ try {
   await send('Page.setDownloadBehavior', { behavior: 'allow', downloadPath: downloadDir });
   await openAppWithFixture();
 
-  // 用例 1：只选默认的一份（头像为本地路径 text.png），分别下载仍应成功
+  // 用例 1：只选默认的一份（头像为本地路径 text.png），打包下载仍应成功
   await evaluate(`document.getElementById('download-pdf-btn').click(); true`);
   await sleep(300);
   const selectedCount = await evaluate(`document.getElementById('download-selected-count').textContent.trim()`);
-  await evaluate(`document.getElementById('download-separate-btn').click(); true`);
-  const separateFiles = await waitForDownload(1);
-  const separateState = await evaluate(`({
+  await evaluate(`document.getElementById('download-zip-btn').click(); true`);
+  const zipFiles = await waitForDownload(1, 30000);
+  const zipState = await evaluate(`({
     error: document.getElementById('download-progress').classList.contains('is-error'),
     text: document.getElementById('download-progress').textContent.trim()
   })`);
-  record('分别下载：默认选中 1 份', selectedCount === '1 selected', selectedCount);
-  record('分别下载：无失败提示', separateState.error === false, separateState.text || '(empty)');
-  record('分别下载：落地 1 个 PDF', separateFiles.length === 1, separateFiles.join(', ') || 'none');
-  if (separateFiles.length) {
-    const file = join(downloadDir, separateFiles[0]);
-    record('分别下载：PDF 为 1 页', pageCount(file) === 1, `${pageCount(file)} 页 / ${statSync(file).size} 字节`);
-  }
-  record('分别下载：控制台无异常', consoleErrors.length === 0, consoleErrors.join(' | '));
+  record('打包下载：默认选中 1 份', selectedCount === '1 selected', selectedCount);
+  record('打包下载：无失败提示', zipState.error === false, zipState.text || '(empty)');
+  record('打包下载：落地 1 个 ZIP', zipFiles.length === 1 && zipFiles[0].endsWith('.zip'), zipFiles.join(', ') || 'none');
 
-  // 用例 2：选中两份单页稿件合并，应得到 2 页且不报错
+  const singleZip = zipFiles.length ? readZipEntries(join(downloadDir, zipFiles[0])) : [];
+  const singleSeparate = singleZip.filter((entry) => entry.name.indexOf('Separate/') === 0);
+  const singleMerged = singleZip.filter((entry) => entry.name.indexOf('Merged/') === 0);
+  record('打包下载：ZIP 含两个文件夹', singleSeparate.length === 1 && singleMerged.length === 1,
+    singleZip.map((entry) => entry.name).join(' | ') || 'empty');
+  record('打包下载：分开版本 1 份 1 页', singleSeparate.length === 1 && pageCountOf(singleSeparate[0].data) === 1,
+    singleSeparate.map((entry) => `${entry.name} ${pageCountOf(entry.data)} 页`).join(', ') || 'none');
+  record('打包下载：合并版本 1 份 1 页', singleMerged.length === 1 && pageCountOf(singleMerged[0].data) === 1,
+    singleMerged.map((entry) => `${entry.name} ${pageCountOf(entry.data)} 页`).join(', ') || 'none');
+  record('打包下载：控制台无异常', consoleErrors.length === 0, consoleErrors.join(' | '));
+
+  // 用例 2：选中两份，ZIP 里分开版本 2 份、合并版本 1 份 2 页
   consoleErrors.length = 0;
-  const before = downloadedPdfs().length;
+  const before = downloadedZips().length;
   await evaluate(`document.getElementById('download-pdf-btn').click(); true`);
   await sleep(300);
   await evaluate(`(() => {
@@ -191,17 +224,21 @@ try {
     return rows.length;
   })()`);
   await waitUntil(`document.getElementById('download-selected-count').textContent.trim() === '2 selected'`, 4000);
-  const mergeSelected = await evaluate(`document.getElementById('download-selected-count').textContent.trim()`);
-  await evaluate(`document.getElementById('download-merge-btn').click(); true`);
-  const mergedFiles = await waitForDownload(before + 1, 30000);
-  const mergedName = mergedFiles.find((name) => name.indexOf('merged') !== -1) || '';
-  record('合并下载：选中 2 份', mergeSelected === '2 selected', mergeSelected);
-  record('合并下载：落地合并 PDF', Boolean(mergedName), mergedFiles.join(', ') || 'none');
-  if (mergedName) {
-    const file = join(downloadDir, mergedName);
-    record('合并下载：合并 PDF 为 2 页', pageCount(file) === 2, `${pageCount(file)} 页 / ${statSync(file).size} 字节`);
-  }
-  record('合并下载：控制台无异常', consoleErrors.length === 0, consoleErrors.join(' | '));
+  await evaluate(`document.getElementById('download-zip-btn').click(); true`);
+  const bundleFiles = await waitForDownload(before + 1, 40000);
+  const bundleState = await evaluate(`({
+    error: document.getElementById('download-progress').classList.contains('is-error'),
+    text: document.getElementById('download-progress').textContent.trim()
+  })`);
+  record('合并版本：无失败提示', bundleState.error === false, bundleState.text || '(empty)');
+  record('合并版本：落地第 2 个 ZIP', bundleFiles.length === before + 1, bundleFiles.join(', ') || 'none');
+  const bundleZip = bundleFiles.length > before ? readZipEntries(join(downloadDir, bundleFiles[bundleFiles.length - 1])) : [];
+  const bundleSeparate = bundleZip.filter((entry) => entry.name.indexOf('Separate/') === 0);
+  const bundleMerged = bundleZip.filter((entry) => entry.name.indexOf('Merged/') === 0);
+  record('合并版本：分开版本 2 份', bundleSeparate.length === 2, bundleSeparate.map((entry) => entry.name).join(' | ') || 'none');
+  record('合并版本：合并版本 1 份 2 页', bundleMerged.length === 1 && pageCountOf(bundleMerged[0].data) === 2,
+    bundleMerged.map((entry) => `${entry.name} ${pageCountOf(entry.data)} 页`).join(', ') || 'none');
+  record('合并版本：控制台无异常', consoleErrors.length === 0, consoleErrors.join(' | '));
 
   const failed = results.filter((item) => !item.ok);
   console.log(`\n${results.length - failed.length}/${results.length} PASS`);
@@ -217,3 +254,4 @@ try {
   try { rmSync(downloadDir, { recursive: true, force: true }); } catch {}
   process.exit(process.exitCode || 0);
 }
+

@@ -1105,7 +1105,7 @@
         <div>
           <div class="modal-kicker">Export</div>
           <h3 class="modal-title">下载 PDF</h3>
-          <p class="modal-desc">选择要导出的稿件。可以分别下载，也可以合并成一份。</p>
+          <p class="modal-desc">选择要导出的稿件。每次下载会打包成一个 ZIP，内含分开版本与合并版本。</p>
         </div>
         <button class="modal-close" data-close="download-modal" aria-label="关闭"><i class="fa fa-times"></i></button>
       </div>
@@ -1117,15 +1117,14 @@
         <div id="download-list" class="download-list scrollbar-thin" data-i18n-skip></div>
         <div class="mt-3 flex items-start gap-2 text-[11px] leading-[17px] text-slate-400">
           <i class="fa fa-info-circle mt-0.5"></i>
-          <span>分别下载会生成多个 PDF；合并下载会按列表顺序把所有选中稿件合成一个文件。当前导出为图片型 PDF，排版与右侧预览一致。</span>
+          <span>ZIP 内含两个文件夹：「分开版本」每份稿件一个 PDF；「合并版本」按列表顺序合成一个 PDF。当前导出为图片型 PDF，排版与右侧预览一致。</span>
         </div>
         <div id="download-progress" class="download-progress mt-3" data-i18n-skip></div>
       </div>
       <div class="modal-foot split">
         <button class="btn-secondary" data-close="download-modal" id="download-cancel-btn">取消</button>
         <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-          <button id="download-separate-btn" class="btn-secondary"><i class="fa fa-files-o"></i> 分别下载</button>
-          <button id="download-merge-btn" class="btn-primary"><i class="fa fa-file-pdf-o"></i> 合并为一个</button>
+          <button id="download-zip-btn" class="btn-primary"><i class="fa fa-file-archive-o"></i> 打包下载</button>
         </div>
       </div>
     </div>

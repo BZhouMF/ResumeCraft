@@ -223,14 +223,13 @@
     '导入并打开': 'Import & open',
 
     // 导出
-    '选择要导出的稿件。可以分别下载，也可以合并成一份。':
-      'Choose the manuscripts to export — separately, or merged into one file.',
+    '选择要导出的稿件。每次下载会打包成一个 ZIP，内含分开版本与合并版本。':
+      'Choose the manuscripts to export. Each download is packed into one ZIP holding a separate set and a merged set.',
     '全选': 'Select all',
     '已选 0 份': '0 selected',
-    '分别下载会生成多个 PDF；合并下载会按列表顺序把所有选中稿件合成一个文件。当前导出为图片型 PDF，排版与右侧预览一致。':
-      'Separate download creates one PDF per manuscript; merge joins them in list order. Exports are image-based PDFs laid out exactly like the preview.',
-    '分别下载': 'Download separately',
-    '合并为一个': 'Merge into one',
+    'ZIP 内含两个文件夹：「分开版本」每份稿件一个 PDF；「合并版本」按列表顺序合成一个 PDF。当前导出为图片型 PDF，排版与右侧预览一致。':
+      'The ZIP holds two folders: “Separate” with one PDF per manuscript, and “Merged” with one PDF in list order. Exports are image-based PDFs laid out exactly like the preview.',
+    '打包下载': 'Download ZIP',
 
     // 确认 / 重命名 / 菜单
     '确认操作': 'Confirm',
@@ -340,14 +339,16 @@
     'download.selectAtLeastOne': { zh: '请至少选择一份稿件', en: 'Select at least one manuscript' },
     'download.pdfMissing': { zh: 'PDF 组件未加载，请刷新页面重试', en: 'PDF library not loaded — refresh the page' },
     'download.preparing': { zh: '正在准备排版…', en: 'Preparing layout…' },
-    'download.generating': { zh: '正在生成《{name}》…', en: 'Generating “{name}”…' },
     'download.generatingStep': { zh: '正在生成《{name}》（{index}/{total}）…', en: 'Generating “{name}” ({index}/{total})…' },
     'download.done': { zh: '已生成 PDF', en: 'PDF ready' },
-    'download.mergedToast': { zh: '合并 PDF 已生成（{n} 份稿件）', en: 'Merged PDF created ({n} manuscripts)' },
-    'download.separateToast': { zh: '已生成 {n} 个 PDF', en: 'Created {n} PDFs' },
     'download.failed': { zh: 'PDF 生成失败，请重试', en: 'PDF export failed — try again' },
     'download.tainted': { zh: '有图片无法读取，导致无法生成 PDF', en: 'Some images cannot be read, so PDF export failed' },
     'download.skippedImages': { zh: 'PDF 已生成，但有 {n} 张本地图片（如头像）无法嵌入，请重新上传后再导出', en: 'PDF ready — {n} local image(s) such as avatars could not be embedded; re-upload them to include' },
+    'download.packing': { zh: '正在打包 ZIP…', en: 'Packing ZIP…' },
+    'download.zipFile': { zh: 'ResumeCraft-稿件包-', en: 'ResumeCraft-bundle-' },
+    'download.folderSeparate': { zh: '分开版本', en: 'Separate' },
+    'download.folderMerged': { zh: '合并版本', en: 'Merged' },
+    'download.zipToast': { zh: '已打包下载：{n} 份分开版本 + 1 份合并版本', en: 'ZIP ready: {n} separate PDFs + 1 merged PDF' },
 
     'preview.pageBadge': { zh: '{n} 页', en: '{n} p' },
     'preview.pagePrefix': { zh: '第', en: 'Page' },

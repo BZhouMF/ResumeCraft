@@ -158,6 +158,11 @@
     var d = new Date();
     return d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate());
   }
+  // 打包文件按到秒命名，同一天多次下载不会互相覆盖。
+  function timeStamp() {
+    var d = new Date();
+    return dateStamp() + '-' + pad2(d.getHours()) + pad2(d.getMinutes()) + pad2(d.getSeconds());
+  }
   function formatClock(value) {
     var d = value ? new Date(value) : new Date();
     if (isNaN(d.getTime())) return '';
@@ -1988,10 +1993,8 @@
     if (count) count.textContent = t('download.selected', { n: downloadSelection.size });
     var all = $('download-select-all');
     if (all) all.textContent = downloadSelection.size === manuscripts.length && manuscripts.length > 0 ? t('download.unselectAll') : t('download.selectAll');
-    var separate = $('download-separate-btn');
-    var merge = $('download-merge-btn');
-    if (separate) separate.disabled = downloadBusy || !downloadSelection.size;
-    if (merge) merge.disabled = downloadBusy || !downloadSelection.size;
+    var zipButton = $('download-zip-btn');
+    if (zipButton) zipButton.disabled = downloadBusy || !downloadSelection.size;
     $('download-list').style.opacity = downloadBusy ? '0.6' : '1';
   }
 
@@ -2118,7 +2121,106 @@
     pdf.addImage(image, 'JPEG', 0, 0, 210, height);
   }
 
-  async function generatePdf(merge) {
+  function crc32Of(bytes) {
+    var table = crc32Of.table;
+    if (!table) {
+      table = new Int32Array(256);
+      for (var n = 0; n < 256; n += 1) {
+        var remainder = n;
+        for (var bit = 0; bit < 8; bit += 1) {
+          remainder = (remainder & 1) ? (0xEDB88320 ^ (remainder >>> 1)) : (remainder >>> 1);
+        }
+        table[n] = remainder;
+      }
+      crc32Of.table = table;
+    }
+    var crc = -1;
+    for (var index = 0; index < bytes.length; index += 1) {
+      crc = (crc >>> 8) ^ table[(crc ^ bytes[index]) & 0xFF];
+    }
+    return (crc ^ -1) >>> 0;
+  }
+
+  // 只存储不压缩（PDF 内已是 JPEG，压缩收益很小），文件名用 UTF-8 标记，
+  // Windows 资源管理器可正常显示中文目录名与稿件名。
+  function buildZip(entries) {
+    var encoder = new TextEncoder();
+    var stamp = new Date();
+    var dosTime = ((stamp.getHours() << 11) | (stamp.getMinutes() << 5) | (stamp.getSeconds() >> 1)) & 0xFFFF;
+    var dosDate = (((stamp.getFullYear() - 1980) << 9) | ((stamp.getMonth() + 1) << 5) | stamp.getDate()) & 0xFFFF;
+    var locals = [];
+    var directories = [];
+    var offset = 0;
+    entries.forEach(function(entry) {
+      var nameBytes = encoder.encode(entry.name);
+      var data = entry.data;
+      var crc = crc32Of(data);
+
+      var header = new Uint8Array(30 + nameBytes.length);
+      var headerView = new DataView(header.buffer);
+      headerView.setUint32(0, 0x04034b50, true);
+      headerView.setUint16(4, 20, true);
+      headerView.setUint16(6, 0x0800, true);
+      headerView.setUint16(8, 0, true);
+      headerView.setUint16(10, dosTime, true);
+      headerView.setUint16(12, dosDate, true);
+      headerView.setUint32(14, crc, true);
+      headerView.setUint32(18, data.length, true);
+      headerView.setUint32(22, data.length, true);
+      headerView.setUint16(26, nameBytes.length, true);
+      headerView.setUint16(28, 0, true);
+      header.set(nameBytes, 30);
+      locals.push(header, data);
+
+      var directory = new Uint8Array(46 + nameBytes.length);
+      var directoryView = new DataView(directory.buffer);
+      directoryView.setUint32(0, 0x02014b50, true);
+      directoryView.setUint16(4, 20, true);
+      directoryView.setUint16(6, 20, true);
+      directoryView.setUint16(8, 0x0800, true);
+      directoryView.setUint16(10, 0, true);
+      directoryView.setUint16(12, dosTime, true);
+      directoryView.setUint16(14, dosDate, true);
+      directoryView.setUint32(16, crc, true);
+      directoryView.setUint32(20, data.length, true);
+      directoryView.setUint32(24, data.length, true);
+      directoryView.setUint16(28, nameBytes.length, true);
+      directoryView.setUint16(30, 0, true);
+      directoryView.setUint16(32, 0, true);
+      directoryView.setUint16(34, 0, true);
+      directoryView.setUint16(36, 0, true);
+      directoryView.setUint32(38, 0, true);
+      directoryView.setUint32(42, offset, true);
+      directory.set(nameBytes, 46);
+      directories.push(directory);
+
+      offset += header.length + data.length;
+    });
+    var directorySize = directories.reduce(function(total, part) { return total + part.length; }, 0);
+    var end = new Uint8Array(22);
+    var endView = new DataView(end.buffer);
+    endView.setUint32(0, 0x06054b50, true);
+    endView.setUint16(8, entries.length, true);
+    endView.setUint16(10, entries.length, true);
+    endView.setUint32(12, directorySize, true);
+    endView.setUint32(16, offset, true);
+    return new Blob(locals.concat(directories, [end]), { type: 'application/zip' });
+  }
+
+  function saveBlob(blob, fileName) {
+    var url = URL.createObjectURL(blob);
+    var link = document.createElement('a');
+    link.href = url;
+    link.download = fileName;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(function() { URL.revokeObjectURL(url); }, 0);
+  }
+
+  // 每份稿件只排版/截图一次，同一批图层同时写入「分开版本」和「合并版本」，
+  // 最后打成一个 ZIP 下载，避免浏览器拦截多文件下载。
+  async function generatePdfBundle() {
     if (downloadBusy) return;
     var selected = selectedManuscripts();
     if (!selected.length) {
@@ -2133,45 +2235,40 @@
     pdfSkippedImages = 0;
     try {
       var jsPDF = window.jspdf.jsPDF;
-      if (merge) {
-        var merged = new jsPDF('p', 'mm', 'a4');
-        var added = 0;
-        for (var i = 0; i < selected.length; i += 1) {
-          var manuscript = selected[i];
-          setDownloadBusy(true, t('download.generating', { name: manuscript.name }));
-          await forEachPdfPage(manuscript, async function(canvas) {
-            addCanvasToPdf(merged, canvas, added > 0);
-            added += 1;
-          });
+      var merged = new jsPDF('p', 'mm', 'a4');
+      var mergedPages = 0;
+      var usedNames = {};
+      var zipFiles = [];
+      var separateFolder = t('download.folderSeparate') + '/';
+      var mergedFolder = t('download.folderMerged') + '/';
+      for (var i = 0; i < selected.length; i += 1) {
+        var item = selected[i];
+        setDownloadBusy(true, t('download.generatingStep', { name: item.name, index: i + 1, total: selected.length }));
+        var pdf = new jsPDF('p', 'mm', 'a4');
+        var pageCount = 0;
+        await forEachPdfPage(item, async function(canvas) {
+          addCanvasToPdf(pdf, canvas, pageCount > 0);
+          addCanvasToPdf(merged, canvas, mergedPages > 0);
+          pageCount += 1;
+          mergedPages += 1;
+        });
+        if (!pageCount) throw new Error(t('download.noPagesFor', { name: item.name }));
+        var base = safeFileName(item.name);
+        if (usedNames[base]) {
+          usedNames[base] += 1;
+          base = base + '-' + usedNames[base];
+        } else {
+          usedNames[base] = 1;
         }
-        if (!added) throw new Error(t('download.noPages'));
-        merged.save(t('download.mergedFile') + dateStamp() + '.pdf');
-      } else {
-        var usedNames = {};
-        for (var j = 0; j < selected.length; j += 1) {
-          var item = selected[j];
-          setDownloadBusy(true, t('download.generatingStep', { name: item.name, index: j + 1, total: selected.length }));
-          var pdf = new jsPDF('p', 'mm', 'a4');
-          var pageCount = 0;
-          await forEachPdfPage(item, async function(canvas) {
-            addCanvasToPdf(pdf, canvas, pageCount > 0);
-            pageCount += 1;
-          });
-          if (!pageCount) throw new Error(t('download.noPagesFor', { name: item.name }));
-          var base = safeFileName(item.name);
-          if (usedNames[base]) {
-            usedNames[base] += 1;
-            base = base + '-' + usedNames[base];
-          } else {
-            usedNames[base] = 1;
-          }
-          pdf.save(base + '.pdf');
-          await new Promise(function(resolve) { setTimeout(resolve, 180); });
-        }
+        zipFiles.push({ name: separateFolder + base + '.pdf', data: new Uint8Array(pdf.output('arraybuffer')) });
       }
+      if (!mergedPages) throw new Error(t('download.noPages'));
+      zipFiles.push({ name: mergedFolder + t('download.mergedFile') + dateStamp() + '.pdf', data: new Uint8Array(merged.output('arraybuffer')) });
+      setDownloadBusy(true, t('download.packing'));
+      saveBlob(buildZip(zipFiles), t('download.zipFile') + timeStamp() + '.zip');
       setDownloadBusy(false, t('download.done'));
       if (pdfSkippedImages) showToast(t('download.skippedImages', { n: pdfSkippedImages }));
-      else showToast(merge ? t('download.mergedToast', { n: selected.length }) : t('download.separateToast', { n: selected.length }));
+      else showToast(t('download.zipToast', { n: selected.length }));
       setTimeout(function() {
         if (!downloadBusy) hideModal('download-modal');
       }, 650);
@@ -2283,8 +2380,7 @@
       else manuscripts.forEach(function(manuscript) { downloadSelection.add(manuscript.id); });
       updateDownloadUI();
     });
-    $('download-separate-btn').addEventListener('click', function() { generatePdf(false); });
-    $('download-merge-btn').addEventListener('click', function() { generatePdf(true); });
+    $('download-zip-btn').addEventListener('click', generatePdfBundle);
 
     $('prev-page-btn').addEventListener('click', function() { showPreviewPage(previewPageIndex - 1); });
     $('next-page-btn').addEventListener('click', function() { showPreviewPage(previewPageIndex + 1); });
