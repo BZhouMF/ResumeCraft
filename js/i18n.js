@@ -240,8 +240,8 @@
     '复制稿件': 'Duplicate',
     '删除稿件': 'Delete',
     '切换模板': 'Switch template',
-    '只换版式，不改内容：右侧是示例内容在所选模板下的第一页，实际排版以你自己填写的内容为准。':
-      'Change the layout only — the right side shows page 1 of sample content in the selected template; your own draft paginates from what you fill in.',
+    '只换版式，不改内容：姓名、经历、技能等填好的内容全部保留，换模板后按新版式重新分页。':
+      'Layout only — everything you filled in (name, experience, skills) is kept and re-paginated in the new template.',
     '内容与页数会按新模板重新排版': 'Content is re-flowed and paginated for the new template',
     '使用此模板': 'Use this template'
   };
@@ -308,9 +308,6 @@
     'template.switch': { zh: '切换模板', en: 'Switch template' },
     'template.apply': { zh: '使用此模板', en: 'Use this template' },
     'template.inUse': { zh: '当前模板', en: 'Already in use' },
-    'template.rendering': { zh: '正在预览这份稿件…', en: 'Rendering this draft…' },
-    'template.pageCount': { zh: '示例内容 · 共 {n} 页（仅展示版式）', en: 'Sample content · {n} page(s) (preview only)' },
-    'template.previewFailed': { zh: '预览生成失败，仍可直接套用该模板', en: 'Preview failed — you can still apply this template' },
     'template.onlyOne': { zh: '只有一套模板，暂时无法切换', en: 'Only one template is available' },
 
     'welcome.noteAutosave': {

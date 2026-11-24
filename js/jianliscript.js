@@ -137,6 +137,7 @@
   var templateSwitchId = null;
   var templateSwitchTemplate = null;
   var templateSwitchSeq = 0;
+  var templateCoverCache = {};
   var prototypes = {};
   var resizeFrame = null;
   var I18N = window.ResumeI18n || null;
@@ -905,7 +906,7 @@
   }
 
   // ---------- 切换模板 ----------
-  // 只改版式不改内容：预览用示例内容在所选模板下渲染第一页，确认后只写回 templateId。
+  // 只改版式不改内容：卡片封面与「新建稿件」同一套（示例内容渲染第一页），确认后只写回 templateId。
   function openTemplateSwitchModal(id) {
     var manuscript = findManuscript(id);
     if (!manuscript) return;
@@ -917,54 +918,57 @@
     if (id === activeId) commitActive(true);
     templateSwitchId = id;
     templateSwitchTemplate = String(manuscript.templateId || list[0].id);
-    renderTemplateSwitchChips();
     showModal('template-modal');
-    renderTemplateSwitchPreview(templateSwitchTemplate);
+    renderTemplateSwitchCards();
   }
 
-  function renderTemplateSwitchChips() {
+  function renderTemplateSwitchCards() {
     var grid = $('template-switch-grid');
     if (!grid) return;
+    var list = registry();
     var manuscript = findManuscript(templateSwitchId);
     var currentTemplate = manuscript ? String(manuscript.templateId) : '';
-    grid.innerHTML = registry().map(function(tmpl) {
+    var count = $('template-switch-count');
+    if (count) count.textContent = String(list.length);
+    grid.innerHTML = list.map(function(tmpl) {
       var id = String(tmpl.id);
       var selected = id === String(templateSwitchTemplate) ? ' is-selected' : '';
       var tag = id === currentTemplate
-        ? '<span class="template-chip-tag">' + t('template.current') + '</span>'
+        ? '<span class="template-card-tag">' + t('template.current') + '</span>'
         : '';
-      var color = templateColor(id);
-      var isSidebar = Boolean(SIDEBAR_TEMPLATE_IDS[id]);
-      // 小色卡：侧栏版式左侧一条深色栏，单栏版式顶部一条色带，一眼区分两种结构
-      var swatch = isSidebar
-        ? '<span class="template-chip-swatch" style="background:' + color + '1F">' +
-            '<span class="template-chip-swatch-side" style="background:' + color + '"></span>' +
-            '<span class="template-chip-swatch-main"></span>' +
-            tag +
-            '<i class="fa fa-check template-chip-check"></i>' +
-          '</span>'
-        : '<span class="template-chip-swatch is-single" style="background:' + color + '1F">' +
-            '<span class="template-chip-swatch-main" style="background:' + color + '"></span>' +
-            tag +
-            '<i class="fa fa-check template-chip-check"></i>' +
-          '</span>';
-      return '<button type="button" class="template-chip' + selected + '" data-template="' + tmpl.id + '" title="' + escapeHtml(templateName(tmpl.id)) + '">' +
-        swatch +
-        '<span class="template-chip-row">' +
-          '<span class="template-chip-dot" style="background:' + color + '"></span>' +
-          '<span class="template-chip-name">' + escapeHtml(templateName(tmpl.id)) + '</span>' +
-        '</span>' +
+      return '<button type="button" class="create-card' + selected + '" data-template="' + tmpl.id + '">' +
+        '<div class="create-card-preview" id="template-cover-' + tmpl.id + '">' +
+          '<div class="create-card-skeleton"></div>' +
+        '</div>' +
+        '<div class="create-card-info">' +
+          '<div class="min-w-0">' +
+            '<div class="create-card-name">' + escapeHtml(templateName(tmpl.id)) + '</div>' +
+          '</div>' +
+          tag +
+          '<span class="create-card-check"><i class="fa fa-check"></i></span>' +
+        '</div>' +
       '</button>';
     }).join('');
-    grid.querySelectorAll('.template-chip').forEach(function(chip) {
-      chip.addEventListener('click', function() {
-        var templateId = chip.getAttribute('data-template');
+    grid.querySelectorAll('.create-card').forEach(function(card) {
+      card.addEventListener('click', function() {
+        var templateId = card.getAttribute('data-template');
         if (templateId === templateSwitchTemplate) return;
         templateSwitchTemplate = templateId;
-        renderTemplateSwitchChips();
-        renderTemplateSwitchPreview(templateId);
+        syncTemplateSwitchSelection();
       });
     });
+    updateTemplateSwitchApply();
+    startTemplateSwitchCovers();
+  }
+
+  // 只切高亮，不重建卡片，封面保持已渲染好的结果
+  function syncTemplateSwitchSelection() {
+    var grid = $('template-switch-grid');
+    if (grid) {
+      grid.querySelectorAll('.create-card').forEach(function(card) {
+        card.classList.toggle('is-selected', card.getAttribute('data-template') === String(templateSwitchTemplate));
+      });
+    }
     updateTemplateSwitchApply();
   }
 
@@ -980,42 +984,42 @@
     button.insertBefore(icon, button.firstChild);
   }
 
-  async function renderTemplateSwitchPreview(templateId) {
-    var manuscript = findManuscript(templateSwitchId);
-    var stage = $('template-switch-preview');
-    if (!manuscript || !stage) return;
+  // 封面按「模板 + 高度」缓存：示例内容固定，切换弹窗反复打开或与新建弹窗共用时都不必重排
+  function templateCoverHtml(tmpl, height) {
+    var key = String(tmpl.id) + '|' + height;
+    if (templateCoverCache[key]) return Promise.resolve(templateCoverCache[key]);
+    return window.ResumeLayout.renderResume({
+      data: sampleForTemplate(tmpl),
+      templateId: tmpl.id,
+      lang: 'zh'
+    }).then(function(rendered) {
+      var html = coverHtml(rendered.pages[0], height);
+      templateCoverCache[key] = html;
+      return html;
+    });
+  }
+
+  function startTemplateSwitchCovers() {
     var seq = ++templateSwitchSeq;
-    var status = $('template-switch-status');
-    if (status) status.textContent = t('template.rendering');
-    stage.innerHTML = '<div class="template-switch-skeleton"></div>';
-    try {
-      var rendered = await window.ResumeLayout.renderResume({
-        // 预览用专门写的示例内容（与用户自己的简历无关），固定按中文展示，最直观地看版式效果
-        data: sampleForTemplate({ id: templateId }),
-        templateId: templateId,
-        lang: 'zh'
-      });
-      if (seq !== templateSwitchSeq) return;
-      var page = rendered.pages[0];
-      if (!page) throw new Error(t('download.noPages'));
-      var width = stage.clientWidth || 420;
-      var height = stage.clientHeight || 460;
-      // 整页塞进预览框（按宽高两者取小的比例），避免只看到页头
-      var scale = Math.min(width / 800, height / 1123);
-      stage.innerHTML = '';
-      var scaler = document.createElement('div');
-      scaler.className = 'template-switch-scaler';
-      scaler.style.width = '800px';
-      scaler.style.transform = 'scale(' + scale + ')';
-      scaler.appendChild(page);
-      stage.appendChild(scaler);
-      if (status) status.textContent = t('template.pageCount', { n: rendered.pages.length });
-    } catch (error) {
-      if (seq !== templateSwitchSeq) return;
-      console.error('模板预览生成失败:', error);
-      stage.innerHTML = '<div class="text-[12px] text-slate-400 p-6">' + t('template.previewFailed') + '</div>';
-      if (status) status.textContent = '';
-    }
+    var list = registry();
+    (async function() {
+      for (var i = 0; i < list.length; i += 1) {
+        var tmpl = list[i];
+        var target = $('template-cover-' + tmpl.id);
+        if (!target) continue;
+        try {
+          var html = await templateCoverHtml(tmpl, target.clientHeight);
+          if (seq !== templateSwitchSeq) return;
+          target = $('template-cover-' + tmpl.id);
+          if (target) target.innerHTML = html;
+        } catch (error) {
+          console.error('模板封面生成失败:', error);
+          if (seq !== templateSwitchSeq) return;
+          target = $('template-cover-' + tmpl.id);
+          if (target) target.innerHTML = '<div class="cover-failed text-[10px] text-slate-400 flex items-center justify-center h-full">' + t('create.coverFailed') + '</div>';
+        }
+      }
+    })();
   }
 
   function applyTemplateSwitch() {
@@ -1122,8 +1126,30 @@
       $('import-summary-title').textContent = t('import.summary', { n: pendingImport.items.length });
     }
     if (!$('template-modal').classList.contains('hidden') && templateSwitchId) {
-      renderTemplateSwitchChips();
-      renderTemplateSwitchPreview(templateSwitchTemplate);
+      // 只改卡片上的文案（模板名 / 当前标记），封面是中文示例内容，不随界面语言重排
+      var switchGrid = $('template-switch-grid');
+      var currentTemplate = '';
+      var switchManuscript = findManuscript(templateSwitchId);
+      if (switchManuscript) currentTemplate = String(switchManuscript.templateId);
+      if (switchGrid) {
+        switchGrid.querySelectorAll('.create-card').forEach(function(card) {
+          var id = card.getAttribute('data-template');
+          var nameEl = card.querySelector('.create-card-name');
+          if (nameEl) nameEl.textContent = templateName(id);
+          var info = card.querySelector('.create-card-info');
+          var tag = card.querySelector('.template-card-tag');
+          if (id === currentTemplate && !tag && info) {
+            tag = document.createElement('span');
+            tag.className = 'template-card-tag';
+            info.insertBefore(tag, info.lastElementChild);
+          }
+          if (tag) {
+            tag.textContent = t('template.current');
+            if (id !== currentTemplate) tag.remove();
+          }
+        });
+      }
+      updateTemplateSwitchApply();
     }
     document.title = t('app.title');
   }
@@ -1210,14 +1236,8 @@
         var target = $('create-cover-' + tmpl.id);
         if (!target) continue;
         try {
-          var sample = sampleForTemplate(tmpl);
-          // 封面只用于比较版式风格，示例内容是中文，固定按中文排版
-          var rendered = await window.ResumeLayout.renderResume({
-            data: sample,
-            templateId: tmpl.id,
-            lang: 'zh'
-          });
-          target.innerHTML = coverHtml(rendered.pages[0], target.clientHeight);
+          // 封面只用于比较版式风格，示例内容是中文，固定按中文排版；与切换模板弹窗共用缓存
+          target.innerHTML = await templateCoverHtml(tmpl, target.clientHeight);
         } catch (error) {
           console.error('模板封面生成失败:', error);
           if (target) target.innerHTML = '<div class="cover-failed text-[10px] text-slate-400 flex items-center justify-center h-full">' + t('create.coverFailed') + '</div>';
@@ -1227,7 +1247,8 @@
   }
 
   function updateCreateSelection() {
-    document.querySelectorAll('.create-card').forEach(function(card) {
+    var grid = $('create-template-grid');
+    if (grid) grid.querySelectorAll('.create-card').forEach(function(card) {
       card.classList.toggle('is-selected', card.getAttribute('data-template') === selectedCreateTemplate);
     });
     updateCreateButton();

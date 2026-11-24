@@ -210,28 +210,13 @@
     .manuscript-menu { position: fixed; z-index: 70; min-width: 148px; padding: 5px; background: #fff; border: 1px solid #E5E8ED; border-radius: 10px; box-shadow: 0 16px 40px rgba(15,23,42,.18); }
     .manuscript-menu.hidden { display: none; }
 
-    /* 切换模板弹窗：左侧两列紧凑色卡，右侧示例预览（色卡样式限定在弹窗内，避免影响页眉的模板胶囊） */
-    .template-switch { display: flex; gap: 16px; align-items: stretch; --switch-h: clamp(300px, calc(100vh - 310px), 580px); }
-    .template-switch-grid { width: 250px; flex: 0 0 250px; max-height: var(--switch-h); overflow-y: auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; gap: 7px; padding-right: 4px; }
-    .template-switch-grid .template-chip { display: flex; flex-direction: column; align-items: stretch; gap: 6px; min-width: 0; height: auto; padding: 7px; border: 1.5px solid #E5E8ED; border-radius: 9px; background: #fff; font-size: 11.5px; color: #263042; text-align: left; transition: border-color .16s ease, background .16s ease, box-shadow .16s ease; }
-    .template-switch-grid .template-chip:hover { border-color: #C9D1DB; background: #FAFBFC; }
-    .template-switch-grid .template-chip.is-selected { border-color: #172033; background: #F7F8FA; box-shadow: inset 0 0 0 1px #172033; }
-    .template-switch-grid .template-chip:focus-visible { outline: 2px solid #165DFF; outline-offset: 2px; }
-    .template-chip-swatch { position: relative; height: 30px; border-radius: 5px; overflow: hidden; display: flex; }
-    .template-chip-swatch-main { flex: 1 1 auto; min-width: 0; }
-    .template-chip-swatch-side { flex: 0 0 26%; }
-    .template-chip-swatch.is-single .template-chip-swatch-main { flex: 0 0 9px; }
-    .template-chip-row { display: flex; align-items: flex-start; gap: 5px; min-width: 0; }
-    .template-chip-dot { width: 7px; height: 7px; border-radius: 99px; flex: 0 0 7px; margin-top: 4px; }
-    .template-chip-name { flex: 1 1 auto; min-width: 0; font-weight: 600; line-height: 1.25; white-space: normal; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-    .template-chip-tag { position: absolute; right: 3px; top: 3px; padding: 0 4px; border-radius: 4px; background: rgba(255,255,255,.92); font-size: 9px; line-height: 13px; color: #5B6675; }
-    .template-chip-check { position: absolute; right: 3px; bottom: 3px; width: 14px; height: 14px; border-radius: 99px; background: #172033; color: #fff; font-size: 8px; display: none; align-items: center; justify-content: center; }
-    .template-switch-grid .template-chip.is-selected .template-chip-check { display: flex; }
-    .template-switch-preview { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
-    .template-switch-stage { height: var(--switch-h); border-radius: 10px; background: #F1F3F6; border: 1px solid #E5E8ED; overflow: hidden; display: flex; align-items: flex-start; justify-content: center; }
-    .template-switch-stage .template-switch-scaler { transform-origin: top center; }
-    .template-switch-status { min-height: 17px; font-size: 11.5px; color: #8A94A3; text-align: center; }
-    .template-switch-skeleton { width: 100%; height: 100%; background: linear-gradient(90deg,#F2F4F7 25%,#F8FAFC 37%,#F2F4F7 63%); background-size: 400% 100%; animation: shimmer 1.4s ease infinite; }
+    /* 切换模板弹窗复用「新建稿件」的封面卡片（.create-template-grid / .create-card），这里只补当前模板标记 */
+    .template-card-tag { flex: 0 0 auto; padding: 0 6px; border-radius: 99px; background: #F1F4F9; color: #6B7684; font-size: 10px; line-height: 16px; }
+    #template-switch-grid .create-card:focus-visible { outline: 2px solid #165DFF; outline-offset: 2px; }
+    /* 窄屏卡片放不下「名字 + 当前 + 对勾」，把当前标记挪到封面左上角，名字优先 */
+    @media (max-width: 720px) {
+      #template-switch-grid .template-card-tag { position: absolute; left: 10px; top: 10px; z-index: 1; background: rgba(255,255,255,.94); box-shadow: 0 1px 5px rgba(15,23,42,.14); }
+    }
     /* 停用态用中性灰，避免和可点击的主按钮撞色 */
     #template-switch-apply:disabled { opacity: 1; background: #EDF0F5; color: #98A1AF; }
     /* 页眉模板名可点，点了直接开「切换模板」 */
@@ -242,7 +227,6 @@
     .switch-template-btn { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 11px; border: 1px solid #D6DEEB; border-radius: 8px; background: #F5F8FF; color: #1D4ED8; font-size: 12px; font-weight: 600; white-space: nowrap; transition: background .16s ease, border-color .16s ease; }
     .switch-template-btn:hover { background: #E8EFFF; border-color: #B9C9E8; }
     .switch-template-btn:focus-visible { outline: 2px solid #165DFF; outline-offset: 2px; }
-    @media (max-width: 860px) { .template-switch { flex-direction: column; } .template-switch-grid { width: 100%; flex: 0 0 auto; max-height: none; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); } .template-switch-stage { height: 320px; } }
 
     .menu-action { width: 100%; display: flex; align-items: center; gap: 8px; padding: 8px 9px; border-radius: 7px; font-size: 12.5px; color: #475569; text-align: left; }
     .menu-action:hover { background: #F4F6F9; }
@@ -1215,25 +1199,26 @@
     <button class="menu-action danger" data-menu-action="delete"><i class="fa fa-trash-o text-[12px]"></i> 删除稿件</button>
   </div>
 
-  <!-- 切换模板 -->
+  <!-- 切换模板：与「新建稿件」同一套封面卡片 -->
   <div id="template-modal" class="modal-backdrop hidden" style="z-index:100;">
-    <div class="modal-panel" style="max-width:780px;">
+    <div class="modal-panel" style="max-width:1120px;">
       <div class="modal-head">
         <div>
           <div class="modal-kicker">Template</div>
           <h3 class="modal-title">切换模板</h3>
-          <p class="modal-desc">只换版式，不改内容：右侧是示例内容在所选模板下的第一页，实际排版以你自己填写的内容为准。</p>
+          <p class="modal-desc">只换版式，不改内容：姓名、经历、技能等填好的内容全部保留，换模板后按新版式重新分页。</p>
         </div>
         <button class="modal-close" data-close="template-modal" aria-label="关闭"><i class="fa fa-times"></i></button>
       </div>
-      <div class="modal-body">
-        <div class="template-switch">
-          <div id="template-switch-grid" class="template-switch-grid scrollbar-thin" data-i18n-skip></div>
-          <div class="template-switch-preview">
-            <div id="template-switch-preview" class="template-switch-stage" data-i18n-skip></div>
-            <div id="template-switch-status" class="template-switch-status" data-i18n-skip></div>
+      <div class="modal-body scrollbar-thin">
+        <div class="flex items-end justify-between gap-3 mb-3">
+          <div>
+            <div class="text-[12px] font-semibold text-slate-800">选择版式</div>
+            <div class="text-[11px] text-slate-400 mt-1">封面为示例内容，仅用于比较风格</div>
           </div>
+          <div class="text-[11px] text-slate-400"><span id="template-switch-count" data-i18n-skip>10</span> 套可用</div>
         </div>
+        <div id="template-switch-grid" class="create-template-grid" data-i18n-skip></div>
       </div>
       <div class="modal-foot split">
         <div class="text-[11px] text-slate-400 flex items-center gap-1.5"><i class="fa fa-info-circle"></i> 内容与页数会按新模板重新排版</div>

@@ -1,6 +1,6 @@
 // 切换模板的端到端回归：左栏稿件菜单里的「切换模板」入口，只改版式不改内容。
-// 覆盖：入口/弹窗结构、当前模板禁用态、弹窗内用当前稿件渲染预览、应用后页眉与左栏同步、
-// 工作区预览按新模板重排、取消不改动、以及给非活跃稿件换模板。
+// 覆盖：入口/弹窗结构（与新建稿件同款封面卡片）、当前模板禁用态、封面用示例内容渲染、
+// 应用后页眉与左栏同步、工作区预览按新模板重排、取消不改动、以及给非活跃稿件换模板。
 // 运行：node tests/run-template-switch-tests.mjs
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, rmSync } from 'node:fs';
@@ -80,7 +80,7 @@ async function openTemplateModalFor(name) {
   await sleep(150);
   await evaluate(`document.querySelector('#manuscript-menu [data-menu-action="template"]').click(); true`);
   await waitUntil(`!document.getElementById('template-modal').classList.contains('hidden')`, 5000);
-  await waitUntil(`!document.getElementById('template-switch-preview').querySelector('.template-switch-skeleton')`, 10000);
+  await waitUntil(`!document.getElementById('template-switch-grid').querySelector('.create-card-skeleton')`, 20000);
 }
 
 try {
@@ -170,28 +170,41 @@ try {
   await evaluate(`document.querySelector('#manuscript-menu [data-menu-action="template"]').click(); true`);
   await waitUntil(`!document.getElementById('template-modal').classList.contains('hidden')`, 5000);
   const modal = await evaluate(`({
-    chips: document.querySelectorAll('#template-switch-grid .template-chip').length,
-    currentTag: document.querySelectorAll('#template-switch-grid .template-chip-tag').length,
+    cards: document.querySelectorAll('#template-switch-grid .create-card').length,
+    currentTag: document.querySelectorAll('#template-switch-grid .template-card-tag').length,
+    count: document.getElementById('template-switch-count').textContent.trim(),
     disabled: document.getElementById('template-switch-apply').disabled
   })`);
-  record('模板清单 10 套且标出当前模板', modal.chips === 10 && modal.currentTag === 1, `chips=${modal.chips} tag=${modal.currentTag}`);
-  const chipLayout = await evaluate(`(() => {
+  record('模板清单 10 套且标出当前模板', modal.cards === 10 && modal.currentTag === 1 && modal.count === '10',
+    `cards=${modal.cards} tag=${modal.currentTag} count=${modal.count}`);
+  const cardLayout = await evaluate(`(() => {
     const grid = document.getElementById('template-switch-grid');
-    const chips = Array.from(grid.querySelectorAll('.template-chip'));
-    const rows = new Set(chips.map((el) => Math.round(el.getBoundingClientRect().y)));
+    const cards = Array.from(grid.querySelectorAll('.create-card'));
+    const rows = new Set(cards.map((el) => Math.round(el.getBoundingClientRect().y)));
     const gridRect = grid.getBoundingClientRect();
-    const overflow = chips.some((el) => el.getBoundingClientRect().right > gridRect.right + 1);
-    return { rows: rows.size, count: chips.length, overflow, swatches: grid.querySelectorAll('.template-chip-swatch').length };
+    const overflow = cards.some((el) => el.getBoundingClientRect().right > gridRect.right + 1);
+    const cols = getComputedStyle(grid).gridTemplateColumns.split(' ').length;
+    const previews = Array.from(grid.querySelectorAll('.create-card-preview'));
+    return { rows: rows.size, count: cards.length, overflow, cols, previews: previews.length,
+      previewH: Math.round(previews[0].getBoundingClientRect().height) };
   })()`);
-  record('模板项改紧凑两列色卡', chipLayout.rows === 5 && chipLayout.count === 10 && !chipLayout.overflow && chipLayout.swatches === 10,
-    `rows=${chipLayout.rows} swatches=${chipLayout.swatches} overflow=${chipLayout.overflow}`);
+  record('弹窗用新建稿件同款四列封面卡片', cardLayout.cols === 4 && cardLayout.rows === 3 && cardLayout.count === 10
+    && !cardLayout.overflow && cardLayout.previewH >= 200,
+    `cols=${cardLayout.cols} rows=${cardLayout.rows} previewH=${cardLayout.previewH} overflow=${cardLayout.overflow}`);
   record('停在当前模板时应用按钮禁用', modal.disabled === true, String(modal.disabled));
-  await waitUntil(`document.querySelectorAll('#template-switch-preview .resume-page').length === 1`, 10000);
-  const modalPreview = await evaluate(`({
-    name: document.querySelector('#template-switch-preview .resume-page').textContent,
-    status: document.getElementById('template-switch-status').textContent.trim()
-  })`);
-  record('弹窗用示例内容渲染预览', modalPreview.name.includes('周明远') && modalPreview.status.includes('示例内容'), modalPreview.status);
+  await waitUntil(`document.querySelectorAll('#template-switch-grid .create-card-preview .resume-page').length === 10`, 25000);
+  const covers = await evaluate(`(() => {
+    const grid = document.getElementById('template-switch-grid');
+    const pages = Array.from(grid.querySelectorAll('.create-card-preview .resume-page'));
+    return {
+      rendered: pages.length,
+      skeletons: grid.querySelectorAll('.create-card-skeleton').length,
+      sample: pages.every((el) => el.textContent.includes('周明远')),
+      ownContent: pages.some((el) => el.textContent.includes(${JSON.stringify(personName)}))
+    };
+  })()`);
+  record('十张封面都用示例内容渲染', covers.rendered === 10 && covers.skeletons === 0 && covers.sample && !covers.ownContent,
+    `rendered=${covers.rendered} sample=${covers.sample} ownContent=${covers.ownContent}`);
 
   // 3) 取消不改动
   await evaluate(`document.getElementById('template-switch-cancel').click(); true`);
@@ -202,21 +215,25 @@ try {
   // 4) 选另一套模板并应用
   await openTemplateModalFor(activeName);
   await evaluate(`(() => {
-    const chip = Array.from(document.querySelectorAll('#template-switch-grid .template-chip'))
+    const card = Array.from(document.querySelectorAll('#template-switch-grid .create-card'))
       .find((el) => el.getAttribute('data-template') === '3');
-    chip.click();
+    card.click();
     return true;
   })()`);
   await waitUntil(`!document.getElementById('template-switch-apply').disabled`, 4000);
-  await waitUntil(`document.querySelectorAll('#template-switch-preview .resume-page').length === 1`, 10000);
-  const applied = await evaluate(`({
-    selected: document.querySelectorAll('#template-switch-grid .template-chip.is-selected').length,
-    selectedId: (document.querySelector('#template-switch-grid .template-chip.is-selected') || {}).getAttribute
-      ? document.querySelector('#template-switch-grid .template-chip.is-selected').getAttribute('data-template') : '',
-    status: document.getElementById('template-switch-status').textContent.trim()
-  })`);
-  record('选中态唯一且指向模板 3', applied.selected === 1 && applied.selectedId === '3', `${applied.selectedId} / ${applied.status}`);
-  record('切换前能看到该模板页数', /页/.test(applied.status), applied.status);
+  const applied = await evaluate(`(() => {
+    const grid = document.getElementById('template-switch-grid');
+    const selected = grid.querySelectorAll('.create-card.is-selected');
+    return {
+      selected: selected.length,
+      selectedId: selected[0] ? selected[0].getAttribute('data-template') : '',
+      covers: grid.querySelectorAll('.create-card-preview .resume-page').length,
+      tagOn: (grid.querySelector('.template-card-tag') || {}).closest
+        ? grid.querySelector('.template-card-tag').closest('.create-card').getAttribute('data-template') : ''
+    };
+  })()`);
+  record('选中态唯一且指向模板 3', applied.selected === 1 && applied.selectedId === '3', `${applied.selectedId}`);
+  record('换选中不重排封面且当前标记不动', applied.covers === 10 && applied.tagOn !== '3', `covers=${applied.covers} tagOn=${applied.tagOn}`);
 
   await evaluate(`document.getElementById('template-switch-apply').click(); true`);
   await waitUntil(`document.getElementById('template-modal').classList.contains('hidden')`, 3000);
@@ -237,17 +254,50 @@ try {
   // 5) 页眉模板名也能开弹窗（给当前稿件）
   await evaluate(`document.getElementById('editor-template-chip').click(); true`);
   await waitUntil(`!document.getElementById('template-modal').classList.contains('hidden')`, 5000);
-  await waitUntil(`!document.getElementById('template-switch-preview').querySelector('.template-switch-skeleton')`, 10000);
-  const viaChip = await evaluate(`({
-    chips: document.querySelectorAll('#template-switch-grid .template-chip').length,
-    selected: (document.querySelector('#template-switch-grid .template-chip.is-selected') || {}).getAttribute
-      ? document.querySelector('#template-switch-grid .template-chip.is-selected').getAttribute('data-template') : ''
-  })`);
-  record('页眉模板名可直接开切换弹窗', viaChip.chips === 10 && viaChip.selected === '3', `chips=${viaChip.chips} selected=${viaChip.selected}`);
+  const viaChip = await evaluate(`(() => {
+    const grid = document.getElementById('template-switch-grid');
+    const selected = grid.querySelector('.create-card.is-selected');
+    return {
+      cards: grid.querySelectorAll('.create-card').length,
+      covers: grid.querySelectorAll('.create-card-preview .resume-page').length,
+      skeletons: grid.querySelectorAll('.create-card-skeleton').length,
+      selected: selected ? selected.getAttribute('data-template') : ''
+    };
+  })()`);
+  record('页眉模板名可直接开切换弹窗', viaChip.cards === 10 && viaChip.selected === '3', `cards=${viaChip.cards} selected=${viaChip.selected}`);
+  record('重开弹窗封面秒出（缓存复用）', viaChip.covers === 10 && viaChip.skeletons === 0, `covers=${viaChip.covers} skeletons=${viaChip.skeletons}`);
   await evaluate(`document.getElementById('template-switch-cancel').click(); true`);
   await waitUntil(`document.getElementById('template-modal').classList.contains('hidden')`, 3000);
 
-  // 6) 给非活跃稿件换模板
+  // 6) 新建稿件弹窗与切换弹窗共用卡片样式，但选中态互不干扰
+  await evaluate(`document.getElementById('new-manuscript-btn').click(); true`);
+  await waitUntil(`!document.getElementById('create-modal').classList.contains('hidden')`, 5000);
+  await waitUntil(`document.querySelectorAll('#create-template-grid .create-card-preview .resume-page').length === 10`, 25000);
+  await evaluate(`(() => {
+    const card = Array.from(document.querySelectorAll('#create-template-grid .create-card'))
+      .find((el) => el.getAttribute('data-template') === '6');
+    card.click();
+    return true;
+  })()`);
+  const crossModal = await evaluate(`(() => {
+    const create = document.getElementById('create-template-grid');
+    const sw = document.getElementById('template-switch-grid');
+    const createSel = create.querySelector('.create-card.is-selected');
+    const switchSel = sw.querySelector('.create-card.is-selected');
+    return {
+      createSelected: create.querySelectorAll('.create-card.is-selected').length,
+      createId: createSel ? createSel.getAttribute('data-template') : '',
+      switchSelected: sw.querySelectorAll('.create-card.is-selected').length,
+      switchId: switchSel ? switchSel.getAttribute('data-template') : ''
+    };
+  })()`);
+  record('新建弹窗选中不影响切换弹窗', crossModal.createSelected === 1 && crossModal.createId === '6'
+    && crossModal.switchSelected === 1 && crossModal.switchId === '3',
+    `create=${crossModal.createId} switch=${crossModal.switchId}`);
+  await evaluate(`document.querySelector('#create-modal [data-close="create-modal"].btn-secondary').click(); true`);
+  await waitUntil(`document.getElementById('create-modal').classList.contains('hidden')`, 3000);
+
+  // 7) 给非活跃稿件换模板
   const otherName = await evaluate(`(() => {
     const item = Array.from(document.querySelectorAll('.manuscript-item')).find((el) => !el.classList.contains('is-active'));
     return item ? item.querySelector('.manuscript-name').textContent.trim() : '';
@@ -256,9 +306,9 @@ try {
     const activeHeaderBefore = await evaluate(`document.getElementById('editor-template-name').textContent.trim()`);
     await openTemplateModalFor(otherName);
     const otherSelected = await evaluate(`(() => {
-      const chips = Array.from(document.querySelectorAll('#template-switch-grid .template-chip'));
-      const current = chips.find((el) => el.classList.contains('is-selected'));
-      const next = chips.find((el) => !el.classList.contains('is-selected'));
+      const cards = Array.from(document.querySelectorAll('#template-switch-grid .create-card'));
+      const current = cards.find((el) => el.classList.contains('is-selected'));
+      const next = cards.find((el) => !el.classList.contains('is-selected'));
       next.click();
       return { current: current ? current.getAttribute('data-template') : '', next: next.getAttribute('data-template') };
     })()`);
