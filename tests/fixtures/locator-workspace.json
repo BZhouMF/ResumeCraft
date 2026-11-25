@@ -2250,6 +2250,652 @@
         "certificates": "大学英语六级（CET-6）\n计算机技术与软件专业技术资格（前端，2024）",
         "selfIntro": "写组件先想清楚边界状态，性能优化先用 Lighthouse 定位再动手；习惯把常用封装沉淀成小工具库。"
       }
+    },
+    {
+      "id": "test-short-11",
+      "name": "单页 · 陈知远 · 学术履历",
+      "templateId": "11",
+      "createdAt": "2026-11-23T19:30:00+08:00",
+      "updatedAt": "2026-11-23T19:30:00+08:00",
+      "data": {
+        "fullname": "陈知远",
+        "age": "29",
+        "politicalStatus": "",
+        "phone": "186 1092 7700",
+        "email": "chenzhiyuan@ia.ac.cn",
+        "jobIntention": "计算机视觉 · 助理研究员 / 博士后",
+        "address": "北京市海淀区",
+        "website": "https://scholar.google.com/citations?user=chenzhiyuan",
+        "education": [
+          {
+            "start": "2019-09",
+            "end": "2023-06",
+            "school": "清华大学",
+            "major": "计算机科学与技术（博士）",
+            "courses": "多模态医学影像分析、弱监督分割、医学图像配准、统计学习"
+          },
+          {
+            "start": "2015-09",
+            "end": "2019-06",
+            "school": "浙江大学",
+            "major": "软件工程（本科）",
+            "courses": "数据结构、机器学习、数字图像处理、概率统计"
+          }
+        ],
+        "experience": [
+          {
+            "start": "2023-07",
+            "end": "至今",
+            "company": "中国科学院自动化研究所",
+            "position": "助理研究员",
+            "description": "负责多模态医学影像分割课题，主导 3 项院内基金；搭建 12 万例标注数据管线，把标注周期从 6 周压到 9 天。与协和医院放射科合作，模型在肺结节检出任务上敏感度 94.2%，已进入临床试用。"
+          }
+        ],
+        "projects": [
+          {
+            "name": "多模态肺结节分割与随访系统",
+            "start": "2023-09",
+            "end": "2025-06",
+            "role": "课题负责人",
+            "description": "融合 CT、病理与电子病历三模态，设计缺失模态鲁棒训练策略；系统在 3 家医院部署，累计服务 2.1 万例随访。"
+          }
+        ],
+        "campus": [],
+        "papers": [
+          {
+            "title": "Cross-Scale Pseudo-Label Correction for Weakly Supervised Medical Image Segmentation",
+            "journal": "IEEE Transactions on Medical Imaging",
+            "date": "2025-03",
+            "authorOrder": "第一作者",
+            "indexType": "SCI Q1 · CCF-B",
+            "doi": "https://doi.org/10.1109/TMI.2025.0001"
+          }
+        ],
+        "patents": [],
+        "copyrights": [],
+        "skills": "Python, PyTorch, MONAI, ITK, OpenCV, NumPy, Pandas, LaTeX, Git, Docker, Linux, 医学影像配准",
+        "honors": "国家奖学金（2022）\n清华大学优秀博士论文（2023）",
+        "certificates": "大学英语六级（CET-6，621）\n全国计算机等级考试三级（数据库技术）",
+        "selfIntro": "研究方向是多模态医学影像的弱监督学习，关注标注成本高、模态缺失这两类真实临床约束。做课题的习惯是先跑通数据与评价口径，再动模型；代码与实验记录全部开源，方便合作者复现。",
+        "avatar": "data:image/jpeg;base64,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"
+      }
+    },
+    {
+      "id": "test-long-11",
+      "name": "多页 · 陈知远 · 学术履历",
+      "templateId": "11",
+      "createdAt": "2026-11-23T19:30:00+08:00",
+      "updatedAt": "2026-11-23T19:30:00+08:00",
+      "data": {
+        "fullname": "陈知远",
+        "age": "29",
+        "politicalStatus": "",
+        "phone": "186 1092 7700",
+        "email": "chenzhiyuan@ia.ac.cn",
+        "jobIntention": "计算机视觉 · 助理研究员 / 博士后",
+        "address": "北京市海淀区",
+        "website": "https://scholar.google.com/citations?user=chenzhiyuan",
+        "education": [
+          {
+            "start": "2019-09",
+            "end": "2023-06",
+            "school": "清华大学",
+            "major": "计算机科学与技术（博士）",
+            "courses": "多模态医学影像分析、弱监督分割、医学图像配准、统计学习"
+          },
+          {
+            "start": "2015-09",
+            "end": "2019-06",
+            "school": "浙江大学",
+            "major": "软件工程（本科）",
+            "courses": "数据结构、机器学习、数字图像处理、概率统计"
+          }
+        ],
+        "experience": [
+          {
+            "start": "2023-07",
+            "end": "至今",
+            "company": "中国科学院自动化研究所",
+            "position": "助理研究员",
+            "description": "负责多模态医学影像分割课题，主导 3 项院内基金；搭建 12 万例标注数据管线，把标注周期从 6 周压到 9 天。与协和医院放射科合作，模型在肺结节检出任务上敏感度 94.2%，已进入临床试用。"
+          },
+          {
+            "start": "2021-09",
+            "end": "2023-06",
+            "company": "清华大学计算机系",
+            "position": "研究助理（博士期间）",
+            "description": "参与国家自然科学基金重点项目，负责弱监督语义分割分支；设计跨尺度伪标签校正方法，在 4 个公开数据集上 mIoU 平均提升 3.8 个点。"
+          }
+        ],
+        "projects": [
+          {
+            "name": "多模态肺结节分割与随访系统",
+            "start": "2023-09",
+            "end": "2025-06",
+            "role": "课题负责人",
+            "description": "融合 CT、病理与电子病历三模态，设计缺失模态鲁棒训练策略；系统在 3 家医院部署，累计服务 2.1 万例随访。"
+          },
+          {
+            "name": "弱监督医学图像开源工具箱",
+            "start": "2022-03",
+            "end": "2024-12",
+            "role": "发起人 · 主要维护者",
+            "description": "面向 scribble / point 标注的统一切割框架，支持 6 类弱标签与 9 种网络结构；GitHub 1.8k stars，被 12 篇论文引用。"
+          },
+          {
+            "name": "跨医院多模态影像联邦学习平台",
+            "start": "2024-01",
+            "end": "2025-09",
+            "role": "技术负责人",
+            "description": "在不共享原始影像的前提下，联合 5 家医院训练分割模型；设计梯度压缩与差分隐私方案，通信量下降 72%，模型 Dice 仅下降 0.8 个点。"
+          }
+        ],
+        "campus": [
+          {
+            "name": "清华大学《机器学习》课程助教",
+            "start": "2020-09",
+            "end": "2022-06",
+            "role": "助教",
+            "description": "连续 4 学期负责 120 人课堂的作业设计与答疑，独立讲授 6 次习题课；参与编写课程实验手册第 3 版。"
+          },
+          {
+            "name": "MICCAI / CVPR 审稿人",
+            "start": "2022-01",
+            "end": "至今",
+            "role": "审稿人",
+            "description": "累计审稿 18 篇，连续两年获 MICCAI 杰出审稿人提名。"
+          },
+          {
+            "name": "中国图象图形学学会 医学影像专委会",
+            "start": "2024-01",
+            "end": "至今",
+            "role": "青年委员",
+            "description": "参与年度学术会议的组织与审稿，负责医学影像分论坛的日程与青年学者邀请。"
+          }
+        ],
+        "papers": [
+          {
+            "title": "Cross-Scale Pseudo-Label Correction for Weakly Supervised Medical Image Segmentation",
+            "journal": "IEEE Transactions on Medical Imaging",
+            "date": "2025-03",
+            "authorOrder": "第一作者",
+            "indexType": "SCI Q1 · CCF-B",
+            "doi": "https://doi.org/10.1109/TMI.2025.0001"
+          },
+          {
+            "title": "Missing-Modality Robust Learning for Lung Nodule Follow-Up",
+            "journal": "MICCAI 2024",
+            "date": "2024-10",
+            "authorOrder": "第一作者",
+            "indexType": "CCF-B 会议",
+            "doi": "https://doi.org/10.1007/978-3-031-00000-0_12"
+          },
+          {
+            "title": "Scribble-Supervised Segmentation with Uncertainty-Aware Consistency",
+            "journal": "CVPR 2023",
+            "date": "2023-06",
+            "authorOrder": "共同第一作者",
+            "indexType": "CCF-A 会议",
+            "doi": "https://doi.org/10.1109/CVPR.2023.00123"
+          },
+          {
+            "title": "A Benchmark for Multi-Modal Medical Image Registration",
+            "journal": "NeurIPS 2022 Datasets & Benchmarks",
+            "date": "2022-11",
+            "authorOrder": "第二作者",
+            "indexType": "CCF-A 会议"
+          },
+          {
+            "title": "Uncertainty-Guided Annotation for 3D Medical Segmentation",
+            "journal": "Medical Image Analysis",
+            "date": "2024-04",
+            "authorOrder": "第一作者",
+            "indexType": "SCI Q1",
+            "doi": "https://doi.org/10.1016/j.media.2024.103456"
+          },
+          {
+            "title": "Towards Clinical Deployment of Weakly Supervised Nodule Detection",
+            "journal": "MICCAI 2023",
+            "date": "2023-10",
+            "authorOrder": "第一作者",
+            "indexType": "CCF-B 会议",
+            "doi": "https://doi.org/10.1007/978-3-031-00000-0_34"
+          }
+        ],
+        "patents": [
+          {
+            "name": "一种基于缺失模态补全的肺结节分割方法",
+            "number": "CN202410123456.7",
+            "date": "2024-08",
+            "type": "发明专利",
+            "status": "实质审查",
+            "inventorOrder": "第一发明人"
+          },
+          {
+            "name": "弱监督医学图像标注与训练一体化装置",
+            "number": "CN202320987654.1",
+            "date": "2023-05",
+            "type": "实用新型",
+            "status": "已授权",
+            "inventorOrder": "第二发明人"
+          },
+          {
+            "name": "一种多模态医学影像配准与融合方法",
+            "number": "CN202510987654.3",
+            "date": "2025-02",
+            "type": "发明专利",
+            "status": "已授权",
+            "inventorOrder": "第一发明人"
+          }
+        ],
+        "copyrights": [
+          {
+            "name": "弱监督医学图像分割工具箱 V1.0",
+            "number": "2024SR0456789",
+            "date": "2024-04"
+          }
+        ],
+        "skills": "Python, PyTorch, MONAI, ITK, OpenCV, NumPy, Pandas, LaTeX, Git, Docker, Linux, 医学影像配准",
+        "honors": "国家奖学金（2022）\n清华大学优秀博士论文（2023）\nMICCAI 杰出审稿人提名（2022、2023）\n中国图象图形学学会优秀学生论文（2022）",
+        "certificates": "大学英语六级（CET-6，621）\n全国计算机等级考试三级（数据库技术）\n高校教师资格证（高等教育学）",
+        "selfIntro": "研究方向是多模态医学影像的弱监督学习，关注标注成本高、模态缺失这两类真实临床约束。做课题的习惯是先跑通数据与评价口径，再动模型；代码与实验记录全部开源，方便合作者复现。",
+        "avatar": "data:image/jpeg;base64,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"
+      }
+    },
+    {
+      "id": "test-short-12",
+      "name": "单页 · 林致远 · 高管摘要",
+      "templateId": "12",
+      "createdAt": "2026-11-23T19:30:00+08:00",
+      "updatedAt": "2026-11-23T19:30:00+08:00",
+      "data": {
+        "fullname": "林致远",
+        "age": "38",
+        "politicalStatus": "中共党员",
+        "phone": "139 1188 6600",
+        "email": "linzhiyuan@retailgroup.com",
+        "jobIntention": "首席运营官 / 运营副总裁",
+        "address": "上海市浦东新区",
+        "website": "https://www.linkedin.com/in/linzhiyuan",
+        "education": [
+          {
+            "start": "2010-09",
+            "end": "2012-06",
+            "school": "中欧国际工商学院",
+            "major": "工商管理硕士（MBA）",
+            "courses": "战略管理、运营管理、组织行为学；交换：IESE Business School"
+          },
+          {
+            "start": "2002-09",
+            "end": "2006-06",
+            "school": "上海交通大学",
+            "major": "工业工程（本科）",
+            "courses": "生产计划、质量管理、运筹学、供应链管理"
+          }
+        ],
+        "experience": [
+          {
+            "start": "2019-04",
+            "end": "至今",
+            "company": "某全国连锁零售集团",
+            "position": "首席运营官（COO）",
+            "description": "统管全国 1,200 家门店与 3 个区域仓，负责 P&L、门店扩张与供应链。推动门店分级运营模型，把坪效后 20% 的门店 18 个月内关停并转，整体坪效提升 23%；牵头仓配一体化改造，履约成本下降 11%，缺货率从 8.6% 降到 3.9%。"
+          },
+          {
+            "start": "2014-03",
+            "end": "2019-03",
+            "company": "某国际快消品牌中国区",
+            "position": "运营总监",
+            "description": "负责华东、华中 6 省的分销与重点客户，管理 260 人团队与 12 亿年营收。重建经销商准入与分级体系，把活跃经销商从 480 家精简到 310 家，单店产出提升 34%；主导 S&OP 月度机制，库存周转从 62 天降到 41 天。"
+          },
+          {
+            "start": "2008-07",
+            "end": "2014-02",
+            "company": "某战略咨询公司",
+            "position": "项目经理",
+            "description": "服务零售与消费品客户，交付 14 个运营改善项目；其中某区域超市连锁的品类优化项目，帮助客户 12 个月内毛利率提升 2.4 个百分点。"
+          }
+        ],
+        "projects": [
+          {
+            "name": "全国门店分级运营体系",
+            "start": "2020-06",
+            "end": "2022-12",
+            "role": "项目发起人 · 总负责",
+            "description": "建立选址、坪效、客流、履约四维评分模型，把 1,200 家门店分为 A/B/C 三档并匹配不同投入策略；C 档门店改造后平均坪效提升 19%。"
+          },
+          {
+            "name": "区域仓配一体化改造",
+            "start": "2021-03",
+            "end": "2023-09",
+            "role": "项目总负责",
+            "description": "整合 7 个城市仓为 3 个区域中心仓，重构干线班次与门店补货算法；履约成本下降 11%，次日达覆盖率从 72% 提升到 94%。"
+          }
+        ],
+        "campus": [],
+        "papers": [],
+        "patents": [],
+        "copyrights": [],
+        "skills": "P&L 管理, 战略规划, 供应链, 门店运营, S&OP, 组织设计, 数据分析, 变革管理, 跨区域团队管理, 英文商务谈判",
+        "honors": "集团年度最佳管理者（2022）\n中国连锁经营协会运营创新奖（2021）",
+        "certificates": "六西格玛黑带（2016）\nPMP 项目管理专业人士（2013）",
+        "selfIntro": "15 年零售与快消运营，管过 1,200 家门店、30 亿盘子和 1,000 人团队。擅长把模糊的增长目标拆成门店、品类、履约三段可执行的指标；遇到问题先看数据口径和一线现场，再谈组织与流程。",
+        "avatar": "data:image/jpeg;base64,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"
+      }
+    },
+    {
+      "id": "test-long-12",
+      "name": "多页 · 林致远 · 高管摘要",
+      "templateId": "12",
+      "createdAt": "2026-11-23T19:30:00+08:00",
+      "updatedAt": "2026-11-23T19:30:00+08:00",
+      "data": {
+        "fullname": "林致远",
+        "age": "38",
+        "politicalStatus": "中共党员",
+        "phone": "139 1188 6600",
+        "email": "linzhiyuan@retailgroup.com",
+        "jobIntention": "首席运营官 / 运营副总裁",
+        "address": "上海市浦东新区",
+        "website": "https://www.linkedin.com/in/linzhiyuan",
+        "education": [
+          {
+            "start": "2010-09",
+            "end": "2012-06",
+            "school": "中欧国际工商学院",
+            "major": "工商管理硕士（MBA）",
+            "courses": "战略管理、运营管理、组织行为学；交换：IESE Business School"
+          },
+          {
+            "start": "2002-09",
+            "end": "2006-06",
+            "school": "上海交通大学",
+            "major": "工业工程（本科）",
+            "courses": "生产计划、质量管理、运筹学、供应链管理"
+          }
+        ],
+        "experience": [
+          {
+            "start": "2019-04",
+            "end": "至今",
+            "company": "某全国连锁零售集团",
+            "position": "首席运营官（COO）",
+            "description": "统管全国 1,200 家门店与 3 个区域仓，负责 P&L、门店扩张与供应链。推动门店分级运营模型，把坪效后 20% 的门店 18 个月内关停并转，整体坪效提升 23%；牵头仓配一体化改造，履约成本下降 11%，缺货率从 8.6% 降到 3.9%。"
+          },
+          {
+            "start": "2014-03",
+            "end": "2019-03",
+            "company": "某国际快消品牌中国区",
+            "position": "运营总监",
+            "description": "负责华东、华中 6 省的分销与重点客户，管理 260 人团队与 12 亿年营收。重建经销商准入与分级体系，把活跃经销商从 480 家精简到 310 家，单店产出提升 34%；主导 S&OP 月度机制，库存周转从 62 天降到 41 天。"
+          },
+          {
+            "start": "2008-07",
+            "end": "2014-02",
+            "company": "某战略咨询公司",
+            "position": "项目经理",
+            "description": "服务零售与消费品客户，交付 14 个运营改善项目；其中某区域超市连锁的品类优化项目，帮助客户 12 个月内毛利率提升 2.4 个百分点。"
+          },
+          {
+            "start": "2006-07",
+            "end": "2008-06",
+            "company": "某区域连锁超市",
+            "position": "区域运营经理",
+            "description": "负责 38 家门店的日常运营与损耗管理，带 12 名店长；推行生鲜日报与损耗预警，区域损耗率从 4.1% 降到 2.7%，年度利润提升 1,800 万元。"
+          },
+          {
+            "start": "2004-07",
+            "end": "2006-06",
+            "company": "某连锁超市",
+            "position": "门店店长",
+            "description": "负责 1 家 2,400 平米卖场的全盘经营，带 45 人团队；重做动线与堆头陈列，开业 12 个月销售额提升 28%，人效提升 15%。"
+          },
+          {
+            "start": "2002-07",
+            "end": "2004-06",
+            "company": "某第三方物流公司",
+            "position": "运营专员",
+            "description": "负责华东区域 26 条配送线路的排班与成本核算；用 Excel 重建线路成本模型，单均配送成本下降 9%，准点率从 88% 提升到 96%。"
+          }
+        ],
+        "projects": [
+          {
+            "name": "全国门店分级运营体系",
+            "start": "2020-06",
+            "end": "2022-12",
+            "role": "项目发起人 · 总负责",
+            "description": "建立选址、坪效、客流、履约四维评分模型，把 1,200 家门店分为 A/B/C 三档并匹配不同投入策略；C 档门店改造后平均坪效提升 19%。"
+          },
+          {
+            "name": "区域仓配一体化改造",
+            "start": "2021-03",
+            "end": "2023-09",
+            "role": "项目总负责",
+            "description": "整合 7 个城市仓为 3 个区域中心仓，重构干线班次与门店补货算法；履约成本下降 11%，次日达覆盖率从 72% 提升到 94%。"
+          },
+          {
+            "name": "品类结构与定价优化",
+            "start": "2017-03",
+            "end": "2018-12",
+            "role": "项目负责人",
+            "description": "基于 18 个月 POS 数据重做品类角色与价格带，淘汰 1,100 个低效 SKU，引入 320 个高潜新品；品类毛利率提升 2.1 个百分点，库存周转加快 9 天。"
+          },
+          {
+            "name": "自有品牌孵化",
+            "start": "2016-01",
+            "end": "2017-06",
+            "role": "项目发起人",
+            "description": "从 0 搭建自有品牌选品、代工与质检流程，首批 18 个 SKU 覆盖纸品、粮油与零食；上市 12 个月贡献毛利 4,200 万元，复购率高于同品类 12%。"
+          },
+          {
+            "name": "门店数字化巡检",
+            "start": "2023-01",
+            "end": "2024-06",
+            "role": "项目总负责",
+            "description": "把陈列、效期、卫生三类巡检搬到移动端，照片留痕与问题闭环；巡检覆盖率从 61% 提升到 98%，问题平均关闭时间从 5.2 天降到 1.4 天。"
+          }
+        ],
+        "campus": [
+          {
+            "name": "中欧 MBA 运营管理俱乐部",
+            "start": "2011-09",
+            "end": "2012-06",
+            "role": "主席",
+            "description": "组织 8 场供应链主题分享与 2 次企业参访，参与人数累计 600+。"
+          }
+        ],
+        "papers": [],
+        "patents": [],
+        "copyrights": [],
+        "skills": "P&L 管理, 战略规划, 供应链, 门店运营, S&OP, 组织设计, 数据分析, 变革管理, 跨区域团队管理, 英文商务谈判",
+        "honors": "集团年度最佳管理者（2022）\n中国连锁经营协会运营创新奖（2021）\n中欧 MBA 优秀毕业生（2012）\n上海市商业联合会 运营管理先进个人（2018）",
+        "certificates": "六西格玛黑带（2016）\nPMP 项目管理专业人士（2013）\n高级经济师（2019）",
+        "selfIntro": "15 年零售与快消运营，管过 1,200 家门店、30 亿盘子和 1,000 人团队。擅长把模糊的增长目标拆成门店、品类、履约三段可执行的指标；遇到问题先看数据口径和一线现场，再谈组织与流程。",
+        "avatar": "data:image/jpeg;base64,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"
+      }
+    },
+    {
+      "id": "test-short-13",
+      "name": "单页 · 王建国 · 技能工种",
+      "templateId": "13",
+      "createdAt": "2026-11-23T19:30:00+08:00",
+      "updatedAt": "2026-11-23T19:30:00+08:00",
+      "data": {
+        "fullname": "王建国",
+        "age": "42",
+        "politicalStatus": "群众",
+        "phone": "136 8800 4521",
+        "email": "wangjianguo.work@163.com",
+        "jobIntention": "高级电工 / 设备维修技师",
+        "address": "成都市龙泉驿区",
+        "website": "",
+        "education": [
+          {
+            "start": "2000-09",
+            "end": "2003-06",
+            "school": "成都机电工程学校",
+            "major": "机电一体化（中专）",
+            "courses": "电工基础、电气控制、PLC、机械制图、液压气动"
+          }
+        ],
+        "experience": [
+          {
+            "start": "2015-03",
+            "end": "至今",
+            "company": "成都某汽车零部件有限公司",
+            "position": "设备维修班长",
+            "description": "带 6 人班组负责 3 条冲压线与 2 条焊装线的电气维护。主导冲压线 PLC 程序改造，把换模调试从 45 分钟压到 18 分钟；建立设备点检与备件台账，年度非计划停机从 126 小时降到 41 小时。"
+          },
+          {
+            "start": "2008-05",
+            "end": "2015-02",
+            "company": "成都某食品机械厂",
+            "position": "维修电工",
+            "description": "负责灌装线、包装线的日常检修与技改；独立完成 12 台老旧设备的变频改造，单台节电约 18%；带 3 名学徒完成低压电工取证。"
+          },
+          {
+            "start": "2003-07",
+            "end": "2008-04",
+            "company": "成都某物业公司",
+            "position": "维修电工",
+            "description": "负责 3 个住宅小区的配电、水泵与消防设备巡检；处理业主报修累计 2,000 余次，零安全事故。"
+          }
+        ],
+        "projects": [
+          {
+            "name": "冲压线电气系统改造",
+            "start": "2022-03",
+            "end": "2023-08",
+            "role": "现场负责人",
+            "description": "把 2 台老式继电器控制柜改为 PLC + 触摸屏控制，保留手动应急回路；改造后故障率下降 62%，备件成本每年节省约 8 万元。"
+          },
+          {
+            "name": "空压站节能改造",
+            "start": "2020-06",
+            "end": "2021-05",
+            "role": "电气负责",
+            "description": "加装变频器与压力闭环控制，按用气峰谷自动切机；空压站年耗电从 96 万度降到 71 万度。"
+          }
+        ],
+        "campus": [],
+        "papers": [],
+        "patents": [],
+        "copyrights": [],
+        "skills": "低压电气维修, 高压设备巡检, PLC（西门子 S7-200/1200）, 变频器调试, 液压气动, 电气识图, 二次回路, 焊工, 设备点检, 备件管理",
+        "honors": "成都市职工技能大赛电工组二等奖（2023）\n公司年度优秀员工（2019、2021、2024）",
+        "certificates": "低压电工作业证（安监局，复审有效）\n高压电工作业证\n熔化焊接与热切割作业证\n特种设备作业人员证（叉车）",
+        "selfIntro": "12 年工厂设备维护，熟悉冲压、焊装、灌装线的电气与液压故障排查。习惯先断电挂牌、再按图纸分段测量；修完必做点检记录和备件消耗复盘，尽量把突发故障变成计划检修。",
+        "avatar": "data:image/jpeg;base64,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"
+      }
+    },
+    {
+      "id": "test-long-13",
+      "name": "多页 · 王建国 · 技能工种",
+      "templateId": "13",
+      "createdAt": "2026-11-23T19:30:00+08:00",
+      "updatedAt": "2026-11-23T19:30:00+08:00",
+      "data": {
+        "fullname": "王建国",
+        "age": "42",
+        "politicalStatus": "群众",
+        "phone": "136 8800 4521",
+        "email": "wangjianguo.work@163.com",
+        "jobIntention": "高级电工 / 设备维修技师",
+        "address": "成都市龙泉驿区",
+        "website": "",
+        "education": [
+          {
+            "start": "2000-09",
+            "end": "2003-06",
+            "school": "成都机电工程学校",
+            "major": "机电一体化（中专）",
+            "courses": "电工基础、电气控制、PLC、机械制图、液压气动"
+          }
+        ],
+        "experience": [
+          {
+            "start": "2015-03",
+            "end": "至今",
+            "company": "成都某汽车零部件有限公司",
+            "position": "设备维修班长",
+            "description": "带 6 人班组负责 3 条冲压线与 2 条焊装线的电气维护。主导冲压线 PLC 程序改造，把换模调试从 45 分钟压到 18 分钟；建立设备点检与备件台账，年度非计划停机从 126 小时降到 41 小时。"
+          },
+          {
+            "start": "2012-03",
+            "end": "2015-02",
+            "company": "成都某包装材料有限公司",
+            "position": "电气维修技师",
+            "description": "负责 2 条瓦楞纸板线与 1 条印刷线的电气维护；把主传动直流调速改为变频控制，断纸率下降 35%；建立电机绝缘与温升台账，提前更换 7 台隐患电机。"
+          },
+          {
+            "start": "2008-05",
+            "end": "2012-02",
+            "company": "成都某食品机械厂",
+            "position": "维修电工",
+            "description": "负责灌装线、包装线的日常检修与技改；独立完成 12 台老旧设备的变频改造，单台节电约 18%；带 3 名学徒完成低压电工取证。"
+          },
+          {
+            "start": "2003-07",
+            "end": "2008-04",
+            "company": "成都某物业公司",
+            "position": "维修电工",
+            "description": "负责 3 个住宅小区的配电、水泵与消防设备巡检；处理业主报修累计 2,000 余次，零安全事故。"
+          },
+          {
+            "start": "2001-07",
+            "end": "2003-06",
+            "company": "成都某机电设备维修部",
+            "position": "实习电工",
+            "description": "跟随师傅参与水泵、行车与配电柜检修，独立完成控制箱二次接线与绝缘测试；两年间累计出勤 420 次，未发生一起人身或设备事故。"
+          }
+        ],
+        "projects": [
+          {
+            "name": "冲压线电气系统改造",
+            "start": "2022-03",
+            "end": "2023-08",
+            "role": "现场负责人",
+            "description": "把 2 台老式继电器控制柜改为 PLC + 触摸屏控制，保留手动应急回路；改造后故障率下降 62%，备件成本每年节省约 8 万元。"
+          },
+          {
+            "name": "空压站节能改造",
+            "start": "2020-06",
+            "end": "2021-05",
+            "role": "电气负责",
+            "description": "加装变频器与压力闭环控制，按用气峰谷自动切机；空压站年耗电从 96 万度降到 71 万度。"
+          },
+          {
+            "name": "焊装线机器人工作站电气集成",
+            "start": "2018-09",
+            "end": "2019-12",
+            "role": "电气负责",
+            "description": "完成 6 台焊接机器人的供电、接地与安全回路，配置双通道急停与光栅联锁；工作站通过客户验收，连续 3 年零安全事故。"
+          },
+          {
+            "name": "设备点检数字化",
+            "start": "2016-03",
+            "end": "2017-08",
+            "role": "现场推进",
+            "description": "把纸质点检表改成扫码打卡，异常自动推送到维修群；点检漏项从每月 23 项降到 2 项，备件月结时间从 3 天缩到半天。"
+          },
+          {
+            "name": "空压机余热回收",
+            "start": "2024-03",
+            "end": "2025-05",
+            "role": "电气负责",
+            "description": "回收空压机余热用于车间热水，加装换热与温控回路；年节省天然气费用约 11 万元，投资回收期 1.6 年。"
+          }
+        ],
+        "campus": [],
+        "papers": [],
+        "patents": [],
+        "copyrights": [],
+        "skills": "低压电气维修, 高压设备巡检, PLC（西门子 S7-200/1200）, 变频器调试, 液压气动, 电气识图, 二次回路, 焊工, 设备点检, 备件管理",
+        "honors": "成都市职工技能大赛电工组二等奖（2023）\n公司年度优秀员工（2019、2021、2024）\n龙泉驿区技术能手（2022）\n成都市龙泉驿区 首席技师（2024）",
+        "certificates": "低压电工作业证（安监局，复审有效）\n高压电工作业证\n熔化焊接与热切割作业证\n特种设备作业人员证（叉车）\nISO 9001 内审员\n建（构）筑物消防员（初级）",
+        "selfIntro": "12 年工厂设备维护，熟悉冲压、焊装、灌装线的电气与液压故障排查。习惯先断电挂牌、再按图纸分段测量；修完必做点检记录和备件消耗复盘，尽量把突发故障变成计划检修。",
+        "avatar": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/4gHYSUNDX1BST0ZJTEUAAQEAAAHIAAAAAAQwAABtbnRyUkdCIFhZWiAH4AABAAEAAAAAAABhY3NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAA9tYAAQAAAADTLQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlkZXNjAAAA8AAAACRyWFlaAAABFAAAABRnWFlaAAABKAAAABRiWFlaAAABPAAAABR3dHB0AAABUAAAABRyVFJDAAABZAAAAChnVFJDAAABZAAAAChiVFJDAAABZAAAAChjcHJ0AAABjAAAADxtbHVjAAAAAAAAAAEAAAAMZW5VUwAAAAgAAAAcAHMAUgBHAEJYWVogAAAAAAAAb6IAADj1AAADkFhZWiAAAAAAAABimQAAt4UAABjaWFlaIAAAAAAAACSgAAAPhAAAts9YWVogAAAAAAAA9tYAAQAAAADTLXBhcmEAAAAAAAQAAAACZmYAAPKnAAANWQAAE9AAAApbAAAAAAAAAABtbHVjAAAAAAAAAAEAAAAMZW5VUwAAACAAAAAcAEcAbwBvAGcAbABlACAASQBuAGMALgAgADIAMAAxADb/2wBDAAYEBAUEBAYFBQUGBgYHCQ4JCQgICRINDQoOFRIWFhUSFBQXGiEcFxgfGRQUHScdHyIjJSUlFhwpLCgkKyEkJST/2wBDAQYGBgkICREJCREkGBQYJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCT/wAARCADIAMgDASIAAhEBAxEB/8QAHAAAAQQDAQAAAAAAAAAAAAAAAgABAwYEBQcI/8QAOhAAAQMDAgQEBAQEBgMBAAAAAQACAwQFERIhBjFBUQcTYYEiMnGRFCOhsRVCUsEWYnKC0fA0Q+Lh/8QAGwEAAgMBAQEAAAAAAAAAAAAAAAECBQYEAwf/xAAqEQACAQMEAgEEAgMBAAAAAAAAAQIDBBEFEiExE0FRFCIyYZHwQoGh8f/aAAwDAQACEQMRAD8AwcYT6UZakGrZmIBa1FjKINTtblMBhyTtbnmpNONsJNHZAAhp7IsbIgiDEDIw08k5AAy4ho7laHijjah4Zb5bmfiKkjIiDgMepXMrxx9e7zK7y6g00PRkJLdvrnJXFcX1Ok8ds7rewqVlu6R12svdsoBmprYYxyzqzv7Kt1nifbaSqMTKeSojH/sicN/pnC5P5jmu1yvdk778yohVxufjkO43KramqVJfisFrT0qlH8nk6fP4rxxyB0VAXwnmHu0vH75W5tPiJZLqdGqWnf1bK0AjHuuLzRSndrmuHbO/ssYzyQHBBb6rzhqVVPL5Jz0yjJYSwej6K5UdzZrpKmKZo2Ok8uyyi1cG4a4tks1Q2VoLnMYWtbnAJJ79ArlavE+okLWTUrZgTjIkDXD74yrOjfwklu7Kutp04v7OUdGLUOnHJY9qu1JeKbzqVztjhzHDDmnsVl433C7otSWUV8ouLwwC3KEjAUqEjKkQIgD2ToiMJiEBkAoQMHCkAynDUwI9ISUunZJMi2DpyN0+E+E7QcqJMYI2pae6IN6oALTsmAwpGjbKcNHNICMDJWk4u4opuGbcXPkBqpARFGMZPqew9VuLjVRW6hmrJnhkcTC4k+i87Xy7VV8r56yoeXOe/bO+kdGj6BcF9deGOI9s77Cz88t0ukNW18lwqpJ5nebNK4uceigZIyN2zhqPVRtDI26Q9xe7mR27KRracN/MDmEjYndZ1vPLNMljhBujdIQDkk7tztqWKWsGRNE5gz8zTnH1ROmkYNBPmRZwCOYQOa57gW5zy+qiMjdLJCfheXN7qRs4laQ4899+ilZQSSD5TvuhkoJIXYLSjI8MxCAHbfCVkQF7Pja4+3RRvj+LcLNpJIRhoy0987FCFgsXDXGNbYqlkhPnQjDXscdy3/v2XZ7XdKS9UMdZRv1xPHuD2PqvPbnRGVp+U91aeAeIXWC8imneTS1ZDHb7Nd0d/wA/VWlheOEtk3wysv7JVIucFyv+nZdKRZ1R6cJcwtAZsiLc9EDhjKnIxyQuAxyTAiA2SARaT0SweeUCGISRcwUkABg4ynAOcqTCZrd0sjHA1Ims6FM0YKlaMpAMGckbWog1EGoAoHi/dRSWWC3scfMq5N8dGt3P64XF5XkuDG7hv/SumeNDg65UEQBDhEXE55gnb9iuava1uWsySMZOOazWozcq7XwanTYKNBfseJjSTz2HTfJW3tnDlxurh5ULtJ6lbvgrhCSvcyepYQ1xyMrsNosNPRta2ONufoqercbXhF5QtNyzI5jbfCWomAkq5A30W2PhS1jQIhqP+ZdfpaFpAyBlZ0FubqBwufzzZ2q1ppdHJaDww8tp/EMAPQAI6/wzjfE5zQNRG2266/NRNLdgd/RY01EBGRjYIdWY1Qp9YPOV88Oamky8DIx0CqNXa5rbIfNiOB1XqCvtzZWu1NDhyVF4l4ViqIXHywT+6nTuX7PGrZxx9pxHWx7NQ3A25KXUQwN1ZaQHNPZZfENklstTyPlv2WsjmywDPLYLvjLKyirlFxeGeg+D7h/FOHaKpMmtxjDXHOcEbFbnCqHhS5r+FGYO7ZXtP/fdXHktdQlupxb+DG3ENtWUV8gY3QkZKkznom07r1PAEtQlqMhMRhMCMg4SUmNkkxDEbIWkgqXTsm04URiAypGDZM0ZClY3KAHARBicBG0Z5oGcX8ZWPbxBA4/KacY+5VLtdIKmtjaRkEgldN8aqTDbdVdMvjJ+xVE4ZpnS3CFrASSRssvqK21pGr017qMDsNlpGQUsLWtAwByVwpIBpDueyrtvZ5cLWnmAFaKEZYASBhZuWWzWQwkbGlIaRgA/3WxyMZHNYlLG0gcsrYR0oc34XgntlekIsJNAOJ05J3+ix5XgsO2xWc+jcAMkDKhmpo49gQ7uFNxkJSRpp2MGQ3ZaO6U4AzjZWGqDG7lzQB6rRV08cgcGSNfjnpOcLx2tdok5I5f4iWuN9Dq0DnlcfqIvLkDeWeYXfOMaQ1dukDBqI3wuJ19IWzuce+FYWzzHBUXkcTydg8II8cKE75M7uY+iu+hV3w2pPw3B1Fz+PU/cdyrNpW1tltpRX6MNdPdWk/2RBuEiMKXGEzm5XscxC4Z3TEZUhaUxG/JMAC3ZJFpO+EkxDY2S2R4wNwkG7pAM0KZgwEmsUrWBIkMzB2wpQxMGdEYHRAyh+MdCZ+EhO0b087XH6Hb+6o3hvTNlrJZMfIBhdV40/D19unsbtHnVULnM18sjlg98hc48M6aSKsrYpRpfHhrh2IJCy+r1ISqNRfK7Nbo1GpCnGU1w+i7XGtqqVkUdFHrmkOx/pWNS2Xief/xpi17t8vkO3thbeVgpAKiTZreuFhO43uzaasms1sjkZSRl5dPq+PHRoHNUlN+oo0Mkmt0mSUsPGtlqBJPWiVh+Zrm5HsVa7ZfaiUgzjS888ciqRw34lX7iY1U1RbKc0lKxrpJImlhycZABc4O69QSB05K2QvbO2KoDAI5MOa4ciD1SquS/JE6G1rMWb+a6vjjDtZO3VV663a51MLo6CTRK7k4jK3txpIYreyUZcSFXa2rmoGxthiYZJ3Bseo4H1J6AdSoKbzwerSaNO3gviisJqJL08NO5a4k59srFn4cudA4vin0zNyQQc59MdlrX8a8c/wCI/wCAxxsicajRqZCHR+V/UCcnlvnOFumcR3H8Y+iudMwlhw2ohB0v9V0Sc4rk5IqEm9uRi59VSAytw4t+IevIrjXEUHk3OenaMnzMAD1K7xJTYh16cBwXJ57PJcuOJIzpbFDJ5sjnDYNG/LqpUJJNv0eVzFySS7OvWKjNDZKCmI3jgY0/ZZpCxLLcjdKV7zG9vlv0AvGC4d1n6Ft7erGrTU4dMwF1QnQqyp1O0RYQlpCkIwU2Mr2OciJTcyjITaNtkCGASTuCSkIRCdrQiDU4akSHAypmDdA0bqZgykMQbuiAx0RNZlSBgyo5Gkaq526OrqIHyMBA2zj3VItFBHb+KLyyM6mOkY5pxjYgldLeGtDXOwWtcNX+k7H9CqhdoIqS8tLWFj3tIfnrg7Y+5WR1Sk6dzJ+pcm50msq1nH5hx/f5LG2ijqqUMcwOGOqhisHkOJja3ffsQs+zyh0LepW8ijbKM4yqVJ5L1dFagsT9bWhwa0H5WDb3KnrYmsLWMxhh7deqsD4xFGSBuqzLUedWeSM/NuU5c8EkjaXCJxto36LDjphV03l6i17Rtg4Wxq4nPt7egK1dqnJq/JJOofqhrDyPsZtpm+UylwHISDKTbE1r9b2tJ/07KytjbzxlQ1R09NlJ5IMrN1YGU5AAGnoqZw/boZeKLlI9pJexgZttnG6ud9laInH0Wr4bbBFrqnMGsOcdR/mIGAB3U4cRZ4tJzWfRsLdTCmpGtAxndZGO6kZH5cbGc8AAp9IW7tKXioxh8I+cX9f6i4nV+X/4QaclMW4UmnB35JELoOQge3CAc1O7lugDdkwAxkEJI9KSYhEdk7GIsYOETRgZwkMNowjAKZgypQ3ukSE0YRgbpAbKQN2CQxCMOaQRsRgqr3+3mGNxaAfKeHA9QCMfbkrW1DWUENfTvilYCS0gO6gqu1Cy+oiscNf3BaaXqH0smpcxl/cleslXgMzuCrfST6mjcKh2gloMbuYP2VppJi1gyVi5cNm9pyyja1kpMJA7Kh1fFdqtc1MJ5Q2aRxGMHGeu/RXSSUPjxlVys4Yt9TO+T8OA55y7BOD7JJ57PbOEZ1x44oIbSNckXlxjO3Naey8RUF2/Cz0khL5JNstLSO+x3Tx8FWtkzyI3nSMta5xIB9As232SioKgTsga2XlrO59lORGLLVFNlg1c8LFrZ/hPPZAZwGBYVZKXMO4x1UM+hyK7faguZg/zH9FnWqjAZCDpPlx74HI81r5oxWXOnhd8TXPAI7jr+itIjZGNEbGsaOQaMBXelWXlaqy6i/5M3rOoOgnSiuZLv4REW+iEtUunJSLFq0YxoxyzKEtyp3YCjLcboyLBE5o5IC3ZTO9QhwCmIiDe6SkxjISTDAwbhE0bItJRMbjdJjQTBhSgbZTMbkZUgBUWyQgMbI2p9OfojY3CWQwLTyUjBvhINypWsSyNIplfELff54nABkp85n0PP9crYU82pukHcLJ4vtX4y2GtiIbPRgyA/wBTOo/TKrNuuomDHgjJ2Kxuq23iqt+nybzR7rzUEn2uGbO8Xeqt8AfT0ktUW7lseMge6rk/GN8rCGwW+SFnQNc0v/dW6KVsjC1w59Vrai0ASeZFGA7o4KuhJey7pqKeWaV/EfEsjPL/AAVS1w+ZzWta5w9Shp+Lb7CRHJbzPq2DdTQ4fqtsKe5OcWPLSzvvusyktrYPjcxoP6qcpRR6zdNrCMi3VdXPTNNXD5Mp5s1Zx7pVVWGjTq5IqiciMvGwAwFVrnc3RxuyfidyC848s5ZYijd8PMNbdpqrAMdO3SD/AJj/APmVYzjKxuHreyistMGbulYJXkjcucM/py9lm6PRbmwoeGio++z53qVz57iU/XS/0R4wlhGRhMeWy7cnAQOZk5QuxyU5GyjLRlMCEgKMDBU5ZugczfKBNAEAhJGBskmRFhOOyLZJrRq5pDRIwdFkNbkKJrQFkRtyosmhNajYzfdOGqRjVAkkIM5KRrMhIDJWJer5b+G7ZLcrnUNgpohuTzcejWjqT2SbS5ZKMW3hGBxjf6Dh+zuFa5xkrc0sEMYy+V7hjYdhnJPQLlDaia2y+Y3JjPMLX0fE1V4i8f1N1la6OmoaSX8JBnPlgjSP9xyST/wFajbRUUodgEELLatX8k1jo2Gj2/ig89m7sN2guNO0tcNbeY6qwxOhLcnGVyd8VTa5zJTvcw+nIrOZxpVxY8yME9SFU7OcoulUa7OoGSLIB04WPUSxAHSAFz08eSlmkROWJU8W11SC2NugnqeibhkfmLJxDfoaOMwscC49AqvB51dIaibYfyjsoKOimrajXK5zyTkklWYUAhpTgY2QsR6INuXZbeEuIqLiC2ujpg+OehIp6iCQYfG4DY+rXDcHqFucLhF3v9T4fcbW29wNdJDW0TG1UOceaBsfcDTj6LtVkvtv4ktsVytlQ2enkHT5mO6tcOhC2tpXU44faMFe2zpzbXTMpzUDm7bbKfAQPZldmTgaMc7KJw6qYgg8kDh1U0yIAKF25RHZCDugAMFJG4bJIEI7DKTBlIZ5I2j7oGSsGdlkR7KGJpJ5LFvPEtn4bgMt2uNPSjGQxzsvd9Gjc/Zecmkss9IRbeEbVvMbJquspbdAaitqYKaFvOSZ4Y0e5XFuJ/H+Z5fBw1QiFvIVVUA53szkPcn6Llt5v91v9Qam6V9RVykkjzHkhuew5AegXDVvYR4jyWVHTpy5nwd44i8eeHrUTFaoJrtMMjWPy4gfqRk+w91xnjPjq7cb1zai4yNZFHtFTxZEcffAPMnqSq+1u2eZQnJVfVuZ1OH0WdG0p0uUuTofgyWsvVYXdYmD21FdQoIQx09A8Na+meWgDqzm0/Yj3XHvC6rFNxJ5LjtUQOaP9QIP9iu1V0LmtgvEIyWt8qcd29D7b/dcN1S30sr0WFrU2VMP2am62vU1xDVX5bVk5c3ZdEYyOrh1DByFq5Lbh7hpBH0VUi1ZVP8ADjWs8zUC07oG2sN5DZWn+FSA6STozySfQAODQ3GeqlkMGLZ7aGtBLd1lXZpMUdJG0ulqZGxADoCdz7DJW0DGUlPnYYHNY1ohNXcJrjIPy6ZpbHn+ojc/b91KjT8k0iFaeyDZy3xxa3+I27SAA1srRjsNCqXB/Gt14LuH4u3yB0b8CanfvHKPUd+xVg8Xa0VN3pYs5McTnn/c7/5VAwrvc4yzEotqlHEj0JYPHXh26ER3OGe1SnG7vzIz/uAyPcLoFJX0lypxUUNVBVQnk+F4e37hePWbfTqtjarzcLHUiottbPSSDB1RPLdWOhHIj0K7ad/JfmslfV02L/B4PWTmqNwC41w94618BZFfqNlZHneeABkgHq35T+i6bYuL7HxPGDba+KSQjJgcdMjfq07+42VjSuIVPxZV1rWpS/JcG1LQUBACkxjZCea6DlAPZJO7YpIFgGqqaaggdUVlRDTwt5ySvDWj3KoV98bLBa9Udtilucw21N/LjB+pGT7BcZv/ABNd+Ip2yXSulqSwYaHbBv0A2WqwSqerqEnxBYL6jpcVzUeS7X7xe4qvOWMrBb4Tt5dINB93fN+qpss81Q8vmkdI47lzjklDpRhq4Z1JT5kyyp0oQWIrAIbsmI3R4Cjk8xnxMwcdD1UCZK4fCPRBjqkydsuxy13VpRHdAGz4ZrDQX6gqR/LMGn6O2P7r0nYHtmgkp5Rqa7Yg9ivLVPIWODgcOacj6r0tw5VNljpapuzZ4mvH0IBC9IHnMlYySz1xpH58p28bu47LLkOp2tp9VqeI+PeH5LxFY/jmnY7E1RHjRTOxsM9TnY9s887LbQxebTte1weOWW7gqpuaHjlmPRb21fyRw+xOkcBnTuoGtJkL34yFkmJ52wnfSuEZIC5mdZqK+eSplbTxDJccAeq3FVTNtVk8hp305OepKq974touC5o5ZqY11VqGuFr9JiYeZJwfi5YHbstrVcSUPEtoir7dMXwyu0kOGHMcObXDoQrWzo7FufbKi9rbntj0jhHHkxqOKqsZ2jayMezQf7qsubpP0WzvFQaq711QTnXUPI+mo4/RYZAeN+a932c66ImDIRDfZC4iH5jz5Acynia9x1OAaOjevuojJACOSdrnMILXEOG4ISycpbKWRFpsfiXxNYi1sdwfUwt28mq/Mbjtk7j2K6Nw/wCNVnuGmK7QPt0uN5G/mRE+24+x+q4edwn5Lpp3dSHvJy1bKlU7WH+j1bTVlLcYBUUVTDUQu5PieHA+4SXmSx8RXTh6qM9srJKZ7hh2N2uHqDsUl3Q1GGPuRWz0ueftawalzfiHqE4b1Tv+UO7FHjf0VOXoIYEtJxlGe/2SPLsgCNMBq5Ii3GdkEWQ9zSfVABOaABge6YjP0RkpjywgAG4D8LtXD9/kpvDymrozipjiNNF1/M1Fjf2z7LirfnxldX8JaL+PUUlJUvaaagnMzY87ue4DBPoMO+6lD4Iy+SPhzg2rpWSzTB3nt+JxdzIPX1VqsV7qrbWOFSwiDIDmtGW/X0V2noWvjjnjaPMYNx/UOy1Nfw1FcG+ZSuMUhGWPacH6HuvRwTWPQlNp7l2WeCGGaNssZDmvAII6ha7iKsdbqAin3qJTpjAGSD3AWv4cuVxt1Uy03UNcw5EM2MEnse6yuILubWJZHRte0DSwnnrPID2z9lWwt9lZRkuCzqV1Og5RfJzm4cOz1xfC8EzAank7kOPc91icPUMnDNNdopCRGI/xDQf6mggn9R9lfrDSSOpnVEu8sztRJWq8ToY7ZwlU1UYY2URmLJHMSYaf3Vlj2Vef8Tz6SSASdzuSkNuST9sBONxsvE9Bcz6pDb/lLlz2KGXZoA5u2TEE5MNwkUbRgIAYNz0T42T8k+Rz7IAjJ+Jxzy2SUbXfl5/qOUkgC+ZpaU7HFzAeuEkkDDPqk7b3SSQIEkYQHDXtcAOxSSQMkx1CZ26SSBEQ2eF0rwUuJg4gq6I8p4A8H1af/r9EklKHYS6O70rg6L6JjCInEtB8t53A/lPdJJeqPP0au/VdNRU4dUh0hBBi0/M4jp6fVVqGiuvEVc2tuGWxA/lQj5WA/wBz3SSTfLFnBdKOlEEbWYHwjC53461wgsFPRjnUTtBH+VoJ/fCSShLokuzhj93JwkkvM9BzucFC74pNuTR+qSSBBN5ckQSSQAtyVHUO0xnueSSSGCI5SAA0dBhJJJAH/9k="
+      }
     }
   ]
 }

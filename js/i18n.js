@@ -22,7 +22,7 @@
     '可以有很多种说法。': 'many ways to tell it.',
     '为不同岗位准备不同稿件，共用同一套真实经历。左侧管理稿件，中间专注填写，右侧实时看到排版与分页。':
       'Keep a separate manuscript for each role, all sharing one set of real experience. Manage manuscripts on the left, write in the middle, and watch pagination update live on the right.',
-    '10 套版式': '10 templates',
+    '13 套版式': '13 templates',
     '多稿件管理': 'Multiple manuscripts',
     '实时分页': 'Live pagination',
     '开始': 'Start',

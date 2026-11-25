@@ -142,5 +142,292 @@ window.ResumeSamples = {
     honors: '校级一等奖学金（2023、2024）\n全国大学生计算机设计大赛 省一等奖（2024）\n蓝桥杯 Web 应用开发 省二等奖（2023）\n校优秀学生干部（2023）',
     certificates: '大学英语六级（CET-6）\n计算机技术与软件专业技术资格（前端，2024）\n普通话二级甲等',
     selfIntro: '喜欢把界面打磨到顺手，写组件先想清楚边界状态；做性能优化会先用 Lighthouse 定位再动手，团队协作时优先保证可读和可维护。'
+  },
+  academic: {
+    fullname: '陈知远',
+    age: '29',
+    politicalStatus: '',
+    phone: '186 1092 7700',
+    email: 'chenzhiyuan@ia.ac.cn',
+    jobIntention: '计算机视觉 · 助理研究员 / 博士后',
+    address: '北京市海淀区',
+    website: 'https://scholar.google.com/citations?user=chenzhiyuan',
+    education: [
+      {
+        start: '2019-09',
+        end: '2023-06',
+        school: '清华大学',
+        major: '计算机科学与技术（博士）',
+        courses: '多模态医学影像分析、弱监督分割、医学图像配准、统计学习'
+      },
+      {
+        start: '2015-09',
+        end: '2019-06',
+        school: '浙江大学',
+        major: '软件工程（本科）',
+        courses: '数据结构、机器学习、数字图像处理、概率统计'
+      }
+    ],
+    experience: [
+      {
+        start: '2023-07',
+        end: '至今',
+        company: '中国科学院自动化研究所',
+        position: '助理研究员',
+        description: '负责多模态医学影像分割课题，主导 3 项院内基金；搭建 12 万例标注数据管线，把标注周期从 6 周压到 9 天。与协和医院放射科合作，模型在肺结节检出任务上敏感度 94.2%，已进入临床试用。'
+      },
+      {
+        start: '2021-09',
+        end: '2023-06',
+        company: '清华大学计算机系',
+        position: '研究助理（博士期间）',
+        description: '参与国家自然科学基金重点项目，负责弱监督语义分割分支；设计跨尺度伪标签校正方法，在 4 个公开数据集上 mIoU 平均提升 3.8 个点。'
+      }
+    ],
+    projects: [
+      {
+        name: '多模态肺结节分割与随访系统',
+        start: '2023-09',
+        end: '2025-06',
+        role: '课题负责人',
+        description: '融合 CT、病理与电子病历三模态，设计缺失模态鲁棒训练策略；系统在 3 家医院部署，累计服务 2.1 万例随访。'
+      },
+      {
+        name: '弱监督医学图像开源工具箱',
+        start: '2022-03',
+        end: '2024-12',
+        role: '发起人 · 主要维护者',
+        description: '面向 scribble / point 标注的统一切割框架，支持 6 类弱标签与 9 种网络结构；GitHub 1.8k stars，被 12 篇论文引用。'
+      }
+    ],
+    campus: [
+      {
+        name: '清华大学《机器学习》课程助教',
+        start: '2020-09',
+        end: '2022-06',
+        role: '助教',
+        description: '连续 4 学期负责 120 人课堂的作业设计与答疑，独立讲授 6 次习题课；参与编写课程实验手册第 3 版。'
+      },
+      {
+        name: 'MICCAI / CVPR 审稿人',
+        start: '2022-01',
+        end: '至今',
+        role: '审稿人',
+        description: '累计审稿 18 篇，连续两年获 MICCAI 杰出审稿人提名。'
+      }
+    ],
+    papers: [
+      {
+        title: 'Cross-Scale Pseudo-Label Correction for Weakly Supervised Medical Image Segmentation',
+        journal: 'IEEE Transactions on Medical Imaging',
+        date: '2025-03',
+        authorOrder: '第一作者',
+        indexType: 'SCI Q1 · CCF-B',
+        doi: 'https://doi.org/10.1109/TMI.2025.0001'
+      },
+      {
+        title: 'Missing-Modality Robust Learning for Lung Nodule Follow-Up',
+        journal: 'MICCAI 2024',
+        date: '2024-10',
+        authorOrder: '第一作者',
+        indexType: 'CCF-B 会议',
+        doi: 'https://doi.org/10.1007/978-3-031-00000-0_12'
+      },
+      {
+        title: 'Scribble-Supervised Segmentation with Uncertainty-Aware Consistency',
+        journal: 'CVPR 2023',
+        date: '2023-06',
+        authorOrder: '共同第一作者',
+        indexType: 'CCF-A 会议',
+        doi: 'https://doi.org/10.1109/CVPR.2023.00123'
+      },
+      {
+        title: 'A Benchmark for Multi-Modal Medical Image Registration',
+        journal: 'NeurIPS 2022 Datasets & Benchmarks',
+        date: '2022-11',
+        authorOrder: '第二作者',
+        indexType: 'CCF-A 会议'
+      }
+    ],
+    patents: [
+      {
+        name: '一种基于缺失模态补全的肺结节分割方法',
+        number: 'CN202410123456.7',
+        date: '2024-08',
+        type: '发明专利',
+        status: '实质审查',
+        inventorOrder: '第一发明人'
+      },
+      {
+        name: '弱监督医学图像标注与训练一体化装置',
+        number: 'CN202320987654.1',
+        date: '2023-05',
+        type: '实用新型',
+        status: '已授权',
+        inventorOrder: '第二发明人'
+      }
+    ],
+    copyrights: [
+      {
+        name: '弱监督医学图像分割工具箱 V1.0',
+        number: '2024SR0456789',
+        date: '2024-04'
+      }
+    ],
+    skills: 'Python, PyTorch, MONAI, ITK, OpenCV, NumPy, Pandas, LaTeX, Git, Docker, Linux, 医学影像配准',
+    honors: '国家奖学金（2022）\n清华大学优秀博士论文（2023）\nMICCAI 杰出审稿人提名（2022、2023）\n中国图象图形学学会优秀学生论文（2022）',
+    certificates: '大学英语六级（CET-6，621）\n全国计算机等级考试三级（数据库技术）\n高校教师资格证（高等教育学）',
+    selfIntro: '研究方向是多模态医学影像的弱监督学习，关注标注成本高、模态缺失这两类真实临床约束。做课题的习惯是先跑通数据与评价口径，再动模型；代码与实验记录全部开源，方便合作者复现。'
+  },
+  executive: {
+    fullname: '林致远',
+    age: '38',
+    politicalStatus: '中共党员',
+    phone: '139 1188 6600',
+    email: 'linzhiyuan@retailgroup.com',
+    jobIntention: '首席运营官 / 运营副总裁',
+    address: '上海市浦东新区',
+    website: 'https://www.linkedin.com/in/linzhiyuan',
+    education: [
+      {
+        start: '2010-09',
+        end: '2012-06',
+        school: '中欧国际工商学院',
+        major: '工商管理硕士（MBA）',
+        courses: '战略管理、运营管理、组织行为学；交换：IESE Business School'
+      },
+      {
+        start: '2002-09',
+        end: '2006-06',
+        school: '上海交通大学',
+        major: '工业工程（本科）',
+        courses: '生产计划、质量管理、运筹学、供应链管理'
+      }
+    ],
+    experience: [
+      {
+        start: '2019-04',
+        end: '至今',
+        company: '某全国连锁零售集团',
+        position: '首席运营官（COO）',
+        description: '统管全国 1,200 家门店与 3 个区域仓，负责 P&L、门店扩张与供应链。推动门店分级运营模型，把坪效后 20% 的门店 18 个月内关停并转，整体坪效提升 23%；牵头仓配一体化改造，履约成本下降 11%，缺货率从 8.6% 降到 3.9%。'
+      },
+      {
+        start: '2014-03',
+        end: '2019-03',
+        company: '某国际快消品牌中国区',
+        position: '运营总监',
+        description: '负责华东、华中 6 省的分销与重点客户，管理 260 人团队与 12 亿年营收。重建经销商准入与分级体系，把活跃经销商从 480 家精简到 310 家，单店产出提升 34%；主导 S&OP 月度机制，库存周转从 62 天降到 41 天。'
+      },
+      {
+        start: '2008-07',
+        end: '2014-02',
+        company: '某战略咨询公司',
+        position: '项目经理',
+        description: '服务零售与消费品客户，交付 14 个运营改善项目；其中某区域超市连锁的品类优化项目，帮助客户 12 个月内毛利率提升 2.4 个百分点。'
+      }
+    ],
+    projects: [
+      {
+        name: '全国门店分级运营体系',
+        start: '2020-06',
+        end: '2022-12',
+        role: '项目发起人 · 总负责',
+        description: '建立选址、坪效、客流、履约四维评分模型，把 1,200 家门店分为 A/B/C 三档并匹配不同投入策略；C 档门店改造后平均坪效提升 19%。'
+      },
+      {
+        name: '区域仓配一体化改造',
+        start: '2021-03',
+        end: '2023-09',
+        role: '项目总负责',
+        description: '整合 7 个城市仓为 3 个区域中心仓，重构干线班次与门店补货算法；履约成本下降 11%，次日达覆盖率从 72% 提升到 94%。'
+      }
+    ],
+    campus: [
+      {
+        name: '中欧 MBA 运营管理俱乐部',
+        start: '2011-09',
+        end: '2012-06',
+        role: '主席',
+        description: '组织 8 场供应链主题分享与 2 次企业参访，参与人数累计 600+。'
+      }
+    ],
+    papers: [],
+    patents: [],
+    copyrights: [],
+    skills: 'P&L 管理, 战略规划, 供应链, 门店运营, S&OP, 组织设计, 数据分析, 变革管理, 跨区域团队管理, 英文商务谈判',
+    honors: '集团年度最佳管理者（2022）\n中国连锁经营协会运营创新奖（2021）\n中欧 MBA 优秀毕业生（2012）',
+    certificates: '六西格玛黑带（2016）\nPMP 项目管理专业人士（2013）\n高级经济师（2019）',
+    selfIntro: '15 年零售与快消运营，管过 1,200 家门店、30 亿盘子和 1,000 人团队。擅长把模糊的增长目标拆成门店、品类、履约三段可执行的指标；遇到问题先看数据口径和一线现场，再谈组织与流程。'
+  },
+  skilled: {
+    fullname: '王建国',
+    age: '42',
+    politicalStatus: '群众',
+    phone: '136 8800 4521',
+    email: 'wangjianguo.work@163.com',
+    jobIntention: '高级电工 / 设备维修技师',
+    address: '成都市龙泉驿区',
+    website: '',
+    education: [
+      {
+        start: '2000-09',
+        end: '2003-06',
+        school: '成都机电工程学校',
+        major: '机电一体化（中专）',
+        courses: '电工基础、电气控制、PLC、机械制图、液压气动'
+      }
+    ],
+    experience: [
+      {
+        start: '2015-03',
+        end: '至今',
+        company: '成都某汽车零部件有限公司',
+        position: '设备维修班长',
+        description: '带 6 人班组负责 3 条冲压线与 2 条焊装线的电气维护。主导冲压线 PLC 程序改造，把换模调试从 45 分钟压到 18 分钟；建立设备点检与备件台账，年度非计划停机从 126 小时降到 41 小时。'
+      },
+      {
+        start: '2008-05',
+        end: '2015-02',
+        company: '成都某食品机械厂',
+        position: '维修电工',
+        description: '负责灌装线、包装线的日常检修与技改；独立完成 12 台老旧设备的变频改造，单台节电约 18%；带 3 名学徒完成低压电工取证。'
+      },
+      {
+        start: '2003-07',
+        end: '2008-04',
+        company: '成都某物业公司',
+        position: '维修电工',
+        description: '负责 3 个住宅小区的配电、水泵与消防设备巡检；处理业主报修累计 2,000 余次，零安全事故。'
+      }
+    ],
+    projects: [
+      {
+        name: '冲压线电气系统改造',
+        start: '2022-03',
+        end: '2023-08',
+        role: '现场负责人',
+        description: '把 2 台老式继电器控制柜改为 PLC + 触摸屏控制，保留手动应急回路；改造后故障率下降 62%，备件成本每年节省约 8 万元。'
+      },
+      {
+        name: '空压站节能改造',
+        start: '2020-06',
+        end: '2021-05',
+        role: '电气负责',
+        description: '加装变频器与压力闭环控制，按用气峰谷自动切机；空压站年耗电从 96 万度降到 71 万度。'
+      }
+    ],
+    campus: [],
+    papers: [],
+    patents: [],
+    copyrights: [],
+    skills: '低压电气维修, 高压设备巡检, PLC（西门子 S7-200/1200）, 变频器调试, 液压气动, 电气识图, 二次回路, 焊工, 设备点检, 备件管理',
+    honors: '成都市职工技能大赛电工组二等奖（2023）\n公司年度优秀员工（2019、2021、2024）\n龙泉驿区技术能手（2022）',
+    certificates: '低压电工作业证（安监局，复审有效）\n高压电工作业证\n熔化焊接与热切割作业证\n特种设备作业人员证（叉车）\nISO 9001 内审员',
+    selfIntro: '12 年工厂设备维护，熟悉冲压、焊装、灌装线的电气与液压故障排查。习惯先断电挂牌、再按图纸分段测量；修完必做点检记录和备件消耗复盘，尽量把突发故障变成计划检修。'
   }
 };
+
+window.ResumeSamples.academic.avatar = window.ResumeSamples.sidebar.avatar;
+window.ResumeSamples.executive.avatar = window.ResumeSamples.sidebar.avatar;
+window.ResumeSamples.skilled.avatar = window.ResumeSamples.sidebar.avatar;

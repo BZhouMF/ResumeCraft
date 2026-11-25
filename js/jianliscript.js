@@ -15,7 +15,8 @@
     'campus', 'papers', 'patents', 'copyrights', 'skills', 'honors',
     'certificates', 'selfIntro'
   ];
-  var SIDEBAR_TEMPLATE_IDS = { '1': true, '3': true, '4': true, '7': true, '8': true };
+  var SIDEBAR_TEMPLATE_IDS = { '1': true, '3': true, '4': true, '7': true, '8': true, '12': true, '13': true };
+  var TEMPLATE_SAMPLE_KEYS = { '11': 'academic', '12': 'executive', '13': 'skilled' };
   var BASIC_FIELD_SECTIONS = {
     fullname: 'profile',
     age: 'profile',
@@ -1271,6 +1272,8 @@
 
   function sampleForTemplate(tmpl) {
     var samples = window.ResumeSamples || {};
+    var key = TEMPLATE_SAMPLE_KEYS[String(tmpl.id)];
+    if (key && samples[key]) return samples[key];
     var sidebar = SIDEBAR_TEMPLATE_IDS[String(tmpl.id)];
     return sidebar ? samples.sidebar : samples.single;
   }

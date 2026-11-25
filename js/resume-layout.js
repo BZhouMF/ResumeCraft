@@ -424,6 +424,45 @@
 
   function buildSidebarSection(sectionId, data) {
     var items = [];
+    var T = langText(activeLang);
+    if (sectionId === 'education') {
+      var records = data.education || [];
+      if (!records.length) return [];
+      var educationBlocks = [sectionBlock(sectionId, 'sidebar')];
+      records.forEach(function(record, index) {
+        var id = 'education:' + index;
+        educationBlocks.push(block(id + ':header', 'entry', 'sidebar', {
+          groupId: id,
+          title: record.school || T.educationFallback,
+          subtitle: record.major,
+          date: dateRange(record.start, record.end),
+          keepWithNext: Boolean(record.courses)
+        }));
+        if (record.courses) {
+          educationBlocks.push(block(id + ':body', 'paragraph', 'sidebar', {
+            groupId: id,
+            text: T.coursesPrefix + record.courses,
+            contextLabel: record.school || record.major,
+            muted: true,
+            splittable: true
+          }));
+        }
+      });
+      return educationBlocks;
+    }
+    if (sectionId === 'skills') {
+      var skills = data.skills.split(/[,，\n]+/).map(text).filter(Boolean);
+      if (!skills.length) return [];
+      return [
+        sectionBlock(sectionId, 'sidebar'),
+        block('skills:chips', 'chips', 'sidebar', {
+          groupId: 'skills',
+          contextLabel: sectionTitles(activeLang).skills,
+          items: skills,
+          splittable: true
+        })
+      ];
+    }
     if (sectionId === 'honors') items = splitLines(data.honors);
     if (sectionId === 'certificates') items = splitLines(data.certificates);
 

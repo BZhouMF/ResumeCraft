@@ -1,6 +1,6 @@
-// 生成「模板测试稿 20 份」并同步定位夹具里的同名 20 份。
+// 生成「模板测试稿 26 份」并同步定位夹具里的同名 26 份。
 // 短稿 = js/sample-data.js 的展示样稿（按模板版式选侧栏/单栏变体，与新建/切换弹窗封面同源）；
-// 长稿 = 同一个人物（周明远）的加厚版，用于覆盖多页分页、续页与补充信息。
+// 长稿 = 同一个人物的加厚版，用于覆盖多页分页、续页与补充信息。
 // 头像统一用样稿里的证件照内嵌 data URL，避免 file:// 下 canvas 污染。
 // 运行：node tests/build-template-fixture.mjs
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -10,7 +10,7 @@ import vm from 'node:vm';
 
 const testsDir = dirname(fileURLToPath(import.meta.url));
 const projectRoot = resolve(testsDir, '..');
-const sampleOut = join(projectRoot, 'test-img', '工作台测试稿', 'ResumeCraft-模板测试稿-20份.json');
+const sampleOut = join(projectRoot, 'test-img', '工作台测试稿', 'ResumeCraft-模板测试稿-26份.json');
 const locatorOut = join(testsDir, 'fixtures', 'locator-workspace.json');
 
 // 浏览器脚本用 vm 取数据，不引入 DOM（清单末尾会 document.write 加载模板文件，这里给个空壳跳过）
@@ -20,7 +20,8 @@ vm.runInContext(readFileSync(join(projectRoot, 'js', 'sample-data.js'), 'utf8'),
 vm.runInContext(readFileSync(join(projectRoot, 'Resume_Template', 'template-manifest.js'), 'utf8'), sandbox);
 const samples = sandbox.window.ResumeSamples;
 const registry = sandbox.window.templateRegistry;
-const SIDEBAR_IDS = new Set(['1', '3', '4', '7', '8']);
+const SIDEBAR_IDS = new Set(['1', '3', '4', '7', '8', '12', '13']);
+const SAMPLE_BY_TEMPLATE = { 11: 'academic', 12: 'executive', 13: 'skilled' };
 
 // 长稿：与短稿同一个人，履历更满（转正经历、远程实习、四个项目、论文/专利/两项软著）
 const LONG = {
@@ -170,10 +171,178 @@ const LONG = {
   selfIntro: '喜欢把界面打磨到顺手：写组件先想清楚边界状态，做性能优化会先用 Lighthouse 和 Performance 面板定位再动手。习惯把常用封装沉淀成自己的小工具库，也愿意写文档把踩过的坑讲清楚。团队协作时优先保证代码可读和可维护，遇到方案分歧先把数据和约束摆出来再决定。'
 };
 
+// 学术 / 高管 / 技能三套新模板的长稿：在对应样稿上加厚，保持人物与场景一致
+const LONG_BY_TEMPLATE = {};
+LONG_BY_TEMPLATE['11'] = JSON.parse(JSON.stringify(samples.academic));
+LONG_BY_TEMPLATE['11'].papers.push(
+  {
+    title: 'Uncertainty-Guided Annotation for 3D Medical Segmentation',
+    journal: 'Medical Image Analysis',
+    date: '2024-04',
+    authorOrder: '第一作者',
+    indexType: 'SCI Q1',
+    doi: 'https://doi.org/10.1016/j.media.2024.103456'
+  },
+  {
+    title: 'Towards Clinical Deployment of Weakly Supervised Nodule Detection',
+    journal: 'MICCAI 2023',
+    date: '2023-10',
+    authorOrder: '第一作者',
+    indexType: 'CCF-B 会议',
+    doi: 'https://doi.org/10.1007/978-3-031-00000-0_34'
+  }
+);
+LONG_BY_TEMPLATE['11'].patents.push({
+  name: '一种多模态医学影像配准与融合方法',
+  number: 'CN202510987654.3',
+  date: '2025-02',
+  type: '发明专利',
+  status: '已授权',
+  inventorOrder: '第一发明人'
+});
+LONG_BY_TEMPLATE['11'].projects.push({
+  name: '跨医院多模态影像联邦学习平台',
+  start: '2024-01',
+  end: '2025-09',
+  role: '技术负责人',
+  description: '在不共享原始影像的前提下，联合 5 家医院训练分割模型；设计梯度压缩与差分隐私方案，通信量下降 72%，模型 Dice 仅下降 0.8 个点。'
+});
+LONG_BY_TEMPLATE['11'].campus.push({
+  name: '中国图象图形学学会 医学影像专委会',
+  start: '2024-01',
+  end: '至今',
+  role: '青年委员',
+  description: '参与年度学术会议的组织与审稿，负责医学影像分论坛的日程与青年学者邀请。'
+});
+
+LONG_BY_TEMPLATE['12'] = JSON.parse(JSON.stringify(samples.executive));
+LONG_BY_TEMPLATE['12'].experience.push({
+  start: '2006-07',
+  end: '2008-06',
+  company: '某区域连锁超市',
+  position: '区域运营经理',
+  description: '负责 38 家门店的日常运营与损耗管理，带 12 名店长；推行生鲜日报与损耗预警，区域损耗率从 4.1% 降到 2.7%，年度利润提升 1,800 万元。'
+});
+LONG_BY_TEMPLATE['12'].experience.push({
+  start: '2004-07',
+  end: '2006-06',
+  company: '某连锁超市',
+  position: '门店店长',
+  description: '负责 1 家 2,400 平米卖场的全盘经营，带 45 人团队；重做动线与堆头陈列，开业 12 个月销售额提升 28%，人效提升 15%。'
+});
+LONG_BY_TEMPLATE['12'].experience.push({
+  start: '2002-07',
+  end: '2004-06',
+  company: '某第三方物流公司',
+  position: '运营专员',
+  description: '负责华东区域 26 条配送线路的排班与成本核算；用 Excel 重建线路成本模型，单均配送成本下降 9%，准点率从 88% 提升到 96%。'
+});
+LONG_BY_TEMPLATE['12'].projects.push({
+  name: '品类结构与定价优化',
+  start: '2017-03',
+  end: '2018-12',
+  role: '项目负责人',
+  description: '基于 18 个月 POS 数据重做品类角色与价格带，淘汰 1,100 个低效 SKU，引入 320 个高潜新品；品类毛利率提升 2.1 个百分点，库存周转加快 9 天。'
+});
+LONG_BY_TEMPLATE['12'].projects.push({
+  name: '自有品牌孵化',
+  start: '2016-01',
+  end: '2017-06',
+  role: '项目发起人',
+  description: '从 0 搭建自有品牌选品、代工与质检流程，首批 18 个 SKU 覆盖纸品、粮油与零食；上市 12 个月贡献毛利 4,200 万元，复购率高于同品类 12%。'
+});
+LONG_BY_TEMPLATE['12'].projects.push({
+  name: '门店数字化巡检',
+  start: '2023-01',
+  end: '2024-06',
+  role: '项目总负责',
+  description: '把陈列、效期、卫生三类巡检搬到移动端，照片留痕与问题闭环；巡检覆盖率从 61% 提升到 98%，问题平均关闭时间从 5.2 天降到 1.4 天。'
+});
+LONG_BY_TEMPLATE['12'].honors += '\n上海市商业联合会 运营管理先进个人（2018）';
+
+LONG_BY_TEMPLATE['13'] = JSON.parse(JSON.stringify(samples.skilled));
+LONG_BY_TEMPLATE['13'].experience[1].end = '2012-02';
+LONG_BY_TEMPLATE['13'].experience.push({
+  start: '2012-03',
+  end: '2015-02',
+  company: '成都某包装材料有限公司',
+  position: '电气维修技师',
+  description: '负责 2 条瓦楞纸板线与 1 条印刷线的电气维护；把主传动直流调速改为变频控制，断纸率下降 35%；建立电机绝缘与温升台账，提前更换 7 台隐患电机。'
+});
+LONG_BY_TEMPLATE['13'].experience.push({
+  start: '2001-07',
+  end: '2003-06',
+  company: '成都某机电设备维修部',
+  position: '实习电工',
+  description: '跟随师傅参与水泵、行车与配电柜检修，独立完成控制箱二次接线与绝缘测试；两年间累计出勤 420 次，未发生一起人身或设备事故。'
+});
+LONG_BY_TEMPLATE['13'].projects.push({
+  name: '焊装线机器人工作站电气集成',
+  start: '2018-09',
+  end: '2019-12',
+  role: '电气负责',
+  description: '完成 6 台焊接机器人的供电、接地与安全回路，配置双通道急停与光栅联锁；工作站通过客户验收，连续 3 年零安全事故。'
+});
+LONG_BY_TEMPLATE['13'].projects.push({
+  name: '设备点检数字化',
+  start: '2016-03',
+  end: '2017-08',
+  role: '现场推进',
+  description: '把纸质点检表改成扫码打卡，异常自动推送到维修群；点检漏项从每月 23 项降到 2 项，备件月结时间从 3 天缩到半天。'
+});
+LONG_BY_TEMPLATE['13'].projects.push({
+  name: '空压机余热回收',
+  start: '2024-03',
+  end: '2025-05',
+  role: '电气负责',
+  description: '回收空压机余热用于车间热水，加装换热与温控回路；年节省天然气费用约 11 万元，投资回收期 1.6 年。'
+});
+LONG_BY_TEMPLATE['13'].experience.sort((a, b) => String(b.start).localeCompare(String(a.start)));
+LONG_BY_TEMPLATE['13'].certificates += '\n建（构）筑物消防员（初级）';
+LONG_BY_TEMPLATE['13'].honors += '\n成都市龙泉驿区 首席技师（2024）';
+
+function clone(value) {
+  return JSON.parse(JSON.stringify(value));
+}
+
+function templateSample(templateId) {
+  const key = SAMPLE_BY_TEMPLATE[String(templateId)];
+  return key ? samples[key] : null;
+}
+
 function shortData(templateId) {
+  const id = String(templateId);
+  const custom = templateSample(id);
+  if (custom) {
+    const data = clone(custom);
+    if (id === '11') {
+      // 学术模板页眉与章节留白较大，短稿只留教育、1 段研究经历、1 篇论文与技能
+      data.experience = data.experience.slice(0, 1);
+      data.projects = data.projects.slice(0, 1);
+      data.campus = [];
+      data.papers = data.papers.slice(0, 1);
+      data.patents = [];
+      data.copyrights = [];
+      data.honors = data.honors.split('\n').slice(0, 2).join('\n');
+      data.certificates = data.certificates.split('\n').slice(0, 2).join('\n');
+    } else if (id === '12') {
+      data.experience = data.experience.slice(0, 3);
+      data.projects = data.projects.slice(0, 2);
+      data.campus = [];
+      data.honors = data.honors.split('\n').slice(0, 2).join('\n');
+      data.certificates = data.certificates.split('\n').slice(0, 2).join('\n');
+    } else if (id === '13') {
+      data.experience = data.experience.slice(0, 3);
+      data.projects = data.projects.slice(0, 2);
+      data.honors = data.honors.split('\n').slice(0, 2).join('\n');
+      data.certificates = data.certificates.split('\n').slice(0, 4).join('\n');
+    }
+    return data;
+  }
+
   // 与封面一致：侧栏版式用内容更满的一套，单栏版式用精炼的一套
-  const sidebar = SIDEBAR_IDS.has(String(templateId));
-  const data = JSON.parse(JSON.stringify(sidebar ? samples.sidebar : samples.single));
+  const sidebar = SIDEBAR_IDS.has(id);
+  const data = clone(sidebar ? samples.sidebar : samples.single);
   if (!sidebar) {
     // 单栏模板正文区更窄，样稿原样会溢到第 2 页；测试短稿要稳定 1 页，这里再收一点
     data.campus = [];
@@ -188,8 +357,11 @@ function shortData(templateId) {
 }
 
 function longData(templateId) {
-  const data = JSON.parse(JSON.stringify(LONG));
-  if (!SIDEBAR_IDS.has(String(templateId))) {
+  const id = String(templateId);
+  if (LONG_BY_TEMPLATE[id]) return clone(LONG_BY_TEMPLATE[id]);
+
+  const data = clone(LONG);
+  if (!SIDEBAR_IDS.has(id)) {
     // 单栏版式没有侧栏分流，荣誉/证书/自评都占正文；收一档让长稿稳定 2 页
     data.projects = data.projects.slice(0, 3);
     // 杂志衬线（模板 6）刊头占位大，单栏长稿去掉校园经历才能稳定 2 页；侧栏长稿仍保留
@@ -219,13 +391,14 @@ for (const tmpl of registry) {
   for (const kind of ['short', 'long']) {
     const draftId = `test-${kind}-${id}`;
     const before = previous.get(draftId);
+    const data = kind === 'short' ? shortData(id) : longData(id);
     manuscripts.push({
       id: draftId,
-      name: `${kind === 'short' ? '单页' : '多页'} · 周明远 · ${tmpl.name}`,
+      name: `${kind === 'short' ? '单页' : '多页'} · ${data.fullname} · ${tmpl.name}`,
       templateId: id,
       createdAt: (before && before.createdAt) || STAMP,
       updatedAt: (before && before.updatedAt) || STAMP,
-      data: kind === 'short' ? shortData(id) : longData(id)
+      data
     });
   }
 }
@@ -239,7 +412,7 @@ const sample = {
 };
 writeFileSync(sampleOut, JSON.stringify(sample, null, 2) + '\n', 'utf8');
 
-// 定位夹具：只替换这 20 份，保留开头的「定位全字段」稿与其余字段
+// 定位夹具：只替换模板测试稿同 id 的稿件，保留开头的「定位全字段」稿与其余字段
 const locator = JSON.parse(readFileSync(locatorOut, 'utf8'));
 const byId = new Map(manuscripts.map((item) => [item.id, item]));
 let replaced = 0;
@@ -249,8 +422,19 @@ locator.manuscripts = locator.manuscripts.map((item) => {
   replaced += 1;
   return { ...item, name: next.name, templateId: next.templateId, data: JSON.parse(JSON.stringify(next.data)) };
 });
-if (replaced !== 20) throw new Error(`定位夹具应替换 20 份，实际 ${replaced} 份`);
+if (!replaced) throw new Error('定位夹具中没有可替换的模板测试稿');
+// 新模板的稿件追加到定位夹具末尾（保持「定位全字段」稿仍在第一份）
+const appended = manuscripts.filter((item) => !locator.manuscripts.some((existing) => existing.id === item.id));
+locator.manuscripts.push(...appended.map((item) => ({
+  id: item.id,
+  name: item.name,
+  templateId: item.templateId,
+  createdAt: item.createdAt,
+  updatedAt: item.updatedAt,
+  data: JSON.parse(JSON.stringify(item.data))
+})));
+if (locator.manuscripts.length !== 27) throw new Error(`定位夹具应为 27 份，实际 ${locator.manuscripts.length} 份`);
 writeFileSync(locatorOut, JSON.stringify(locator, null, 2) + '\n', 'utf8');
 
-console.log(`已生成 ${manuscripts.length} 份模板测试稿，并同步定位夹具 ${replaced} 份`);
-console.log(`短稿样稿：${samples.sidebar.fullname}；长稿：${LONG.fullname}（经历 ${LONG.experience.length} 段 / 项目 ${LONG.projects.length} 个）`);
+console.log(`已生成 ${manuscripts.length} 份模板测试稿，并同步定位夹具 ${replaced} 份 + 追加 ${appended.length} 份`);
+console.log(`短稿样稿：${samples.sidebar.fullname} / ${samples.academic.fullname} / ${samples.executive.fullname} / ${samples.skilled.fullname}`);

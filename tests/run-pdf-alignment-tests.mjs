@@ -21,7 +21,7 @@
 // 9. 阈值给 0.0055（约 1.6mm）：光栅墨迹与文本行盒本身有 1–3px 误差，卡到 0.000x
 //    会天天假失败；上一次被修掉的页底 2.2mm 留白（0.0074）仍会被这条抓住。
 //
-// 覆盖：从 20 份测试稿里挑 5 份（侧栏单/多页、杂志衬线多页、朱砂单页、极简单页），
+// 覆盖：从 26 份测试稿里挑 5 份（侧栏单/多页、杂志衬线多页、朱砂单页、极简单页），
 // 一次打包导出 7 页，逐页比对页数、矩阵与首末锚点。
 // 运行：node tests/run-pdf-alignment-tests.mjs
 import { spawn, spawnSync } from 'node:child_process';
@@ -32,7 +32,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const testsDir = dirname(fileURLToPath(import.meta.url));
 const projectRoot = resolve(testsDir, '..');
-const fixture = join(projectRoot, 'test-img', '工作台测试稿', 'ResumeCraft-模板测试稿-20份.json');
+const fixture = join(projectRoot, 'test-img', '工作台测试稿', 'ResumeCraft-模板测试稿-26份.json');
 const chromePath = process.env.CHROME_PATH || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
 const downloadDir = mkdtempSync(join(tmpdir(), 'resume-pdf-align-dl-'));
 const profileDir = mkdtempSync(join(tmpdir(), 'resume-pdf-align-'));
@@ -365,7 +365,7 @@ try {
   await send('Runtime.enable');
   await send('Page.setDownloadBehavior', { behavior: 'allow', downloadPath: downloadDir });
 
-  // 从空工作区导入 20 份测试稿，切英文界面（导出 ZIP 目录为 Separate / Merged）
+  // 从空工作区导入 26 份测试稿，切英文界面（导出 ZIP 目录为 Separate / Merged）
   try { await evaluate(`localStorage.clear(); true`); } catch {}
   await send('Page.navigate', { url: pathToFileURL(join(projectRoot, 'jianli.html')).href });
   await sleep(1200);

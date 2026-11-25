@@ -79,6 +79,30 @@ window.templateRegistry = [
     recommend: '通用、社招、校招',
 
     file: 'template10.js'
+  },
+  {
+    id: '11',
+    name: '学术履历',
+    description: '单栏衬线、论文编号与信息密度，适合学术 CV 与研究岗',
+    recommend: '学术、研究、高校、博士申请',
+
+    file: 'template11.js'
+  },
+  {
+    id: '12',
+    name: '高管摘要',
+    description: '墨绿金侧栏与置顶核心成就，正文突出管理业绩与时间线',
+    recommend: '管理岗、总监、合伙人、高管',
+
+    file: 'template12.js'
+  },
+  {
+    id: '13',
+    name: '技能工种',
+    description: '深色证书侧栏与橙色工作经历时间线，适合技工、护理与操作岗',
+    recommend: '蓝领、技工、护理、设备操作',
+
+    file: 'template13.js'
   }
 ];
 
