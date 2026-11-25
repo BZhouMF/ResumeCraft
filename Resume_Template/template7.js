@@ -35,7 +35,10 @@
   }
 
   function renderProfile(block) {
-    var avatar = block.avatar
+    var display = block.display || {};
+    var avatar = display.avatar === false
+      ? ''
+      : block.avatar
       ? '<div style="width:88px;height:88px;border-radius:50%;overflow:hidden;border:2px solid #52525B;margin:0 auto 10px;background:' + BG + ';">' +
           '<img src="' + S.escapeHtml(block.avatar) + '" alt="' + S.t('头像', 'Profile photo') + '" style="width:100%;height:100%;object-fit:cover;">' +
         '</div>'
@@ -43,8 +46,8 @@
           '<i class="fa fa-user text-3xl" style="color:' + DIM + ';"></i>' +
         '</div>';
     var meta = [];
-    if (block.age) meta.push(S.ageText(block.age));
-    if (block.politicalStatus) meta.push(block.politicalStatus);
+    if (display.age !== false && block.age) meta.push(S.ageText(block.age));
+    if (display.politicalStatus !== false && block.politicalStatus) meta.push(block.politicalStatus);
     return '<div class="resume-block text-center" style="border-bottom:1px solid ' + LINE + ';padding-bottom:14px;">' +
       avatar +
       '<h2 class="text-[22px] leading-[28px] font-bold text-white break-words tracking-[0.03em]">' +

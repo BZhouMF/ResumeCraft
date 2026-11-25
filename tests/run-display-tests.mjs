@@ -1,0 +1,319 @@
+// C2 端到端回归：投递显示开关（照片 / 年龄 / 政治面貌）
+// 运行：node tests/run-display-tests.mjs
+// 覆盖：表单顶部入口、三项独立隐藏、国际投递预设、预览即时生效、
+//       每份稿件各自保存、导出 JSON 带 display、旧稿缺省默认全显示。
+import { spawn, spawnSync } from 'node:child_process';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const testsDir = dirname(fileURLToPath(import.meta.url));
+const projectRoot = resolve(testsDir, '..');
+const fixturePath = join(projectRoot, 'test-img', '工作台测试稿', 'ResumeCraft-模板测试稿-20份.json');
+const chromePath = process.env.CHROME_PATH || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
+const profileDir = mkdtempSync(join(tmpdir(), 'resume-display-tests-'));
+const port = 10000 + Math.floor(Math.random() * 50000);
+const sleep = (ms) => new Promise((resolveFn) => setTimeout(resolveFn, ms));
+const results = [];
+const consoleErrors = [];
+
+if (!existsSync(chromePath)) {
+  console.error(`找不到 Chrome：${chromePath}；可通过 CHROME_PATH 指定可执行文件`);
+  process.exit(1);
+}
+if (!existsSync(fixturePath)) {
+  console.error(`找不到测试稿：${fixturePath}`);
+  process.exit(1);
+}
+
+const firstScroll = JSON.parse(readFileSync(fixturePath, 'utf8')).manuscripts[0];
+let AGE_TEXT = String(firstScroll.data.age) + ' 岁';
+let PARTY_TEXT = String(firstScroll.data.politicalStatus);
+
+const chrome = spawn(chromePath, [
+  '--headless=new',
+  '--disable-gpu',
+  '--no-sandbox',
+  '--window-size=1500,1200',
+  `--remote-debugging-port=${port}`,
+  `--user-data-dir=${profileDir}`,
+  'about:blank'
+], { stdio: 'ignore' });
+
+async function getJson(path) {
+  for (let attempt = 0; attempt < 80; attempt += 1) {
+    try {
+      const response = await fetch(`http://127.0.0.1:${port}${path}`);
+      if (response.ok) return response.json();
+    } catch {}
+    await sleep(100);
+  }
+  throw new Error('Chrome DevTools endpoint did not start');
+}
+
+let socket;
+let send;
+let evaluate;
+
+async function waitUntil(expression, timeout = 10000) {
+  const started = Date.now();
+  while (Date.now() - started < timeout) {
+    const value = await evaluate(expression);
+    if (value) return value;
+    await sleep(60);
+  }
+  throw new Error(`等待超时：${expression}`);
+}
+
+function record(name, ok, detail) {
+  results.push({ name, ok });
+  console.log(`${ok ? 'PASS' : 'FAIL'} ${name}${detail ? ' — ' + detail : ''}`);
+}
+
+try {
+  const targets = await getJson('/json');
+  const target = targets.find((item) => item.type === 'page');
+  socket = new WebSocket(target.webSocketDebuggerUrl);
+  await new Promise((res, rej) => {
+    socket.addEventListener('open', res, { once: true });
+    socket.addEventListener('error', rej, { once: true });
+  });
+
+  const pending = new Map();
+  let messageId = 0;
+  send = (method, params = {}) => new Promise((res, rej) => {
+    const id = ++messageId;
+    pending.set(id, { res, rej });
+    socket.send(JSON.stringify({ id, method, params }));
+  });
+  evaluate = async (expression, awaitPromise = true) => {
+    const reply = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise });
+    if (reply.exceptionDetails) throw new Error(reply.exceptionDetails.exception?.description || reply.exceptionDetails.text);
+    return reply.result.value;
+  };
+  socket.addEventListener('message', (event) => {
+    const message = JSON.parse(event.data);
+    if (message.method === 'Runtime.consoleAPICalled' && message.params.type === 'error') {
+      consoleErrors.push(message.params.args.map((arg) => arg.value || arg.description || '').join(' ').slice(0, 300));
+    }
+    if (!message.id) return;
+    const entry = pending.get(message.id);
+    if (!entry) return;
+    pending.delete(message.id);
+    message.error ? entry.rej(new Error(message.error.message)) : entry.res(message.result);
+  });
+
+  await send('Page.enable');
+  await send('Runtime.enable');
+  await send('Emulation.setDeviceMetricsOverride', {
+    width: 1500,
+    height: 1200,
+    deviceScaleFactor: 1,
+    mobile: false
+  });
+  await send('Page.navigate', { url: pathToFileURL(join(projectRoot, 'jianli.html')).href });
+  await sleep(1000);
+  await waitUntil(`Boolean(document.getElementById('welcome-import-btn') && document.body.dataset.appReady === '1')`, 20000);
+
+  await evaluate(`document.getElementById('welcome-import-btn').click(); true`, false);
+  await sleep(250);
+  const doc = await send('DOM.getDocument');
+  const node = await send('DOM.querySelector', { nodeId: doc.root.nodeId, selector: '#draft-file-input' });
+  await send('DOM.setFileInputFiles', { nodeId: node.nodeId, files: [fixturePath] });
+  await sleep(800);
+  await evaluate(`document.getElementById('import-confirm-btn').click(); true`, false);
+  await waitUntil(`Boolean(!document.getElementById('app-shell').classList.contains('hidden'))`, 20000);
+  await sleep(1800);
+
+  // 通用工具：等预览结束、读取 profile 块、切换稿件
+    await evaluate(`window.__displayRenderCount = 0;
+    (function () {
+      var original = window.ResumeLayout.renderResume;
+      window.ResumeLayout.renderResume = function () {
+        window.__displayRenderCount += 1;
+        return original.apply(this, arguments);
+      };
+    })();
+    window.__displayWait = function () {
+      return new Promise(function (res) {
+        var started = Date.now();
+        (function check() {
+          var stage = document.getElementById('preview-stage');
+          var canvas = document.getElementById('preview-canvas');
+          if (window.__displayRenderCount > 0 && stage && !stage.classList.contains('is-rendering') &&
+              canvas && canvas.children.length) {
+            setTimeout(res, 100);
+            return;
+          }
+          if (Date.now() - started > 8000) { res(); return; }
+          setTimeout(check, 30);
+        })();
+      });
+    };
+    window.__displayProfile = function () {
+      var block = document.querySelector('#preview-canvas .resume-block[data-resume-section="profile"]');
+      if (!block) return null;
+      return {
+        images: block.querySelectorAll('img').length,
+        icons: block.querySelectorAll('.fa-user').length,
+        text: block.textContent.replace(/\\s+/g, ' ').trim()
+      };
+    };
+    window.__displaySwitchTo = function (name) {
+      return new Promise(function (res) {
+        var items = Array.from(document.querySelectorAll('.manuscript-item'));
+        var item = items.filter(function (el) { return el.querySelector('.manuscript-name').textContent.trim() === name; })[0];
+        if (!item) { res(false); return; }
+        window.__displayRenderCount = 0;
+        item.click();
+        window.__displayWait().then(function () { res(true); });
+      });
+    };
+    true`, false);
+
+  const activeName = await evaluate(`document.getElementById('editor-manuscript-name').textContent.trim()`, false);
+  AGE_TEXT = await evaluate(`document.getElementById('age').value.trim() + ' 岁'`, false);
+  PARTY_TEXT = await evaluate(`document.getElementById('political-status').value.trim()`, false);
+
+  // 入口与初始状态
+  const initial = await evaluate(`({
+    hasButton: Boolean(document.getElementById('display-settings-btn')),
+    popoverHidden: document.getElementById('display-popover').classList.contains('hidden'),
+    summary: document.getElementById('display-summary').textContent.trim(),
+    checks: ['display-avatar', 'display-age', 'display-political'].map(function (id) { return document.getElementById(id).checked; }),
+    defaults: window.ResumeLayout.normalizeResumeData({ fullname: '旧稿' }).display
+  })`, false);
+  record('表单顶部有「投递显示」入口', initial.hasButton, '');
+  record('默认三项全显示且面板收起', initial.popoverHidden && initial.summary === '全部显示' &&
+    initial.checks.every(Boolean), initial.summary + ' / ' + initial.checks.join(','));
+  record('旧稿缺少 display 时默认全显示', initial.defaults.avatar === true &&
+    initial.defaults.age === true && initial.defaults.politicalStatus === true,
+    JSON.stringify(initial.defaults));
+
+  // 展开 / 收起
+  await evaluate(`document.getElementById('display-settings-btn').click(); true`, false);
+  await sleep(120);
+  const opened = await evaluate(`!document.getElementById('display-popover').classList.contains('hidden')`, false);
+  record('点击按钮展开显示设置面板', opened, '');
+  await evaluate(`document.getElementById('display-settings-btn').click(); true`, false);
+  await sleep(120);
+  const closed = await evaluate(`document.getElementById('display-popover').classList.contains('hidden')`, false);
+  record('再次点击收起面板', closed, '');
+
+  // 全关
+  await evaluate(`window.__displayRenderCount = 0; true`, false);
+  await evaluate(`(() => {
+    ['display-avatar', 'display-age', 'display-political'].forEach(function (id) {
+      var box = document.getElementById(id);
+      box.checked = false;
+      box.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    return true;
+  })()`, false);
+  await evaluate(`window.__displayWait()`, true);
+  const hiddenState = await evaluate(`({
+    profile: window.__displayProfile(),
+    text: document.getElementById('preview-canvas').textContent,
+    summary: document.getElementById('display-summary').textContent.trim()
+  })`, false);
+  record('隐藏照片后个人信息块不残留头像与占位', hiddenState.profile && hiddenState.profile.images === 0 &&
+    hiddenState.profile.icons === 0 && hiddenState.profile.text.indexOf('+') === -1,
+    JSON.stringify(hiddenState.profile));
+  record('隐藏年龄与政治面貌后预览不再出现', hiddenState.text.indexOf(AGE_TEXT) === -1 &&
+    hiddenState.text.indexOf(PARTY_TEXT) === -1,
+    hiddenState.text.slice(0, 120));
+  record('摘要显示已隐藏 3 项', hiddenState.summary === '已隐藏 3 项', hiddenState.summary);
+
+  // 只勾回照片
+  await evaluate(`window.__displayRenderCount = 0; true`, false);
+  await evaluate(`(() => {
+    var box = document.getElementById('display-avatar');
+    box.checked = true;
+    box.dispatchEvent(new Event('change', { bubbles: true }));
+    return true;
+  })()`, false);
+  await evaluate(`window.__displayWait()`, true);
+  const photoBack = await evaluate(`({
+    profile: window.__displayProfile(),
+    text: document.getElementById('preview-canvas').textContent
+  })`, false);
+  record('只勾回照片时头像恢复、年龄与面貌仍隐藏', photoBack.profile && photoBack.profile.images > 0 &&
+    photoBack.text.indexOf(AGE_TEXT) === -1 &&
+    photoBack.text.indexOf(PARTY_TEXT) === -1,
+    'img=' + (photoBack.profile ? photoBack.profile.images : 'null'));
+
+  // 国际投递预设
+  await evaluate(`window.__displayRenderCount = 0; true`, false);
+  await evaluate(`document.getElementById('display-intl-btn').click(); true`, false);
+  await evaluate(`window.__displayWait()`, true);
+  const intlState = await evaluate(`({
+    checks: ['display-avatar', 'display-age', 'display-political'].map(function (id) { return document.getElementById(id).checked; }),
+    profile: window.__displayProfile(),
+    text: document.getElementById('preview-canvas').textContent,
+    summary: document.getElementById('display-summary').textContent.trim()
+  })`, false);
+  record('「国际投递」一键关闭三项', intlState.checks.every(function (checked) { return !checked; }) &&
+    intlState.summary === '已隐藏 3 项', intlState.checks.join(',') + ' / ' + intlState.summary);
+  record('国际投递后预览同步隐藏', intlState.profile.images === 0 &&
+    intlState.text.indexOf(AGE_TEXT) === -1 &&
+    intlState.text.indexOf(PARTY_TEXT) === -1, '');
+
+  // 每份稿件独立：切到另一份再切回
+  const otherName = await evaluate(`(function () {
+    var current = document.getElementById('editor-manuscript-name').textContent.trim();
+    var items = Array.from(document.querySelectorAll('.manuscript-item'));
+    var other = items.filter(function (el) { return el.querySelector('.manuscript-name').textContent.trim() !== current; })[0];
+    return other ? other.querySelector('.manuscript-name').textContent.trim() : '';
+  })()`, false);
+  const switched = await evaluate(`window.__displaySwitchTo(${JSON.stringify(otherName)})`, true);
+  const otherChecks = await evaluate(`['display-avatar', 'display-age', 'display-political'].map(function (id) { return document.getElementById(id).checked; })`, false);
+  record('另一份稿件默认三项全显示（状态不串稿）', switched && otherChecks.every(Boolean), otherName + ' / ' + otherChecks.join(','));
+  await evaluate(`window.__displaySwitchTo(${JSON.stringify(activeName)})`, true);
+  const backChecks = await evaluate(`['display-avatar', 'display-age', 'display-political'].map(function (id) { return document.getElementById(id).checked; })`, false);
+  record('切回原稿件恢复隐藏状态', backChecks.every(function (checked) { return !checked; }), backChecks.join(','));
+
+  // 导出 JSON 携带 display
+  await evaluate(`(function () {
+    if (!window.__draftCaptureHooked) {
+      window.__draftCaptureHooked = true;
+      var original = URL.createObjectURL;
+      URL.createObjectURL = function (blob) {
+        try {
+          if (blob && blob.type === 'application/json') blob.text().then(function (text) { window.__capturedDraft = text; });
+        } catch (error) {}
+        return original.call(URL, blob);
+      };
+    }
+    window.__capturedDraft = null;
+    document.getElementById('save-draft-btn').click();
+    return true;
+  })()`, false);
+  await waitUntil(`Boolean(window.__capturedDraft)`, 8000);
+  const draft = JSON.parse(await evaluate(`window.__capturedDraft`, false));
+  const activeEntry = draft.manuscripts.filter((item) => item.name === activeName)[0];
+  const otherEntry = draft.manuscripts.filter((item) => item.name === otherName)[0];
+  record('导出 JSON 保存当前稿的 display', Boolean(activeEntry) &&
+    activeEntry.data.display.avatar === false &&
+    activeEntry.data.display.age === false &&
+    activeEntry.data.display.politicalStatus === false,
+    JSON.stringify(activeEntry && activeEntry.data.display));
+  record('导出 JSON 中其他稿仍为全显示', Boolean(otherEntry) && otherEntry.data.display.avatar === true &&
+    otherEntry.data.display.age === true && otherEntry.data.display.politicalStatus === true,
+    JSON.stringify(otherEntry && otherEntry.data.display));
+
+  record('无 JavaScript 异常', consoleErrors.length === 0, consoleErrors.join(' | '));
+
+  const failed = results.filter((item) => !item.ok).length;
+  console.log(`\n${results.length - failed}/${results.length} display tests`);
+  process.exitCode = failed ? 1 : 0;
+} catch (error) {
+  console.error('FAILED:', error.message);
+  console.log(consoleErrors.join('\n'));
+  process.exitCode = 1;
+} finally {
+  spawnSync('taskkill', ['/PID', String(chrome.pid), '/T', '/F'], { stdio: 'ignore' });
+  await sleep(200);
+  try { rmSync(profileDir, { recursive: true, force: true }); } catch {}
+  process.exit(process.exitCode || 0);
+}

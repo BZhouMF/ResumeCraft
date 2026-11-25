@@ -502,6 +502,41 @@
         <div id="form-scroll" class="scrollbar-thin">
           <div id="form-panel">
 
+      <div class="display-bar bg-white rounded-xl shadow-sm px-5 py-3 mb-4 flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <i class="fa fa-eye text-primary text-[13px]"></i>
+            <span class="text-sm font-semibold text-gray-800">投递显示</span>
+            <span id="display-summary" class="text-xs text-gray-500" data-i18n-skip>全部显示</span>
+          </div>
+          <p class="text-[11px] leading-4 text-gray-400 mt-0.5">照片、年龄、政治面貌可随投递场景隐藏，仅影响这份稿件</p>
+        </div>
+        <button type="button" id="display-settings-btn" class="flex-none text-xs px-3 py-1.5 rounded-lg border border-gray-200 text-gray-600 hover:border-primary hover:text-primary transition-colors" aria-expanded="false" aria-controls="display-popover">
+          调整 <i class="fa fa-chevron-down text-[10px] ml-1"></i>
+        </button>
+      </div>
+
+      <div id="display-popover" class="hidden bg-white rounded-xl shadow-sm border border-gray-100 px-5 py-4 mb-4 -mt-2">
+        <div class="flex flex-wrap items-center gap-x-6 gap-y-2">
+          <label class="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
+            <input type="checkbox" id="display-avatar" class="display-check" checked>
+            <span>照片</span>
+          </label>
+          <label class="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
+            <input type="checkbox" id="display-age" class="display-check" checked>
+            <span>年龄</span>
+          </label>
+          <label class="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
+            <input type="checkbox" id="display-political" class="display-check" checked>
+            <span>政治面貌</span>
+          </label>
+          <button type="button" id="display-intl-btn" class="ml-auto text-xs px-3 py-1.5 rounded-lg bg-slate-900 text-white hover:bg-slate-800 transition-colors">
+            国际投递：全部隐藏
+          </button>
+        </div>
+        <p class="text-[11px] leading-4 text-gray-400 mt-2">外企或海外申请通常不附照片、年龄、政治面貌；国内岗位可按需保留。</p>
+      </div>
+
       <div class="bg-white rounded-xl shadow-sm p-6 mb-6">
         <h2 class="text-xl font-semibold mb-4 flex items-center">
           <i class="fa fa-user-circle text-primary mr-2"></i>基本信息
@@ -509,7 +544,7 @@
         <div class="basic-grid grid gap-4">
           <!-- 头像上传区域 -->
           <div class="md:col-span-1 flex flex-col items-center">
-            <label class="block text-sm font-medium text-gray-700 mb-2 text-center">头像</label>
+            <label id="avatar-label" class="block text-sm font-medium text-gray-700 mb-2 text-center">头像</label>
             <div id="avatar-preview-container" class="w-32 h-32 rounded-full border-2 border-dashed border-gray-300 flex flex-col items-center justify-center cursor-pointer hover:border-primary transition-colors bg-gray-50 mb-2">
               <i class="fa fa-camera text-gray-400 text-2xl mb-2"></i>
               <span class="text-xs text-gray-500 text-center">点击上传头像</span>

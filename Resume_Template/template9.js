@@ -40,6 +40,7 @@
   }
 
   function renderProfile(block) {
+    var display = block.display || {};
     var inHeader = block.slot !== 'main';
     var avatarBorder = inHeader ? 'rgba(255,255,255,.55)' : '#E3C2C2';
     var avatarBg = inHeader ? 'rgba(255,255,255,.12)' : '#FBF3F3';
@@ -47,7 +48,9 @@
     var nameColor = inHeader ? '#FFFFFF' : DARK;
     var intentionColor = inHeader ? 'rgba(255,255,255,.9)' : RED;
     var metaColor = inHeader ? 'rgba(255,255,255,.7)' : MUTED;
-    var avatar = block.avatar
+    var avatar = display.avatar === false
+      ? ''
+      : block.avatar
       ? '<div style="width:80px;height:80px;border-radius:8px;overflow:hidden;border:2px solid ' + avatarBorder + ';flex-shrink:0;background:#fff;">' +
           '<img src="' + S.escapeHtml(block.avatar) + '" alt="' + S.t('头像', 'Profile photo') + '" style="width:100%;height:100%;object-fit:cover;">' +
         '</div>'
@@ -55,8 +58,8 @@
           '<i class="fa fa-user text-3xl" style="color:' + avatarIconColor + ';"></i>' +
         '</div>';
     var meta = [];
-    if (block.age) meta.push(S.ageText(block.age));
-    if (block.politicalStatus) meta.push(block.politicalStatus);
+    if (display.age !== false && block.age) meta.push(S.ageText(block.age));
+    if (display.politicalStatus !== false && block.politicalStatus) meta.push(block.politicalStatus);
     return '<div class="resume-block flex items-center justify-between gap-6 min-w-0">' +
       '<div class="min-w-0 flex-1">' +
         '<h2 class="text-[27px] leading-[34px] font-bold tracking-[0.06em] break-words" style="color:' + nameColor + ';">' +

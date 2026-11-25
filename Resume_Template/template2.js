@@ -19,14 +19,18 @@
   }
 
   function renderProfile(block) {
-    var avatar = block.avatar
+    var display = block.display || {};
+    var showAvatar = display.avatar !== false;
+    var avatar = !showAvatar
+      ? ''
+      : block.avatar
       ? '<div style="width:62px;height:62px;border-radius:50%;overflow:hidden;border:1px solid #D1D5DB;flex-shrink:0;">' +
           '<img src="' + S.escapeHtml(block.avatar) + '" alt="' + S.t('头像', 'Profile photo') + '" style="width:100%;height:100%;object-fit:cover;">' +
         '</div>'
       : '';
     var meta = [];
-    if (block.age) meta.push(S.ageText(block.age));
-    if (block.politicalStatus) meta.push(block.politicalStatus);
+    if (display.age !== false && block.age) meta.push(S.ageText(block.age));
+    if (display.politicalStatus !== false && block.politicalStatus) meta.push(block.politicalStatus);
     return '<div class="resume-block flex items-center gap-5 min-w-0 flex-1">' +
       avatar +
       '<div class="min-w-0 flex-1">' +

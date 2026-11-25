@@ -24,7 +24,13 @@
   }
 
   function renderProfile(block) {
-    var avatar = block.avatar
+    var display = block.display || {};
+    var showAvatar = display.avatar !== false;
+    var showAge = display.age !== false;
+    var showPolitical = display.politicalStatus !== false;
+    var avatar = !showAvatar
+      ? ''
+      : block.avatar
       ? '<div class="w-28 h-28 mx-auto rounded-full overflow-hidden mb-3 border-4 border-white/20 flex-shrink-0">' +
           '<img src="' + escapeHtml(block.avatar) + '" alt="' + S.t('头像', 'Profile photo') + '" class="w-full h-full object-cover">' +
         '</div>'
@@ -34,9 +40,9 @@
     return '<div class="resume-block text-center mb-4 border-b border-white/20 pb-3">' +
       avatar +
       '<h2 class="text-[24px] leading-[30px] font-bold mb-1 break-words">' + escapeHtml(block.fullname || S.t('姓名', 'Your Name')) + '</h2>' +
-      (block.age ? '<p class="text-[12px] leading-5 text-white/75">' + escapeHtml(S.ageText(block.age)) + '</p>' : '') +
+      (showAge && block.age ? '<p class="text-[12px] leading-5 text-white/75">' + escapeHtml(S.ageText(block.age)) + '</p>' : '') +
       (block.jobIntention ? '<p class="text-[13px] leading-5 text-white/90 mt-1 break-words">' + escapeHtml(block.jobIntention) + '</p>' : '') +
-      (block.politicalStatus ? '<p class="inline-block mt-2 px-2.5 py-0.5 rounded-full bg-white/15 text-[11px] leading-5 text-white/85 break-words">' + escapeHtml(block.politicalStatus) + '</p>' : '') +
+      (showPolitical && block.politicalStatus ? '<p class="inline-block mt-2 px-2.5 py-0.5 rounded-full bg-white/15 text-[11px] leading-5 text-white/85 break-words">' + escapeHtml(block.politicalStatus) + '</p>' : '') +
     '</div>';
   }
 

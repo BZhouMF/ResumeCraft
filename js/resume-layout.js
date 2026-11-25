@@ -132,9 +132,19 @@
       });
   }
 
+  function normalizeDisplay(input) {
+    var source = input && typeof input === 'object' ? input : {};
+    return {
+      avatar: source.avatar === false ? false : true,
+      age: source.age === false ? false : true,
+      politicalStatus: source.politicalStatus === false ? false : true
+    };
+  }
+
   function normalizeResumeData(input) {
     var source = input || {};
     return {
+      display: normalizeDisplay(source.display),
       fullname: text(source.fullname),
       age: text(source.age),
       politicalStatus: text(source.politicalStatus),
@@ -455,6 +465,7 @@
       jobIntention: data.jobIntention,
       politicalStatus: data.politicalStatus,
       avatar: data.avatar,
+      display: data.display || { avatar: true, age: true, politicalStatus: true },
       keepWithNext: true
     }));
 
@@ -873,7 +884,7 @@
     var data = normalizeResumeData(options.data);
     var blockPlan = buildBlockPlan(data, template);
 
-    await waitForReady(data.avatar);
+    await waitForReady(data.display.avatar === false ? '' : data.avatar);
     var measurer = createMeasurer(template);
     var sidebarPage1;
     var sidebarOverflow;

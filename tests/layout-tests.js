@@ -418,6 +418,80 @@
     });
   });
 
+  // ========== C2：照片 / 年龄 / 政治面貌按场景隐藏 ==========
+
+  var DISPLAY_AVATAR = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+
+  function displayFixture(display) {
+    var data = JSON.parse(JSON.stringify(window.ResumeFixtures.short));
+    data.age = '22';
+    data.politicalStatus = '群众';
+    data.avatar = DISPLAY_AVATAR;
+    data.display = display;
+    return data;
+  }
+
+  function profileBlockOf(result) {
+    for (var index = 0; index < result.pages.length; index += 1) {
+      var block = result.pages[index].querySelector('.resume-block[data-resume-section="profile"]');
+      if (block) return block;
+    }
+    return null;
+  }
+
+  function assertProfileHidden(result, label) {
+    var profile = profileBlockOf(result);
+    assert(profile, label + ' 未渲染个人信息块');
+    assert(profile.querySelector('img') === null, label + ' 隐藏照片后仍渲染了头像图片');
+    assert(profile.querySelector('.fa-user') === null, label + ' 隐藏照片后仍渲染了头像占位图标');
+    assert(profile.textContent.indexOf('+') === -1, label + ' 隐藏照片后仍渲染了头像占位框');
+  }
+
+  function assertProfileShown(result, label) {
+    var profile = profileBlockOf(result);
+    assert(profile, label + ' 未渲染个人信息块');
+    assert(profile.querySelector('img') !== null, label + ' 显示照片时未渲染头像图片');
+  }
+
+  (window.templateRegistry || []).forEach(function(tmpl) {
+    test('模板「' + tmpl.name + '」隐藏照片/年龄/政治面貌后不残留', async function() {
+      var result = await window.ResumeLayout.renderResume({
+        data: displayFixture({ avatar: false, age: false, politicalStatus: false }),
+        templateId: tmpl.id
+      });
+      var content = allVisibleText(result);
+      assertProfileHidden(result, '模板「' + tmpl.name + '」');
+      assert(content.indexOf('22 岁') === -1, '模板「' + tmpl.name + '」隐藏年龄后仍出现“22 岁”');
+      assert(content.indexOf('群众') === -1, '模板「' + tmpl.name + '」隐藏政治面貌后仍出现“群众”');
+      assert(result.warnings.length === 0, '模板「' + tmpl.name + '」隐藏三项后出现排版警告：' + result.warnings.join('；'));
+      await assertPagesFit(result);
+    });
+
+    test('模板「' + tmpl.name + '」默认显示照片/年龄/政治面貌', async function() {
+      var result = await window.ResumeLayout.renderResume({
+        data: displayFixture(undefined),
+        templateId: tmpl.id
+      });
+      var content = allVisibleText(result);
+      assertProfileShown(result, '模板「' + tmpl.name + '」');
+      assert(content.indexOf('22 岁') !== -1, '模板「' + tmpl.name + '」默认应显示年龄');
+      assert(content.indexOf('群众') !== -1, '模板「' + tmpl.name + '」默认应显示政治面貌');
+      await assertPagesFit(result);
+    });
+  });
+
+  test('只隐藏政治面貌时保留照片与年龄', async function() {
+    var result = await window.ResumeLayout.renderResume({
+      data: displayFixture({ avatar: true, age: true, politicalStatus: false }),
+      templateId: '1'
+    });
+    assertProfileShown(result, '模板「1」部分隐藏');
+    var content = allVisibleText(result);
+    assert(content.indexOf('22 岁') !== -1, '只关政治面貌时年龄不应消失');
+    assert(content.indexOf('群众') === -1, '政治面貌应被隐藏');
+    await assertPagesFit(result);
+  });
+
   function renderResult(result, fixtureName) {
     const section = document.createElement('section');
     section.className = 'fixture-card';

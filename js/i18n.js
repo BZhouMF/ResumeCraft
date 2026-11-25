@@ -79,6 +79,15 @@
     '个人网站/作品集': 'Website / portfolio',
     '例如：https://yourportfolio.com': 'e.g. https://yourportfolio.com',
     '请输入有效的网址': 'Enter a valid URL',
+    '投递显示': 'Show on résumé',
+    '全部显示': 'All shown',
+    '照片': 'Photo',
+    '调整': 'Adjust',
+    '照片、年龄、政治面貌可随投递场景隐藏，仅影响这份稿件':
+      'Photo, age and political affiliation can be hidden per application — this manuscript only',
+    '国际投递：全部隐藏': 'International: hide all',
+    '外企或海外申请通常不附照片、年龄、政治面貌；国内岗位可按需保留。':
+      'International employers usually expect no photo, age or political affiliation; keep them when a local posting asks.',
 
     // 表单：教育 / 经历 / 项目 / 校园
     '教育经历': 'Education',
@@ -280,6 +289,9 @@
     'settings.autosaveOn': { zh: '本机自动保存 · 已开启', en: 'Autosave on · this PC' },
     'settings.autosaveOff': { zh: '本地自动保存已关闭', en: 'Local autosave off' },
     'settings.count': { zh: '{n} 份', en: '{n} saved' },
+
+    'display.allShown': { zh: '全部显示', en: 'All shown' },
+    'display.hiddenCount': { zh: '已隐藏 {n} 项', en: '{n} hidden' },
 
     'rail.empty': {
       zh: '还没有稿件<br>点击右上角 + 新建',

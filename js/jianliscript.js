@@ -10,7 +10,7 @@
   var AUTOSAVE_KEY = 'resumecraft.autosave';
   var AVATAR_KEY_PREFIX = 'resumecraft.avatar.';
   var DRAFT_KEYS = [
-    'fullname', 'age', 'politicalStatus', 'phone', 'email', 'jobIntention',
+    'display', 'fullname', 'age', 'politicalStatus', 'phone', 'email', 'jobIntention',
     'address', 'website', 'avatar', 'education', 'experience', 'projects',
     'campus', 'papers', 'patents', 'copyrights', 'skills', 'honors',
     'certificates', 'selfIntro'
@@ -214,6 +214,7 @@
   }
   function blankResume() {
     return {
+      display: { avatar: true, age: true, politicalStatus: true },
       fullname: '', age: '', politicalStatus: '', phone: '', email: '', jobIntention: '',
       address: '', website: '', avatar: null, education: [], experience: [], projects: [],
       campus: [], papers: [], patents: [], copyrights: [], skills: '', honors: '',
@@ -462,8 +463,39 @@
     return values;
   }
 
+  function readDisplaySettings() {
+    return {
+      avatar: $('display-avatar') ? $('display-avatar').checked : true,
+      age: $('display-age') ? $('display-age').checked : true,
+      politicalStatus: $('display-political') ? $('display-political').checked : true
+    };
+  }
+
+  function applyDisplaySettings(display) {
+    var source = display || {};
+    if ($('display-avatar')) $('display-avatar').checked = source.avatar !== false;
+    if ($('display-age')) $('display-age').checked = source.age !== false;
+    if ($('display-political')) $('display-political').checked = source.politicalStatus !== false;
+    updateDisplaySummary();
+  }
+
+  function updateDisplaySummary() {
+    var settings = readDisplaySettings();
+    var hidden = 0;
+    if (!settings.avatar) hidden += 1;
+    if (!settings.age) hidden += 1;
+    if (!settings.politicalStatus) hidden += 1;
+    var summary = $('display-summary');
+    if (summary) {
+      summary.textContent = hidden
+        ? t('display.hiddenCount', { n: hidden })
+        : t('display.allShown');
+    }
+  }
+
   function collectFormData() {
     var data = {
+      display: readDisplaySettings(),
       fullname: fieldValue('fullname'),
       age: fieldValue('age'),
       politicalStatus: fieldValue('political-status'),
@@ -541,6 +573,9 @@
       }, 260);
     });
     formPanel.addEventListener('change', function(event) {
+      if (event.target && event.target.classList && event.target.classList.contains('display-check')) {
+        updateDisplaySummary();
+      }
       if (!activeManuscript()) return;
       clearTimeout(formDebounce);
       formDebounce = setTimeout(function() {
@@ -581,6 +616,29 @@
       if (this.files && this.files[0]) processAvatar(this.files[0]);
       this.value = '';
     });
+
+    var displayBtn = $('display-settings-btn');
+    var displayPopover = $('display-popover');
+    if (displayBtn && displayPopover) {
+      displayBtn.addEventListener('click', function() {
+        var open = displayPopover.classList.toggle('hidden');
+        displayBtn.setAttribute('aria-expanded', open ? 'false' : 'true');
+      });
+    }
+    var displayIntlBtn = $('display-intl-btn');
+    if (displayIntlBtn) {
+      displayIntlBtn.addEventListener('click', function() {
+        ['display-avatar', 'display-age', 'display-political'].forEach(function(id) {
+          var box = $(id);
+          if (box) box.checked = false;
+        });
+        updateDisplaySummary();
+        if (!activeManuscript()) return;
+        commitActive(true);
+        schedulePreview();
+      });
+    }
+    updateDisplaySummary();
   }
 
   function isValidChinesePhone(phone) {
@@ -610,6 +668,7 @@
   function applyManuscript(manuscript) {
     if (!manuscript) return;
     var data = manuscript.data || {};
+    applyDisplaySettings(data.display);
     setFieldValue('fullname', data.fullname);
     setFieldValue('age', data.age);
     setFieldValue('political-status', data.politicalStatus);
@@ -1106,6 +1165,7 @@
     updateLanguageSwitches();
     updateWelcomeNote();
     updateAutoSaveUI();
+    updateDisplaySummary();
     renderRail();
     var manuscript = activeManuscript();
     if (manuscript) {

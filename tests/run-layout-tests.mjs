@@ -325,8 +325,8 @@ try {
 
       push('默认中文', window.ResumeI18n && window.ResumeI18n.getLang() === 'zh' && document.documentElement.lang === 'zh-CN',
         txt('.rail-title') + ' / ' + document.documentElement.lang);
-      push('默认中文文案', txt('.rail-title').includes('稿件') && txt('#save-draft-btn') === '保存草稿' && txt('#form-panel label') === '头像',
-        txt('.rail-title') + ' | ' + txt('#save-draft-btn') + ' | ' + txt('#form-panel label'));
+      push('默认中文文案', txt('.rail-title').includes('稿件') && txt('#save-draft-btn') === '保存草稿' && txt('#avatar-label') === '头像',
+        txt('.rail-title') + ' | ' + txt('#save-draft-btn') + ' | ' + txt('#avatar-label'));
 
       document.getElementById('settings-btn').click();
       await wait(240);
@@ -337,8 +337,8 @@ try {
       const previewText = () => txt('#preview-canvas');
       push('外壳文案转英文', txt('.rail-title').includes('Manuscripts') && txt('#save-draft-btn') === 'Save draft' && txt('#editor-template-name') === 'Professional Sidebar',
         txt('.rail-title') + ' | ' + txt('#save-draft-btn') + ' | ' + txt('#editor-template-name'));
-      push('表单文案转英文', txt('#form-panel label') === 'Photo' && (document.getElementById('fullname').getAttribute('placeholder') === 'Your full name'),
-        txt('#form-panel label') + ' / ' + document.getElementById('fullname').getAttribute('placeholder'));
+      push('表单文案转英文', txt('#avatar-label') === 'Photo' && (document.getElementById('fullname').getAttribute('placeholder') === 'Your full name'),
+        txt('#avatar-label') + ' / ' + document.getElementById('fullname').getAttribute('placeholder'));
       const autosaveStateEn = document.getElementById('settings-autosave-state').textContent.trim();
       push('预览与设置文案转英文', txt('.preview-head .pane-title') === 'Live preview' && txt('.page-counter').startsWith('Page') &&
         (autosaveStateEn === 'On' || autosaveStateEn === 'Off') && txt('.settings-lang-copy strong') === 'Interface language',

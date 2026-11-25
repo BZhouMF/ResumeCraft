@@ -52,7 +52,10 @@
   }
 
   function renderProfile(block) {
-    var avatar = block.avatar
+    var display = block.display || {};
+    var avatar = display.avatar === false
+      ? ''
+      : block.avatar
       ? '<div style="width:96px;height:96px;border-radius:50%;overflow:hidden;border:3px solid ' + GOLD + ';margin:0 auto 10px;background:#fff;">' +
           '<img src="' + S.escapeHtml(block.avatar) + '" alt="' + S.t('头像', 'Profile photo') + '" style="width:100%;height:100%;object-fit:cover;">' +
         '</div>'
@@ -69,10 +72,10 @@
             S.escapeHtml(block.jobIntention) +
           '</p>'
         : '') +
-      (block.age
+      (display.age !== false && block.age
         ? '<p class="text-[10.5px] leading-4 mt-0.5 text-white/60">' + S.escapeHtml(S.ageText(block.age)) + '</p>'
         : '') +
-      (block.politicalStatus
+      (display.politicalStatus !== false && block.politicalStatus
         ? '<p class="inline-block mt-1.5 px-2.5 py-0.5 rounded-full text-[10.5px] leading-4 text-white/85 break-words" style="background:rgba(200,162,75,0.16);border:1px solid rgba(200,162,75,0.5);">' +
             S.escapeHtml(block.politicalStatus) +
           '</p>'

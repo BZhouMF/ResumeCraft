@@ -44,7 +44,10 @@
     var nameColor = inHeader ? '#FFFFFF' : INK;
     var chipBg = inHeader ? 'rgba(255,255,255,0.12)' : '#FEF3E7';
     var chipColor = inHeader ? 'rgba(255,255,255,0.8)' : ORANGE_DEEP;
-    var avatar = block.avatar
+    var display = block.display || {};
+    var avatar = display.avatar === false
+      ? ''
+      : block.avatar
       ? '<div style="width:84px;height:84px;border-radius:18px;overflow:hidden;border:2.5px solid ' + avatarBorder + ';flex-shrink:0;background:#fff;">' +
           '<img src="' + S.escapeHtml(block.avatar) + '" alt="' + S.t('头像', 'Profile photo') + '" style="width:100%;height:100%;object-fit:cover;">' +
         '</div>'
@@ -52,8 +55,8 @@
           '<i class="fa fa-user text-3xl" style="color:' + avatarIconColor + ';"></i>' +
         '</div>';
     var chips = [];
-    if (block.age) chips.push(S.ageText(block.age));
-    if (block.politicalStatus) chips.push(block.politicalStatus);
+    if (display.age !== false && block.age) chips.push(S.ageText(block.age));
+    if (display.politicalStatus !== false && block.politicalStatus) chips.push(block.politicalStatus);
     return '<div class="resume-block flex items-center gap-5">' +
       avatar +
       '<div class="min-w-0 flex-1">' +
