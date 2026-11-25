@@ -185,12 +185,20 @@ try {
     const overflow = cards.some((el) => el.getBoundingClientRect().right > gridRect.right + 1);
     const cols = getComputedStyle(grid).gridTemplateColumns.split(' ').length;
     const previews = Array.from(grid.querySelectorAll('.create-card-preview'));
+    const firstCover = previews[0];
+    const firstPage = firstCover ? firstCover.firstElementChild : null;
     return { rows: rows.size, count: cards.length, overflow, cols, previews: previews.length,
-      previewH: Math.round(previews[0].getBoundingClientRect().height) };
+      previewH: Math.round(previews[0].getBoundingClientRect().height),
+      // 封面页面必须贴容器左侧：预览页宽由高度等比缩出（260→185px），容器更宽，
+      // 若容器 justify-content:center 会左右各留白一半，看起来像“靠下居中”的横向版本
+      leftGap: firstPage ? +(firstPage.getBoundingClientRect().left - firstCover.getBoundingClientRect().left).toFixed(1) : null,
+      rightGap: firstPage ? +(firstCover.getBoundingClientRect().right - firstPage.getBoundingClientRect().right).toFixed(1) : null };
   })()`);
   record('弹窗用新建稿件同款四列封面卡片', cardLayout.cols === 4 && cardLayout.rows === 3 && cardLayout.count === 10
     && !cardLayout.overflow && cardLayout.previewH >= 200,
     `cols=${cardLayout.cols} rows=${cardLayout.rows} previewH=${cardLayout.previewH} overflow=${cardLayout.overflow}`);
+  record('切换弹窗封面贴左（右侧留白）', cardLayout.leftGap === 0 && cardLayout.rightGap > 20,
+    `leftGap=${cardLayout.leftGap} rightGap=${cardLayout.rightGap}`);
   record('停在当前模板时应用按钮禁用', modal.disabled === true, String(modal.disabled));
   await waitUntil(`document.querySelectorAll('#template-switch-grid .create-card-preview .resume-page').length === 10`, 25000);
   const covers = await evaluate(`(() => {
@@ -288,16 +296,22 @@ try {
     const sw = document.getElementById('template-switch-grid');
     const createSel = create.querySelector('.create-card.is-selected');
     const switchSel = sw.querySelector('.create-card.is-selected');
+    const preview = create.querySelector('.create-card-preview');
+    const page = preview ? preview.firstElementChild : null;
     return {
       createSelected: create.querySelectorAll('.create-card.is-selected').length,
       createId: createSel ? createSel.getAttribute('data-template') : '',
       switchSelected: sw.querySelectorAll('.create-card.is-selected').length,
-      switchId: switchSel ? switchSel.getAttribute('data-template') : ''
+      switchId: switchSel ? switchSel.getAttribute('data-template') : '',
+      createLeftGap: page ? +(page.getBoundingClientRect().left - preview.getBoundingClientRect().left).toFixed(1) : null,
+      createRightGap: page ? +(preview.getBoundingClientRect().right - page.getBoundingClientRect().right).toFixed(1) : null
     };
   })()`);
   record('新建弹窗选中不影响切换弹窗', crossModal.createSelected === 1 && crossModal.createId === '6'
     && crossModal.switchSelected === 1 && crossModal.switchId === '3',
     `create=${crossModal.createId} switch=${crossModal.switchId}`);
+  record('新建弹窗封面贴左（右侧留白）', crossModal.createLeftGap === 0 && crossModal.createRightGap > 20,
+    `leftGap=${crossModal.createLeftGap} rightGap=${crossModal.createRightGap}`);
   await evaluate(`document.querySelector('#create-modal [data-close="create-modal"].btn-secondary').click(); true`);
   await waitUntil(`document.getElementById('create-modal').classList.contains('hidden')`, 3000);
 
