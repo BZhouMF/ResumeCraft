@@ -16,7 +16,10 @@
     'certificates', 'selfIntro'
   ];
   var SIDEBAR_TEMPLATE_IDS = { '1': true, '3': true, '4': true, '7': true, '8': true, '12': true, '13': true };
-  var TEMPLATE_SAMPLE_KEYS = { '11': 'academic', '12': 'executive', '13': 'skilled' };
+  var TEMPLATE_SAMPLE_KEYS = { '11': 'academic', '12': 'executive', '13': 'skilled', '14': 'portfolio' };
+  var PROJECT_IMAGE_LIMIT = 4;
+  var PROJECT_IMAGE_MAX_EDGE = 1100;
+  var PROJECT_IMAGE_MAX_BYTES = 20 * 1024 * 1024;
   var BASIC_FIELD_SECTIONS = {
     fullname: 'profile',
     age: 'profile',
@@ -257,6 +260,7 @@
     item.querySelectorAll('input, textarea').forEach(function(el) { el.value = ''; });
     item.querySelectorAll('select').forEach(function(el) { el.selectedIndex = 0; });
     bindEntryRemove(item, kind);
+    if (kind === 'projects') bindProjectExtras(item);
     localize(item);
     return item;
   }
@@ -280,6 +284,167 @@
     }
   }
 
+  function renderProjectImages(item, images) {
+    var container = item.querySelector('.project-images');
+    if (!container) return;
+    var list = Array.isArray(images) ? images.filter(function(image) { return image && image.src; }) : [];
+    container.innerHTML = list.map(function(image, index) {
+      var caption = String(image.caption || '');
+      return '<div class="project-image-thumb relative" style="width:96px;" data-index="' + index + '">' +
+        '<div class="w-24 h-16 rounded-lg overflow-hidden border border-gray-200 bg-gray-100">' +
+          '<img src="' + escapeHtml(image.src) + '" alt="' + t('form.projectImageAlt') + '" draggable="false" data-caption="' + escapeHtml(caption) + '" class="w-full h-full object-cover">' +
+        '</div>' +
+        '<button type="button" class="remove-project-image absolute flex items-center justify-center" aria-label="' + t('form.removeProjectImage') + '" style="top:-6px;right:-6px;width:18px;height:18px;border-radius:9999px;background:#111827;color:#fff;font-size:10px;">' +
+          '<i class="fa fa-times"></i>' +
+        '</button>' +
+        (caption ? '<div class="mt-1 text-[10px] leading-3 text-gray-500" style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">' + escapeHtml(caption) + '</div>' : '') +
+      '</div>';
+    }).join('');
+  }
+
+  function readProjectImages(item) {
+    var images = [];
+    item.querySelectorAll('.project-image-thumb img').forEach(function(img) {
+      var src = String(img.getAttribute('src') || '').trim();
+      if (!src) return;
+      images.push({ src: src, caption: String(img.getAttribute('data-caption') || '') });
+    });
+    return images;
+  }
+
+  function addProjectLinkRow(item, link) {
+    var container = item.querySelector('.project-links');
+    if (!container) return;
+    var source = link || {};
+    var row = document.createElement('div');
+    row.className = 'project-link-row flex flex-col sm:flex-row gap-2';
+    row.innerHTML =
+      '<input type="text" class="project-link-label flex-1 min-w-0 px-3 py-1.5 border border-gray-300 rounded-lg form-input-focus transition-colors text-[13px]" placeholder="' + t('form.projectLinkLabelPlaceholder') + '" value="' + escapeHtml(source.label || '') + '">' +
+      '<input type="text" class="project-link-url flex-[1.6] min-w-0 px-3 py-1.5 border border-gray-300 rounded-lg form-input-focus transition-colors text-[13px]" placeholder="https://..." value="' + escapeHtml(source.url || '') + '">' +
+      '<button type="button" class="remove-project-link flex items-center justify-center text-gray-400 hover:text-red-500 transition-colors" aria-label="' + t('form.removeProjectLink') + '">' +
+        '<i class="fa fa-times text-[12px]"></i>' +
+      '</button>';
+    container.appendChild(row);
+    localize(row);
+  }
+
+  function readProjectLinks(item) {
+    var links = [];
+    item.querySelectorAll('.project-link-row').forEach(function(row) {
+      var label = String((row.querySelector('.project-link-label') || {}).value || '').trim();
+      var url = String((row.querySelector('.project-link-url') || {}).value || '').trim();
+      if (url) links.push({ label: label, url: url });
+    });
+    return links;
+  }
+
+  function fillProjectExtras(item, record) {
+    var source = record || {};
+    renderProjectImages(item, source.images);
+    var container = item.querySelector('.project-links');
+    if (!container) return;
+    container.innerHTML = '';
+    (Array.isArray(source.links) ? source.links : []).forEach(function(link) {
+      addProjectLinkRow(item, link);
+    });
+  }
+
+  function bindProjectExtras(item) {
+    var addImage = item.querySelector('.project-add-image');
+    var imageInput = item.querySelector('.project-images-input');
+    var images = item.querySelector('.project-images');
+    if (addImage && imageInput) {
+      addImage.addEventListener('click', function() { imageInput.click(); });
+      imageInput.addEventListener('change', function() {
+        if (this.files && this.files.length) processProjectImages(item, this.files);
+        this.value = '';
+      });
+    }
+    if (images) {
+      images.addEventListener('click', function(event) {
+        var button = event.target.closest('.remove-project-image');
+        if (!button) return;
+        var thumb = button.closest('.project-image-thumb');
+        if (!thumb) return;
+        var all = readProjectImages(item);
+        var index = Number(thumb.getAttribute('data-index'));
+        if (isFinite(index)) all.splice(index, 1);
+        renderProjectImages(item, all);
+        onFormMutation();
+      });
+    }
+    var addLink = item.querySelector('.project-add-link');
+    var links = item.querySelector('.project-links');
+    if (addLink) addLink.addEventListener('click', function() { addProjectLinkRow(item, {}); });
+    if (links) {
+      links.addEventListener('click', function(event) {
+        var button = event.target.closest('.remove-project-link');
+        if (!button) return;
+        var row = button.closest('.project-link-row');
+        if (row) row.remove();
+        onFormMutation();
+      });
+    }
+  }
+
+  function compressProjectImage(file) {
+    return new Promise(function(resolve, reject) {
+      if (!/^image\//.test(file.type)) {
+        reject(new Error(t('toast.imageOnly')));
+        return;
+      }
+      if (file.size > PROJECT_IMAGE_MAX_BYTES) {
+        reject(new Error(t('toast.projectImageTooLarge')));
+        return;
+      }
+      var reader = new FileReader();
+      reader.onerror = function() { reject(new Error(t('toast.projectImageReadFailed'))); };
+      reader.onload = function() {
+        var image = new Image();
+        image.onerror = function() { reject(new Error(t('toast.projectImageReadFailed'))); };
+        image.onload = function() {
+          try {
+            var edge = Math.max(image.width, image.height);
+            var scale = edge > PROJECT_IMAGE_MAX_EDGE ? PROJECT_IMAGE_MAX_EDGE / edge : 1;
+            var width = Math.max(1, Math.round(image.width * scale));
+            var height = Math.max(1, Math.round(image.height * scale));
+            var canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            var context = canvas.getContext('2d');
+            context.fillStyle = '#FFFFFF';
+            context.fillRect(0, 0, width, height);
+            context.drawImage(image, 0, 0, width, height);
+            resolve(canvas.toDataURL('image/jpeg', 0.76));
+          } catch (error) {
+            reject(error);
+          }
+        };
+        image.src = String(reader.result);
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function processProjectImages(item, files) {
+    var current = readProjectImages(item).length;
+    var remaining = Math.max(0, PROJECT_IMAGE_LIMIT - current);
+    var picked = Array.from(files).slice(0, remaining);
+    if (files.length > remaining) showToast(t('toast.projectImageLimit', { n: PROJECT_IMAGE_LIMIT }), true);
+    if (!picked.length) return;
+    Promise.all(picked.map(function(file) {
+      return compressProjectImage(file).catch(function(error) {
+        showToast(error && error.message ? error.message : t('toast.projectImageProcessFailed'), true);
+        return null;
+      });
+    })).then(function(results) {
+      var images = readProjectImages(item);
+      results.filter(Boolean).forEach(function(src) { images.push({ src: src, caption: '' }); });
+      renderProjectImages(item, images);
+      if (results.some(Boolean)) onFormMutation();
+    });
+  }
+
   function fillEntries(kind, records) {
     var config = ENTRY_CONFIGS[kind];
     var container = $(config.container);
@@ -298,6 +463,7 @@
         var value = record && record[pair[1]];
         input.value = value === undefined || value === null ? '' : String(value);
       });
+      if (kind === 'projects') fillProjectExtras(item, record);
       container.appendChild(item);
     });
   }
@@ -314,6 +480,11 @@
         record[pair[1]] = value;
         if (value) hasValue = true;
       });
+      if (kind === 'projects') {
+        record.images = readProjectImages(item);
+        record.links = readProjectLinks(item);
+        if (record.images.length || record.links.length) hasValue = true;
+      }
       if (hasValue) list.push(record);
     });
     return list;
@@ -538,11 +709,24 @@
     return manuscript;
   }
 
-  // 用内容指纹判断数据是否真的变了：头像可能很大，只取长度与前缀参与比较
+  // 用内容指纹判断数据是否真的变了：头像/项目配图可能很大，只取长度与前缀参与比较
   function dataFingerprint(data) {
     var copy = Object.assign({}, data || {});
     var avatar = copy.avatar;
     copy.avatar = avatar ? String(avatar.length) + ':' + String(avatar).slice(0, 24) : '';
+    if (Array.isArray(copy.projects)) {
+      copy.projects = copy.projects.map(function(project) {
+        var item = Object.assign({}, project || {});
+        item.images = (Array.isArray(project && project.images) ? project.images : []).map(function(image) {
+          var src = String((image && image.src) || '');
+          return {
+            src: src ? String(src.length) + ':' + src.slice(0, 24) : '',
+            caption: (image && image.caption) || ''
+          };
+        });
+        return item;
+      });
+    }
     return JSON.stringify(copy);
   }
 

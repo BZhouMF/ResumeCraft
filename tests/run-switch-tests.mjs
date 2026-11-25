@@ -10,7 +10,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const testsDir = dirname(fileURLToPath(import.meta.url));
 const projectRoot = resolve(testsDir, '..');
-const fixturePath = join(projectRoot, 'test-img', '工作台测试稿', 'ResumeCraft-模板测试稿-26份.json');
+const fixturePath = join(projectRoot, 'test-img', '工作台测试稿', 'ResumeCraft-模板测试稿-28份.json');
 const chromePath = process.env.CHROME_PATH || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
 const profileDir = mkdtempSync(join(tmpdir(), 'resume-switch-tests-'));
 const port = 10000 + Math.floor(Math.random() * 50000);
@@ -27,7 +27,7 @@ if (!existsSync(fixturePath)) {
   process.exit(1);
 }
 
-// 26 份测试稿里前 10 套（20 份）都是同一个人（周明远），不能再靠姓名判断切没切对；
+// 28 份测试稿里前 10 套（20 份）都是同一个人（周明远），不能再靠姓名判断切没切对；
 // 改成按稿件名映射到「页数 + 独有内容」：多页长稿含远程实习公司，单页短稿没有。
 const LONG_MARKER = '杭州鲸落网络';
 const draftInfo = new Map();

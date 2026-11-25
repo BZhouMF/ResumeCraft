@@ -1,6 +1,45 @@
 // 模板示例内容：只用于「新建稿件」的模板封面和「切换模板」弹窗的预览，绝不写入用户表单。
 // 内容是专门写的一套展示样稿（与用户自己的简历无关），头像用 id-photo 证件照内嵌 data URL，避免 file:// 下 canvas 污染。
 // 侧栏版式用内容更满的一套，单栏版式用精炼的一套，让每套模板都展示得比较完整、接近成品。
+// 作品集样稿的配图用内联 SVG 生成，体积小、不依赖本地文件，也不会污染 PDF 画布。
+function portfolioPoster(eyebrow, title, subtitle, bg, fg, accent, variant) {
+  var xml = function(value) {
+    return String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  };
+  var shape = '';
+  if (variant === 'circle') {
+    shape = '<circle cx="640" cy="190" r="128" fill="' + accent + '"/><circle cx="640" cy="190" r="64" fill="' + bg + '"/>';
+  } else if (variant === 'grid') {
+    shape = '<g opacity="0.9">' +
+      '<rect x="520" y="78" width="92" height="92" fill="' + accent + '"/>' +
+      '<rect x="628" y="78" width="92" height="92" fill="' + fg + '" opacity="0.28"/>' +
+      '<rect x="520" y="186" width="92" height="92" fill="' + fg + '" opacity="0.18"/>' +
+      '<rect x="628" y="186" width="92" height="92" fill="' + accent + '" opacity="0.55"/></g>';
+  } else if (variant === 'bars') {
+    shape = '<g opacity="0.92">' +
+      '<rect x="540" y="92" width="34" height="330" fill="' + accent + '"/>' +
+      '<rect x="596" y="150" width="34" height="272" fill="' + fg + '" opacity="0.3"/>' +
+      '<rect x="652" y="118" width="34" height="304" fill="' + accent + '" opacity="0.55"/>' +
+      '<rect x="708" y="210" width="34" height="212" fill="' + fg + '" opacity="0.22"/></g>';
+  } else {
+    shape = '<g opacity="0.9">' +
+      '<circle cx="640" cy="170" r="102" fill="' + accent + '"/>' +
+      '<rect x="540" y="300" width="220" height="26" fill="' + fg + '" opacity="0.32"/>' +
+      '<rect x="540" y="340" width="160" height="26" fill="' + accent + '" opacity="0.65"/></g>';
+  }
+  var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600">' +
+    '<rect width="800" height="600" fill="' + bg + '"/>' +
+    '<rect x="0" y="0" width="18" height="600" fill="' + accent + '"/>' +
+    shape +
+    '<text x="56" y="94" font-family="Helvetica,Arial,sans-serif" font-size="17" letter-spacing="4" fill="' + accent + '">' + xml(eyebrow) + '</text>' +
+    '<text x="56" y="300" font-family="Helvetica,Arial,sans-serif" font-size="86" font-weight="700" letter-spacing="-2" fill="' + fg + '">' + xml(title) + '</text>' +
+    '<text x="56" y="352" font-family="Helvetica,Arial,sans-serif" font-size="25" letter-spacing="1" fill="' + fg + '" opacity="0.72">' + xml(subtitle) + '</text>' +
+    '<line x1="56" y1="500" x2="250" y2="500" stroke="' + accent + '" stroke-width="3"/>' +
+    '<text x="56" y="548" font-family="Helvetica,Arial,sans-serif" font-size="16" letter-spacing="3" fill="' + fg + '" opacity="0.62">SELECTED WORK / SHEN ZHIXIA</text>' +
+  '</svg>';
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}
+
 window.ResumeSamples = {
   sidebar: {
     fullname: '周明远',
@@ -425,9 +464,89 @@ window.ResumeSamples = {
     honors: '成都市职工技能大赛电工组二等奖（2023）\n公司年度优秀员工（2019、2021、2024）\n龙泉驿区技术能手（2022）',
     certificates: '低压电工作业证（安监局，复审有效）\n高压电工作业证\n熔化焊接与热切割作业证\n特种设备作业人员证（叉车）\nISO 9001 内审员',
     selfIntro: '12 年工厂设备维护，熟悉冲压、焊装、灌装线的电气与液压故障排查。习惯先断电挂牌、再按图纸分段测量；修完必做点检记录和备件消耗复盘，尽量把突发故障变成计划检修。'
+  },
+  portfolio: {
+    fullname: '沈知夏',
+    age: '28',
+    politicalStatus: '',
+    phone: '137 8890 2210',
+    email: 'zhixia.shen@hey.com',
+    jobIntention: '视觉设计师 / 品牌与数字体验',
+    address: '上海市静安区',
+    website: 'https://www.behance.net/shenzhixia',
+    education: [
+      {
+        start: '2015-09',
+        end: '2019-06',
+        school: '中国美术学院',
+        major: '视觉传达设计（本科）',
+        courses: '品牌设计、字体排印、信息设计、动态图形、用户研究'
+      }
+    ],
+    experience: [
+      {
+        start: '2022-04',
+        end: '至今',
+        company: '上海某品牌咨询公司',
+        position: '资深视觉设计师',
+        description: '带 3 人小组服务餐饮、消费与文旅客户，主导 9 个品牌项目；把策略、字体、色彩与门店物料收进同一套规范，客户复购率 70%。'
+      }
+    ],
+    projects: [
+      {
+        name: 'HUSH 咖啡品牌视觉重塑',
+        start: '2024-03',
+        end: '2024-09',
+        role: '品牌视觉负责人',
+        description: '把老咖啡馆从 3 家店做成区域连锁：重做标志、菜单与门店导视，新店首月客流提升 32%。',
+        images: [
+          {
+            src: portfolioPoster('HUSH / 2024', 'HUSH', 'COFFEE IDENTITY', '#123B32', '#F5E9D7', '#E4572E', 'circle'),
+            caption: '品牌标志与主色系统'
+          },
+          {
+            src: portfolioPoster('HUSH / 2024', 'MENU', 'EDITORIAL SYSTEM', '#F2E8D8', '#1C1B19', '#C4472C', 'grid'),
+            caption: '菜单与包装延展'
+          }
+        ],
+        links: [
+          { label: 'Behance 项目页', url: 'https://www.behance.net/gallery/184000001/HUSH-Coffee' },
+          { label: '品牌站点', url: 'https://hush-coffee.example.com' }
+        ]
+      },
+      {
+        name: '城市漫游 App 视觉系统',
+        start: '2023-05',
+        end: '2023-12',
+        role: '视觉主设计',
+        description: '为日活 40 万的 citywalk App 重做首页与地图信息层级，核心路径点击率提升 21%。',
+        images: [
+          {
+            src: portfolioPoster('CITYWALK / 2023', 'WANDER', 'DIGITAL EXPERIENCE', '#F3EDE3', '#171614', '#4E6A5C', 'bars'),
+            caption: '首页与地图卡片'
+          },
+          {
+            src: portfolioPoster('CITYWALK / 2023', 'ROUTE 02', 'MOTION & UI KIT', '#1C1B19', '#F3EDE3', '#E4572E', 'type'),
+            caption: '动效与组件规范'
+          }
+        ],
+        links: [
+          { label: '项目主页', url: 'https://www.behance.net/gallery/172000002/Wander-App' }
+        ]
+      }
+    ],
+    campus: [],
+    papers: [],
+    patents: [],
+    copyrights: [],
+    skills: '品牌策略, 视觉识别, 字体排印, 信息设计, 包装设计, Figma, Adobe Illustrator, After Effects, Blender',
+    honors: 'GDC 设计奖 品牌类铜奖（2024）\n站酷年度推荐设计师（2023）',
+    certificates: 'Adobe 认证视觉设计师（2021）\n雅思 7.0（2018）',
+    selfIntro: '做品牌先找清楚“为什么”，再决定长什么样。习惯把策略、字体、色彩、影像和门店物料放在同一套系统里验证；交付时不只给图，也给可复用的规范与落地清单。'
   }
 };
 
 window.ResumeSamples.academic.avatar = window.ResumeSamples.sidebar.avatar;
 window.ResumeSamples.executive.avatar = window.ResumeSamples.sidebar.avatar;
 window.ResumeSamples.skilled.avatar = window.ResumeSamples.sidebar.avatar;
+window.ResumeSamples.portfolio.avatar = window.ResumeSamples.sidebar.avatar;

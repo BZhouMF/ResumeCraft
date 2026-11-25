@@ -171,7 +171,7 @@ try {
   await call('switchTo', richName);
   await waitUntil('Number(document.getElementById("page-total").textContent || 0) >= 3', 6000);
 
-  await test('导入 27 份测试稿', async () => {
+  await test('导入 29 份测试稿', async () => {
     const info = await evaluate(`(() => ({
       count: document.querySelectorAll('.manuscript-item').length,
       activeName: document.getElementById('editor-manuscript-name').textContent.trim(),
@@ -185,7 +185,7 @@ try {
     return `${info.count} 份稿件，定位稿 ${info.totalPages} 页`;
   });
 
-  await test('13 套模板长短稿的块元数据完整', async () => {
+  await test('14 套模板长短稿的块元数据完整', async () => {
     const audit = await call('auditMetadata', fixtureNames);
     expect(audit.passed, (audit.failures || []).join('；') || '定位元数据审计未通过');
     expect(audit.unknownSections.length === 0, `出现未知 section：${audit.unknownSections.join(',')}`);
@@ -194,13 +194,13 @@ try {
     return `${audit.names.length} 份稿件 / ${audit.pagesAudited} 页 / ${audit.blockCount} 块全部带定位元数据`;
   });
 
-  await test('模板测试稿与定位夹具的 26 份模板稿一致', async () => {
-    const samplePath = join(projectRoot, 'test-img', '工作台测试稿', 'ResumeCraft-模板测试稿-26份.json');
+  await test('模板测试稿与定位夹具的 28 份模板稿一致', async () => {
+    const samplePath = join(projectRoot, 'test-img', '工作台测试稿', 'ResumeCraft-模板测试稿-28份.json');
     const sample = JSON.parse(readFileSync(samplePath, 'utf8'));
     expect(sample.format === 'resumecraft-workspace', '模板测试稿格式不正确');
     expect(
-      Array.isArray(sample.manuscripts) && sample.manuscripts.length === 26,
-      `模板测试稿应为 26 份，实际 ${Array.isArray(sample.manuscripts) ? sample.manuscripts.length : '不是数组'}`
+      Array.isArray(sample.manuscripts) && sample.manuscripts.length === 28,
+      `模板测试稿应为 28 份，实际 ${Array.isArray(sample.manuscripts) ? sample.manuscripts.length : '不是数组'}`
     );
     const fixtureById = new Map(fixture.manuscripts.map((item) => [item.id, item]));
     const mismatch = [];
@@ -215,7 +215,7 @@ try {
       }
     }
     expect(mismatch.length === 0, mismatch.join('；'));
-    return '26 份模板稿逐字段一致';
+    return '28 份模板稿逐字段一致';
   });
 
   await test('防循环与缩放保持（真实鼠标点击）', async () => {

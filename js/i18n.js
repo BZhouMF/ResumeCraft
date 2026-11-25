@@ -22,7 +22,7 @@
     '可以有很多种说法。': 'many ways to tell it.',
     '为不同岗位准备不同稿件，共用同一套真实经历。左侧管理稿件，中间专注填写，右侧实时看到排版与分页。':
       'Keep a separate manuscript for each role, all sharing one set of real experience. Manage manuscripts on the left, write in the middle, and watch pagination update live on the right.',
-    '13 套版式': '13 templates',
+    '14 套版式': '14 templates',
     '多稿件管理': 'Multiple manuscripts',
     '实时分页': 'Live pagination',
     '开始': 'Start',
@@ -121,6 +121,13 @@
     '例如：2022-06，进行中请填至今': 'e.g. 2022-06, or “present”',
     '项目描述与成果': 'Description & results',
     '请描述项目内容、您的贡献和成果': 'What you built, what you owned, what it achieved',
+    '项目配图': 'Project images',
+    '最多 4 张 · 自动压缩': 'Up to 4 · auto-compressed',
+    '添加配图': 'Add images',
+    '项目链接': 'Project links',
+    '项目主页、仓库或作品页': 'Live site, repo, or portfolio page',
+    '添加链接': 'Add link',
+    '链接名称（可选）': 'Link label (optional)',
     '添加项目': 'Add project',
     '校园经历': 'Campus',
     '活动名称': 'Activity',
@@ -397,9 +404,17 @@
     'confirm.defaultOk': { zh: '确认', en: 'Confirm' },
 
     'toast.imageOnly': { zh: '请选择图片文件', en: 'Choose an image file' },
+    'toast.projectImageLimit': { zh: '每个项目最多 {n} 张配图', en: 'Up to {n} images per project' },
+    'toast.projectImageTooLarge': { zh: '配图超过 20MB，请先压缩', en: 'That image is over 20MB — compress it first' },
+    'toast.projectImageReadFailed': { zh: '配图读取失败，请换一张', en: 'Could not read that image — try another' },
+    'toast.projectImageProcessFailed': { zh: '配图处理失败，请换一张', en: 'Could not process that image — try another' },
     'toast.avatarProcessFailed': { zh: '头像处理失败，请换一张图', en: 'Could not process that photo — try another image' },
     'toast.avatarUnreadable': { zh: '头像图片无法读取', en: 'That image could not be read' },
     'toast.avatarLoadFailed': { zh: '头像读取失败', en: 'Could not read the image' },
+    'form.projectImageAlt': { zh: '项目配图', en: 'Project image' },
+    'form.removeProjectImage': { zh: '移除配图', en: 'Remove image' },
+    'form.removeProjectLink': { zh: '移除链接', en: 'Remove link' },
+    'form.projectLinkLabelPlaceholder': { zh: '链接名称（可选）', en: 'Link label (optional)' },
     'form.deleteEntry': { zh: '确定要删除这条记录吗？', en: 'Remove this entry?' }
   };
 
@@ -413,7 +428,11 @@
     '7': 'Midnight Minimal',
     '8': 'Pine Fresh',
     '9': 'Vermilion',
-    '10': 'Celadon Classic'
+    '10': 'Celadon Classic',
+    '11': 'Academic CV',
+    '12': 'Executive Brief',
+    '13': 'Skilled Trades',
+    '14': 'Portfolio'
   };
 
   var TEXT_ATTRS = ['placeholder', 'title', 'aria-label', 'alt'];

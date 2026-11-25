@@ -103,6 +103,14 @@ window.templateRegistry = [
     recommend: '蓝领、技工、护理、设备操作',
 
     file: 'template13.js'
+  },
+  {
+    id: '14',
+    name: '作品集',
+    description: '暖纸底、珊瑚编号与项目配图，适合设计、品牌与内容岗位',
+    recommend: '视觉、品牌、内容、产品',
+
+    file: 'template14.js'
   }
 ];
 

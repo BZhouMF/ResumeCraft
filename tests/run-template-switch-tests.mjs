@@ -10,7 +10,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const testsDir = dirname(fileURLToPath(import.meta.url));
 const projectRoot = resolve(testsDir, '..');
-const fixturePath = join(projectRoot, 'test-img', '工作台测试稿', 'ResumeCraft-模板测试稿-26份.json');
+const fixturePath = join(projectRoot, 'test-img', '工作台测试稿', 'ResumeCraft-模板测试稿-28份.json');
 const chromePath = process.env.CHROME_PATH || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
 const profileDir = mkdtempSync(join(tmpdir(), 'resume-template-tests-'));
 const port = 10000 + Math.floor(Math.random() * 50000);
@@ -175,7 +175,7 @@ try {
     count: document.getElementById('template-switch-count').textContent.trim(),
     disabled: document.getElementById('template-switch-apply').disabled
   })`);
-  record('模板清单 13 套且标出当前模板', modal.cards === 13 && modal.currentTag === 1 && modal.count === '13',
+  record('模板清单 14 套且标出当前模板', modal.cards === 14 && modal.currentTag === 1 && modal.count === '14',
     `cards=${modal.cards} tag=${modal.currentTag} count=${modal.count}`);
   const cardLayout = await evaluate(`(() => {
     const grid = document.getElementById('template-switch-grid');
@@ -194,18 +194,18 @@ try {
       leftGap: firstPage ? +(firstPage.getBoundingClientRect().left - firstCover.getBoundingClientRect().left).toFixed(1) : null,
       rightGap: firstPage ? +(firstCover.getBoundingClientRect().right - firstPage.getBoundingClientRect().right).toFixed(1) : null };
   })()`);
-  record('弹窗用新建稿件同款四列封面卡片', cardLayout.cols === 4 && cardLayout.rows === 4 && cardLayout.count === 13
+  record('弹窗用新建稿件同款四列封面卡片', cardLayout.cols === 4 && cardLayout.rows === 4 && cardLayout.count === 14
     && !cardLayout.overflow && cardLayout.previewH >= 200,
     `cols=${cardLayout.cols} rows=${cardLayout.rows} previewH=${cardLayout.previewH} overflow=${cardLayout.overflow}`);
   record('切换弹窗封面贴左（右侧留白）', cardLayout.leftGap === 0 && cardLayout.rightGap > 20,
     `leftGap=${cardLayout.leftGap} rightGap=${cardLayout.rightGap}`);
   record('停在当前模板时应用按钮禁用', modal.disabled === true, String(modal.disabled));
-  await waitUntil(`document.querySelectorAll('#template-switch-grid .create-card-preview .resume-page').length === 13`, 25000);
+  await waitUntil(`document.querySelectorAll('#template-switch-grid .create-card-preview .resume-page').length === 14`, 25000);
   const covers = await evaluate(`(() => {
     const grid = document.getElementById('template-switch-grid');
     const cards = Array.from(grid.querySelectorAll('.create-card'));
-    const people = { '11': '陈知远', '12': '林致远', '13': '王建国' };
-    const schools = { '11': '清华大学', '12': '上海交通大学', '13': '成都机电工程学校' };
+    const people = { '11': '陈知远', '12': '林致远', '13': '王建国', '14': '沈知夏' };
+    const schools = { '11': '清华大学', '12': '上海交通大学', '13': '成都机电工程学校', '14': '中国美术学院' };
     const pages = cards.map((card) => card.querySelector('.create-card-preview .resume-page')).filter(Boolean);
     const text = pages.map((el) => el.textContent).join(' ');
     const bad = cards.filter((card) => {
@@ -224,7 +224,7 @@ try {
       onePageEach: pages.every((el) => el.parentElement.querySelectorAll('.resume-page').length === 1)
     };
   })()`);
-  record('十三张封面都用示例内容渲染', covers.rendered === 13 && covers.skeletons === 0 && covers.bad.length === 0
+  record('十四张封面都用示例内容渲染', covers.rendered === 14 && covers.skeletons === 0 && covers.bad.length === 0
     && !covers.draftLeak && covers.onePageEach,
     `rendered=${covers.rendered} bad=${covers.bad.join(',')} draftLeak=${covers.draftLeak}`);
 
@@ -255,7 +255,7 @@ try {
     };
   })()`);
   record('选中态唯一且指向模板 3', applied.selected === 1 && applied.selectedId === '3', `${applied.selectedId}`);
-  record('换选中不重排封面且当前标记不动', applied.covers === 13 && applied.tagOn !== '3', `covers=${applied.covers} tagOn=${applied.tagOn}`);
+  record('换选中不重排封面且当前标记不动', applied.covers === 14 && applied.tagOn !== '3', `covers=${applied.covers} tagOn=${applied.tagOn}`);
 
   await evaluate(`document.getElementById('template-switch-apply').click(); true`);
   await waitUntil(`document.getElementById('template-modal').classList.contains('hidden')`, 3000);
@@ -286,15 +286,15 @@ try {
       selected: selected ? selected.getAttribute('data-template') : ''
     };
   })()`);
-  record('页眉模板名可直接开切换弹窗', viaChip.cards === 13 && viaChip.selected === '3', `cards=${viaChip.cards} selected=${viaChip.selected}`);
-  record('重开弹窗封面秒出（缓存复用）', viaChip.covers === 13 && viaChip.skeletons === 0, `covers=${viaChip.covers} skeletons=${viaChip.skeletons}`);
+  record('页眉模板名可直接开切换弹窗', viaChip.cards === 14 && viaChip.selected === '3', `cards=${viaChip.cards} selected=${viaChip.selected}`);
+  record('重开弹窗封面秒出（缓存复用）', viaChip.covers === 14 && viaChip.skeletons === 0, `covers=${viaChip.covers} skeletons=${viaChip.skeletons}`);
   await evaluate(`document.getElementById('template-switch-cancel').click(); true`);
   await waitUntil(`document.getElementById('template-modal').classList.contains('hidden')`, 3000);
 
   // 6) 新建稿件弹窗与切换弹窗共用卡片样式，但选中态互不干扰
   await evaluate(`document.getElementById('new-manuscript-btn').click(); true`);
   await waitUntil(`!document.getElementById('create-modal').classList.contains('hidden')`, 5000);
-  await waitUntil(`document.querySelectorAll('#create-template-grid .create-card-preview .resume-page').length === 13`, 25000);
+  await waitUntil(`document.querySelectorAll('#create-template-grid .create-card-preview .resume-page').length === 14`, 25000);
   await evaluate(`(() => {
     const card = Array.from(document.querySelectorAll('#create-template-grid .create-card'))
       .find((el) => el.getAttribute('data-template') === '6');

@@ -17,13 +17,15 @@ const projectRoot = resolve(testsDir, '..');
 const pathAvatarFixture = join(projectRoot, 'tests', 'fixtures', 'pdf-path-avatar.json');
 // 用例 2：头像为内嵌 data URL（应完整显示），1 份单页 + 1 份双页，用于校验 ZIP 结构
 const bundleFixture = join(projectRoot, 'tests', 'fixtures', 'pdf-bundle.json');
+// 用例 3：作品集模板 14 带 4 张项目配图，验证新画廊不会阻断打包/分页
+const portfolioFixture = join(projectRoot, 'test-img', '工作台测试稿', 'ResumeCraft-模板测试稿-28份.json');
 const chromePath = process.env.CHROME_PATH || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
 const downloadDir = mkdtempSync(join(tmpdir(), 'resume-pdf-downloads-'));
 const profileDir = mkdtempSync(join(tmpdir(), 'resume-pdf-tests-'));
 const port = 10000 + Math.floor(Math.random() * 50000);
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-for (const fixture of [pathAvatarFixture, bundleFixture]) {
+for (const fixture of [pathAvatarFixture, bundleFixture, portfolioFixture]) {
   if (!existsSync(fixture)) {
     console.error(`找不到测试夹具：${fixture}`);
     process.exit(1);
@@ -290,6 +292,39 @@ try {
   record('版式：页面图铺满整页 A4（无偏移/居中留白）', placementsOk,
     placements.map((box) => box.map((value) => value.toFixed(2)).join('×')).join(', ') || 'none');
   record('结构：控制台无异常', consoleErrors.length === 0, consoleErrors.join(' | '));
+
+  // ---------- 用例 3：模板 14 作品集（4 张项目配图）----------
+  consoleErrors.length = 0;
+  await openAppWithFixture(portfolioFixture);
+  await evaluate(`document.getElementById('download-pdf-btn').click(); true`);
+  await sleep(300);
+  const portfolioRows = await evaluate(`document.querySelectorAll('#download-list .download-row').length`);
+  const portfolioSelection = await evaluate(`(() => {
+    const rows = Array.from(document.querySelectorAll('#download-list .download-row'));
+    const target = rows.find((row) => (row.querySelector('.download-row-name') || { textContent: '' }).textContent.trim() === '单页 · 沈知夏 · 作品集');
+    if (!target) return { found: false, count: '' };
+    const current = document.querySelector('#download-list .download-row.is-selected');
+    if (current && current !== target) current.click();
+    if (!target.classList.contains('is-selected')) target.click();
+    return { found: true, count: document.getElementById('download-selected-count').textContent.trim() };
+  })()`);
+  await waitUntil(`document.getElementById('download-selected-count').textContent.trim() === '1 selected'`, 4000);
+  const portfolioBundle = await runBundle();
+  const portfolioSeparate = portfolioBundle.entries.filter((entry) => entry.name.startsWith('Separate/'));
+  const portfolioMerged = portfolioBundle.entries.filter((entry) => entry.name.startsWith('Merged/'));
+  record('作品集：清单含 28 份且能找到目标稿', portfolioRows === 28 && portfolioSelection.found === true,
+    `${portfolioRows} rows, found=${portfolioSelection.found}`);
+  record('作品集：只选作品集 1 份', portfolioSelection.count === '1 selected'
+    && portfolioSelection.count === await evaluate(`document.getElementById('download-selected-count').textContent.trim()`),
+    portfolioSelection.count);
+  record('作品集：导出不失败并落地 1 个 ZIP', portfolioBundle.state.error === false && portfolioBundle.entries.length > 0,
+    portfolioBundle.state.text || '(empty)');
+  record('作品集：分开 1 页 + 合并 1 份', portfolioSeparate.length === 1 && portfolioMerged.length === 1,
+    portfolioBundle.entries.map((entry) => entry.name).join(' | ') || 'empty');
+  record('作品集：PDF 为 1 页且含图像对象', portfolioSeparate.every((entry) => pageCountOf(entry.data) === 1)
+    && portfolioMerged.every((entry) => pageCountOf(entry.data) === 1 && hasImageOf(entry.data)),
+    portfolioBundle.entries.map((entry) => `${entry.name} ${pageCountOf(entry.data)}p img=${hasImageOf(entry.data)}`).join(', ') || 'none');
+  record('作品集：控制台无异常', consoleErrors.length === 0, consoleErrors.join(' | '));
 
   const failed = results.filter((item) => !item.ok);
   console.log(`\n${results.length - failed.length}/${results.length} PASS`);

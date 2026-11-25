@@ -1,4 +1,4 @@
-// 生成「模板测试稿 26 份」并同步定位夹具里的同名 26 份。
+// 生成「模板测试稿 28 份」并同步定位夹具里的同名 28 份。
 // 短稿 = js/sample-data.js 的展示样稿（按模板版式选侧栏/单栏变体，与新建/切换弹窗封面同源）；
 // 长稿 = 同一个人物的加厚版，用于覆盖多页分页、续页与补充信息。
 // 头像统一用样稿里的证件照内嵌 data URL，避免 file:// 下 canvas 污染。
@@ -10,7 +10,7 @@ import vm from 'node:vm';
 
 const testsDir = dirname(fileURLToPath(import.meta.url));
 const projectRoot = resolve(testsDir, '..');
-const sampleOut = join(projectRoot, 'test-img', '工作台测试稿', 'ResumeCraft-模板测试稿-26份.json');
+const sampleOut = join(projectRoot, 'test-img', '工作台测试稿', 'ResumeCraft-模板测试稿-28份.json');
 const locatorOut = join(testsDir, 'fixtures', 'locator-workspace.json');
 
 // 浏览器脚本用 vm 取数据，不引入 DOM（清单末尾会 document.write 加载模板文件，这里给个空壳跳过）
@@ -21,7 +21,7 @@ vm.runInContext(readFileSync(join(projectRoot, 'Resume_Template', 'template-mani
 const samples = sandbox.window.ResumeSamples;
 const registry = sandbox.window.templateRegistry;
 const SIDEBAR_IDS = new Set(['1', '3', '4', '7', '8', '12', '13']);
-const SAMPLE_BY_TEMPLATE = { 11: 'academic', 12: 'executive', 13: 'skilled' };
+const SAMPLE_BY_TEMPLATE = { 11: 'academic', 12: 'executive', 13: 'skilled', 14: 'portfolio' };
 
 // 长稿：与短稿同一个人，履历更满（转正经历、远程实习、四个项目、论文/专利/两项软著）
 const LONG = {
@@ -301,6 +301,53 @@ LONG_BY_TEMPLATE['13'].experience.sort((a, b) => String(b.start).localeCompare(S
 LONG_BY_TEMPLATE['13'].certificates += '\n建（构）筑物消防员（初级）';
 LONG_BY_TEMPLATE['13'].honors += '\n成都市龙泉驿区 首席技师（2024）';
 
+LONG_BY_TEMPLATE['14'] = JSON.parse(JSON.stringify(samples.portfolio));
+LONG_BY_TEMPLATE['14'].experience.push({
+  start: '2019-07',
+  end: '2022-03',
+  company: '杭州某互联网公司',
+  position: '视觉设计师',
+  description: '负责会员、支付与内容三条业务线的界面与活动视觉；主导设计组件库从 0 到 1，覆盖 46 个组件，产品与前端交付效率提升约 30%。'
+});
+LONG_BY_TEMPLATE['14'].projects.push({
+  name: '《生长的城市》年度报告',
+  start: '2023-08',
+  end: '2024-01',
+  role: '视觉与信息设计',
+  description: '把 5 年城市更新数据做成 96 页图表与影像册；建立可复用的图表规范，印刷与线上版本同步交付。',
+  images: [
+    {
+      src: samples.portfolio.projects[0].images[0].src,
+      caption: '年度报告封面与章节页'
+    },
+    {
+      src: samples.portfolio.projects[0].images[1].src,
+      caption: '数据图表与信息层级'
+    }
+  ],
+  links: [
+    { label: '线上版本', url: 'https://www.behance.net/gallery/190000003/Growing-City' }
+  ]
+});
+LONG_BY_TEMPLATE['14'].projects.push({
+  name: '独立书店「纸间」空间导视',
+  start: '2022-06',
+  end: '2022-11',
+  role: '导视设计',
+  description: '为 2 层独立书店设计楼层、分类与活动导视；用可替换的插卡结构控制成本，开业后导视维护从每周 3 小时降到 1 小时。',
+  images: [
+    {
+      src: samples.portfolio.projects[1].images[0].src,
+      caption: '空间导视与插卡结构'
+    }
+  ],
+  links: [
+    { label: '项目记录', url: 'https://www.behance.net/gallery/168000004/Paper-Space' }
+  ]
+});
+LONG_BY_TEMPLATE['14'].honors += '\nYoung Guns 21 入围（2023）\n上海设计 100 新锐设计师（2022）';
+LONG_BY_TEMPLATE['14'].certificates += '\nGoogle UX Design 专业证书（2022）';
+
 function clone(value) {
   return JSON.parse(JSON.stringify(value));
 }
@@ -336,6 +383,10 @@ function shortData(templateId) {
       data.projects = data.projects.slice(0, 2);
       data.honors = data.honors.split('\n').slice(0, 2).join('\n');
       data.certificates = data.certificates.split('\n').slice(0, 4).join('\n');
+    } else if (id === '14') {
+      // 作品集短稿以项目配图为主；奖项与证书留给长稿，保证封面稿稳定 1 页
+      data.honors = '';
+      data.certificates = '';
     }
     return data;
   }
@@ -433,8 +484,8 @@ locator.manuscripts.push(...appended.map((item) => ({
   updatedAt: item.updatedAt,
   data: JSON.parse(JSON.stringify(item.data))
 })));
-if (locator.manuscripts.length !== 27) throw new Error(`定位夹具应为 27 份，实际 ${locator.manuscripts.length} 份`);
+if (locator.manuscripts.length !== 29) throw new Error(`定位夹具应为 29 份，实际 ${locator.manuscripts.length} 份`);
 writeFileSync(locatorOut, JSON.stringify(locator, null, 2) + '\n', 'utf8');
 
 console.log(`已生成 ${manuscripts.length} 份模板测试稿，并同步定位夹具 ${replaced} 份 + 追加 ${appended.length} 份`);
-console.log(`短稿样稿：${samples.sidebar.fullname} / ${samples.academic.fullname} / ${samples.executive.fullname} / ${samples.skilled.fullname}`);
+console.log(`短稿样稿：${samples.sidebar.fullname} / ${samples.academic.fullname} / ${samples.executive.fullname} / ${samples.skilled.fullname} / ${samples.portfolio.fullname}`);

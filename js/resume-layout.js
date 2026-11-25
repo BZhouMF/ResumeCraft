@@ -132,6 +132,41 @@
       });
   }
 
+  function normalizeProjects(input) {
+    if (!Array.isArray(input)) return [];
+    return input
+      .map(function(record) {
+        var normalized = {};
+        ['name', 'start', 'end', 'role', 'description'].forEach(function(field) {
+          normalized[field] = text(record && record[field]);
+        });
+        normalized.images = Array.isArray(record && record.images)
+          ? record.images.map(function(image) {
+              if (typeof image === 'string') return { src: text(image), caption: '' };
+              return {
+                src: text(image && (image.src || image.url)),
+                caption: text(image && image.caption)
+              };
+            }).filter(function(image) { return image.src; })
+          : [];
+        normalized.links = Array.isArray(record && record.links)
+          ? record.links.map(function(link) {
+              if (typeof link === 'string') return { label: '', url: text(link) };
+              return {
+                label: text(link && link.label),
+                url: text(link && (link.url || link.href))
+              };
+            }).filter(function(link) { return link.url; })
+          : [];
+        return normalized;
+      })
+      .filter(function(record) {
+        return ['name', 'start', 'end', 'role', 'description'].some(function(field) {
+          return hasText(record[field]);
+        }) || record.images.length || record.links.length;
+      });
+  }
+
   function normalizeDisplay(input) {
     var source = input && typeof input === 'object' ? input : {};
     return {
@@ -156,7 +191,7 @@
       avatar: text(source.avatar),
       education: normalizeList(source.education, ['start', 'end', 'school', 'major', 'courses']),
       experience: normalizeList(source.experience, ['start', 'end', 'company', 'position', 'description']),
-      projects: normalizeList(source.projects, ['name', 'start', 'end', 'role', 'description']),
+      projects: normalizeProjects(source.projects),
       campus: normalizeList(source.campus, ['name', 'start', 'end', 'role', 'description']),
       papers: normalizeList(source.papers, ['title', 'journal', 'date', 'authorOrder', 'indexType', 'doi']),
       patents: normalizeList(source.patents, ['name', 'number', 'date', 'type', 'status', 'inventorOrder']),
@@ -222,10 +257,11 @@
     });
   }
 
-  function buildSection(sectionId, data) {
+  function buildSection(sectionId, data, template) {
     var blocks = [];
     var records;
     var T = langText(activeLang);
+    var features = (template && template.features) || {};
 
     if (sectionId === 'education') {
       records = data.education;
@@ -300,6 +336,27 @@
           keepWithNext: true
         }));
         blocks = blocks.concat(bodyBlocks(id, record.description, record.name));
+        // 配图只在声明 projectGallery 的视觉型模板里生成，避免旧模板静默丢图；
+        // 数据本身仍完整保存在稿件里，换回作品集模板即可恢复显示。
+        if (features.projectGallery && record.images && record.images.length) {
+          blocks.push(block(id + ':gallery', 'gallery', 'main', {
+            groupId: id,
+            images: record.images,
+            contextLabel: record.name,
+            splittable: true
+          }));
+        }
+        (record.links || []).forEach(function(link, linkIndex) {
+          if (!link.url) return;
+          blocks.push(block(id + ':link:' + linkIndex, 'link', 'main', {
+            groupId: id,
+            text: link.label ? link.label + ' · ' + link.url : link.url,
+            label: link.label,
+            url: link.url,
+            contextLabel: record.name,
+            splittable: true
+          }));
+        });
       });
       return blocks;
     }
@@ -528,7 +585,7 @@
     });
 
     (layout.main || DEFAULT_LAYOUT.main).forEach(function(sectionId) {
-      main = main.concat(buildSection(sectionId, data));
+      main = main.concat(buildSection(sectionId, data, template));
     });
 
     return { main: main, sidebar: sidebar };
@@ -673,6 +730,36 @@
   // 探测只需把候选块临时 append 后测量（fitsCandidate 内部负责回滚）。
   function splitToFit(candidate, fitsCandidate, pageNumber) {
     if (!candidate.splittable) return null;
+
+    if (candidate.type === 'gallery' && candidate.images && candidate.images.length > 1) {
+      var lowImage = 1;
+      var highImage = candidate.images.length - 1;
+      var bestImage = 0;
+      while (lowImage <= highImage) {
+        var middleImage = Math.floor((lowImage + highImage) / 2);
+        var galleryCandidate = Object.assign({}, candidate, {
+          images: candidate.images.slice(0, middleImage)
+        });
+        if (fitsCandidate(galleryCandidate)) {
+          bestImage = middleImage;
+          lowImage = middleImage + 1;
+        } else {
+          highImage = middleImage - 1;
+        }
+      }
+      if (!bestImage) return null;
+      return [
+        Object.assign({}, candidate, {
+          id: candidate.id + ':part-' + pageNumber + '-a',
+          images: candidate.images.slice(0, bestImage)
+        }),
+        Object.assign({}, candidate, {
+          id: candidate.id + ':part-' + pageNumber + '-b',
+          images: candidate.images.slice(bestImage),
+          continued: true
+        })
+      ];
+    }
 
     if (candidate.type === 'chips' && candidate.items && candidate.items.length > 1) {
       var low = 1;
@@ -861,15 +948,18 @@
     return mainBlocks.concat(supplement);
   }
 
-  async function waitForReady(avatar) {
+  async function waitForReady(images) {
     if (document.fonts && document.fonts.ready) await document.fonts.ready;
-    if (avatar) {
-      await new Promise(function(resolve) {
-        var image = new Image();
-        image.onload = resolve;
-        image.onerror = resolve;
-        image.src = avatar;
-      });
+    var sources = (images || []).filter(Boolean);
+    if (sources.length) {
+      await Promise.all(sources.map(function(src) {
+        return new Promise(function(resolve) {
+          var image = new Image();
+          image.onload = resolve;
+          image.onerror = resolve;
+          image.src = src;
+        });
+      }));
     }
     await new Promise(function(resolve) {
       requestAnimationFrame(function() { requestAnimationFrame(resolve); });
@@ -922,8 +1012,17 @@
     var templateKey = String(template.id || (options && options.templateId) || '');
     var data = normalizeResumeData(options.data);
     var blockPlan = buildBlockPlan(data, template);
+    var imageSources = [];
+    if (data.display.avatar !== false && data.avatar) imageSources.push(data.avatar);
+    if (template.features && template.features.projectGallery) {
+      data.projects.forEach(function(project) {
+        (project.images || []).forEach(function(image) {
+          if (image.src) imageSources.push(image.src);
+        });
+      });
+    }
 
-    await waitForReady(data.display.avatar === false ? '' : data.avatar);
+    await waitForReady(imageSources);
     var measurer = createMeasurer(template);
     var sidebarPage1;
     var sidebarOverflow;

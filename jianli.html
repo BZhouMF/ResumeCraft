@@ -357,7 +357,7 @@
               为不同岗位准备不同稿件，共用同一套真实经历。左侧管理稿件，中间专注填写，右侧实时看到排版与分页。
             </p>
             <div class="mt-7 flex flex-wrap gap-2.5">
-              <span class="inline-flex items-center gap-1.5 rounded-full bg-white/75 border border-slate-200 px-3.5 py-1.5 text-[11.5px] text-slate-600"><i class="fa fa-columns text-slate-400"></i> 13 套版式</span>
+              <span class="inline-flex items-center gap-1.5 rounded-full bg-white/75 border border-slate-200 px-3.5 py-1.5 text-[11.5px] text-slate-600"><i class="fa fa-columns text-slate-400"></i> 14 套版式</span>
               <span class="inline-flex items-center gap-1.5 rounded-full bg-white/75 border border-slate-200 px-3.5 py-1.5 text-[11.5px] text-slate-600"><i class="fa fa-copy text-slate-400"></i> 多稿件管理</span>
               <span class="inline-flex items-center gap-1.5 rounded-full bg-white/75 border border-slate-200 px-3.5 py-1.5 text-[11.5px] text-slate-600"><i class="fa fa-file-o text-slate-400"></i> 实时分页</span>
             </div>
@@ -719,6 +719,27 @@
               <div class="md:col-span-2">
                 <label class="block text-sm font-medium text-gray-700 mb-1">项目描述与成果</label>
                 <textarea class="project-description w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" rows="3" placeholder="请描述项目内容、您的贡献和成果"></textarea>
+              </div>
+              <div class="md:col-span-2">
+                <div class="flex items-center justify-between mb-1">
+                  <label class="block text-sm font-medium text-gray-700">项目配图</label>
+                  <span class="text-[11px] text-gray-400">最多 4 张 · 自动压缩</span>
+                </div>
+                <div class="project-images flex flex-wrap gap-2 mb-2"></div>
+                <input type="file" class="project-images-input hidden" accept="image/*" multiple>
+                <button type="button" class="project-add-image text-primary text-sm flex items-center hover:text-primary/80 transition-colors">
+                  <i class="fa fa-picture-o mr-1"></i> 添加配图
+                </button>
+              </div>
+              <div class="md:col-span-2">
+                <div class="flex items-center justify-between mb-1">
+                  <label class="block text-sm font-medium text-gray-700">项目链接</label>
+                  <span class="text-[11px] text-gray-400">项目主页、仓库或作品页</span>
+                </div>
+                <div class="project-links space-y-2"></div>
+                <button type="button" class="project-add-link mt-2 text-primary text-sm flex items-center hover:text-primary/80 transition-colors">
+                  <i class="fa fa-link mr-1"></i> 添加链接
+                </button>
               </div>
               <div class="md:col-span-2 flex justify-end">
                 <button class="remove-item text-red-500 text-sm flex items-center hover:text-red-700 transition-colors">
