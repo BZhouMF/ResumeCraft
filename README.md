@@ -1,0 +1,109 @@
+# ResumeCraft 简历工作台
+
+纯前端、无服务器的多稿件简历工作台：14 套模板、A4 实时分页预览、双向定位编辑、草稿导入导出与批量 PDF 打包。所有数据只留在本机浏览器，不联网、不需要账号。
+
+## 功能
+
+- **14 套模板**：专业侧栏、极简黑白灰、奶油暖棕、墨金商务、活力橙黑、杂志衬线、极夜极简、松绿清新、朱砂稳重、青瓷经典、学术履历、高管摘要、技能工种、作品集；每套都设计了续页。
+- **多稿件管理**：左栏切换、重命名、复制、删除、新建，每份稿件独立保存模板与内容。
+- **实时分页预览**：表单输入防抖后重排，页面 800 × 1123，长条目自动拆分续页，侧栏溢出进入「补充信息」区。
+- **双向定位**：点预览里的内容块，左侧表单滚动并聚焦对应字段；聚焦左侧字段，预览跳到它所在的页。跨页续段、重复文案、侧栏补充区都有对应索引。
+- **草稿可控**：默认不自动保存；开启后写入 localStorage，关闭时二次确认并清理；「保存草稿」导出整包 JSON，可换设备导入。
+- **批量 PDF**：勾选稿件后一次导出 ZIP，内含「分开版本」（每页一个 PDF）与「合并版本」（每份稿件一个 PDF），A4 铺满。
+- **投递显示**：按稿件单独控制照片、年龄、政治面貌是否出现在简历上，含「国际投递：全部隐藏」预设。
+- **中英双语**：界面文案与简历版式一起切换，正文保持原文。
+- **移动端**：≤900px 提供稿件抽屉与全屏预览入口。
+
+## 快速开始
+
+直接双击 `jianli.html` 即可打开，没有构建步骤，也不需要安装依赖。
+
+更推荐起一个本地静态服务，避免 `file://` 的同源限制：
+
+```powershell
+python -m http.server 8080
+# 浏览器打开 http://localhost:8080/jianli.html
+```
+
+浏览器要求：Chrome / Edge 最新版。
+
+> `file://` 下若头像或项目配图指向本地文件路径，canvas 会被污染，导出 PDF 时该图会被跳过（PDF 仍正常生成，并提示有几张图片未嵌入）。用本地服务打开，或把图片重新上传为内嵌 data URL 即可。
+
+## 使用流程
+
+1. 启动页「新建简历」，填稿件名称，选一套模板。
+2. 三栏工作区：左栏稿件列表、中间表单、右侧实时预览。
+3. 需要换版式时点预览页眉的「切换模板」，只换视觉，内容不动。
+4. 「保存草稿」导出 JSON 备份；「下载 PDF」勾选稿件后打包下载。
+
+## 目录结构
+
+| 路径 | 说明 |
+| --- | --- |
+| `jianli.html` | 唯一入口，含工作区骨架与弹窗结构 |
+| `js/jianliscript.js` | 业务状态机：稿件、表单、预览调度、定位、导入导出、PDF |
+| `js/resume-layout.js` | 排版引擎：数据规范化、内容块生成、测量、分页、续页 |
+| `js/sample-data.js` | 模板封面与测试样稿的示例内容 |
+| `js/i18n.js` | 界面文案的中英映射 |
+| `js/html2canvas.min.js` | PDF 截图库（含一处本项目补丁，见下文） |
+| `js/jspdf.umd.min.js` | PDF 生成库 |
+| `Resume_Template/template1.js` ~ `template14.js` | 14 套模板：只负责视觉与槽位 |
+| `Resume_Template/template-shared.js` | 模板公共工具：`escapeHtml`、`t`、`annotateBlock` 等 |
+| `Resume_Template/template-manifest.js` | 模板注册表 |
+| `tests/` | 8 个无头 Chrome 端到端脚本与测试夹具 |
+| `test-img/` | 测试稿与验收截图 |
+| `tools/` | 批量渲染模板预览的小工具 |
+| `vendor/fontawesome/` | 本地图标字体 |
+| `id-photo/` | 示例证件照 |
+
+## 数据存储
+
+不使用后端，全部状态在浏览器里：
+
+| 键 | 内容 |
+| --- | --- |
+| `resumecraft.workspace.v2` | 开启自动保存时的整包快照 |
+| `resumecraft.avatar.<稿件id>` | 分离存储的头像 data URL，避免快照整体重写 |
+| `resumecraft.autosave` | 自动保存开关 |
+| `resumecraft.lang` | 界面/简历语言偏好（默认中文） |
+
+导出的 JSON 是 `{ format: "resumecraft-workspace", version: 2, activeId, manuscripts }`，导入同时兼容旧版 v1 单份草稿。**导出的文件含个人信息，不要提交到公开仓库。**
+
+## 测试
+
+八个入口都用本机无头 Chrome 直接跑 `file://` 页面，不需要开发服务器：
+
+```powershell
+node tests/run-layout-tests.mjs          # 排版、越界、安全、主应用冒烟
+node tests/run-locator-tests.mjs         # 双向定位端到端
+node tests/run-pdf-tests.mjs             # PDF 打包结构与头像
+node tests/run-pdf-alignment-tests.mjs   # PDF 页图与预览纵向对齐
+node tests/run-switch-tests.mjs          # 稿件切换、缓存与防抖
+node tests/run-template-switch-tests.mjs # 切换模板弹窗
+node tests/run-display-tests.mjs         # 投递显示开关
+node tests/run-project-tests.mjs         # 项目配图与链接
+```
+
+环境要求：Node.js 22+（脚本用内置 WebSocket 连接 Chrome DevTools），本机安装 Chrome。Chrome 不在默认路径时用环境变量 `CHROME_PATH` 指定。清理逻辑用了 Windows 的 `taskkill`，其他平台需要自行调整。
+
+各脚本当前用例数：排版 139、定位 15、PDF 23、PDF 对齐 30、切换 10、模板切换 22、投递显示 16、项目 12。
+
+## 实现要点
+
+- 模板只负责「长什么样」，分页由 `js/resume-layout.js` 统一决定；新增模板不需要自己判断超页。
+- 定位不依赖模板私有 DOM，靠块级 `data-resume-*` 元数据、分组页索引和字段值匹配。
+- `js/html2canvas.min.js` 里有一处本地补丁：它按字体基线量出的 baseline 比浏览器实际基线大半个字号，会让导出图里的文字整体下沉；补丁按半个字号回补，使 PDF 与预览对齐（文件内有 `ResumeCraft patch` 注释）。
+- PDF 目前是图片型：每页 2 倍渲染后编码为 JPEG，再铺满 A4，因此不可检索、体积偏大。
+
+## 已知限制
+
+- PDF 不可搜索文字；页数多时体积和生成时间会明显增加。
+- 打印按钮保留但暂未开放。
+- 本地文件路径的图片无法嵌入 PDF（`file://` 同源限制），需要重新上传。
+- 项目配图每个项目最多 4 张，压缩后随稿件写入 localStorage，整包过大时可能触及浏览器配额。
+- 项目配图只在模板 14「作品集」渲染，其余模板保留数据但不显示。
+- ≤900px 的窄屏顶栏按钮较多，但功能可用。
+
+## 许可
+
+本仓库未声明开源许可证。个人项目，转载或二次分发前请先联系作者。
