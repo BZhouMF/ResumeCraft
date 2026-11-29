@@ -13,6 +13,7 @@
 - **草稿可控**：默认不自动保存；开启后写入 localStorage，关闭时二次确认并清理；「保存草稿」导出整包 JSON，可换设备导入。
 - **批量 PDF**：勾选稿件后一次导出 ZIP，内含「分开版本」（每页一个 PDF）与「合并版本」（每份稿件一个 PDF），A4 铺满。
 - **投递显示**：按稿件单独控制照片、年龄、政治面貌是否出现在简历上，含「国际投递：全部隐藏」预设。
+- **栏目顺序**：表单顶部「栏目顺序」可拖动调整 11 个板块的先后，序号实时更新，只影响当前稿件；「恢复默认」回到模板设计顺序，当前模板不显示的板块会置灰标注。
 - **中英双语**：界面文案与简历版式一起切换，正文保持原文。
 - **移动端**：≤900px 提供稿件抽屉与全屏预览入口。
 
@@ -85,11 +86,12 @@ node tests/run-template-switch-tests.mjs # 切换模板弹窗
 node tests/run-display-tests.mjs         # 投递显示开关
 node tests/run-project-tests.mjs         # 项目配图与链接
 node tests/run-template-capability-tests.mjs # 模板能力标记与实现一致性
+node tests/run-section-order-tests.mjs   # 栏目顺序拖动换序
 ```
 
 环境要求：Node.js 22+（脚本用内置 WebSocket 连接 Chrome DevTools），本机安装 Chrome。Chrome 不在默认路径时用环境变量 `CHROME_PATH` 指定。清理逻辑用了 Windows 的 `taskkill`，其他平台需要自行调整。
 
-各脚本当前用例数：排版 139、定位 15、PDF 23、PDF 对齐 30、切换 10、模板切换 31、投递显示 16、项目 12、模板能力 17。
+各脚本当前用例数：排版 139、定位 15、PDF 23、PDF 对齐 30、切换 10、模板切换 31、投递显示 16、项目 12、模板能力 17、栏目顺序 23。
 
 ## 实现要点
 

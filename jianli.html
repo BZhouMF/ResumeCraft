@@ -225,6 +225,20 @@
     /* 说明写全四条通用能力后变长：窄屏让「N 套可用」换到下一行右对齐，避免和说明挤在一行 */
     @media (max-width: 720px) { .template-pick-head { flex-wrap: wrap; row-gap: 2px; } .template-pick-head > div:last-child { margin-left: auto; } }
 
+    /* C8 栏目顺序：拖动换顺序的列表 */
+    #order-summary.is-custom { color: #1D4ED8; }
+    .order-list { display: flex; flex-direction: column; gap: 6px; }
+    .order-item { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border: 1px solid #E8ECF2; border-radius: 9px; background: #FFF; cursor: grab; transition: border-color .14s ease, box-shadow .14s ease; }
+    .order-item:hover { border-color: #C9D6EE; }
+    .order-item:active { cursor: grabbing; }
+    .order-item.is-dragging { opacity: .6; border-color: #B9C9E8; box-shadow: 0 10px 22px rgba(15,23,42,.10); }
+    .order-grip { flex: 0 0 auto; color: #A7B0BF; font-size: 12px; line-height: 1; }
+    .order-index { flex: 0 0 auto; width: 16px; text-align: right; font-size: 11px; color: #98A2B3; font-variant-numeric: tabular-nums; }
+    .order-name { font-size: 12.5px; color: #263042; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .order-item.is-missing { background: #FAFBFC; border-style: dashed; }
+    .order-item.is-missing .order-name { color: #A7B0BF; }
+    .order-note { margin-left: auto; flex: 0 0 auto; font-size: 10px; color: #A7B0BF; white-space: nowrap; }
+
     @media (max-width: 1040px) { .create-template-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } .create-card-preview { height: 240px; } }
     @media (min-width: 1041px) and (max-height: 920px) { .create-card-preview { height: 210px; } }
     @media (max-width: 720px) { .create-template-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .create-card-preview { height: 220px; } }
@@ -557,6 +571,30 @@
           </button>
         </div>
         <p class="text-[11px] leading-4 text-gray-400 mt-2">外企或海外申请通常不附照片、年龄、政治面貌；国内岗位可按需保留。</p>
+      </div>
+
+      <div class="order-bar bg-white rounded-xl shadow-sm px-5 py-3 mb-4 flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <i class="fa fa-arrows-v text-primary text-[13px]"></i>
+            <span class="text-sm font-semibold text-gray-800">栏目顺序</span>
+            <span id="order-summary" class="text-xs text-gray-500" data-i18n-skip>默认顺序</span>
+          </div>
+          <p class="text-[11px] leading-4 text-gray-400 mt-0.5">拖动调整简历上的板块先后，仅影响这份稿件</p>
+        </div>
+        <button type="button" id="order-settings-btn" class="flex-none text-xs px-3 py-1.5 rounded-lg border border-gray-200 text-gray-600 hover:border-primary hover:text-primary transition-colors" aria-expanded="false" aria-controls="order-popover">
+          调整 <i class="fa fa-chevron-down text-[10px] ml-1"></i>
+        </button>
+      </div>
+
+      <div id="order-popover" class="hidden bg-white rounded-xl shadow-sm border border-gray-100 px-5 py-4 mb-4 -mt-2">
+        <div id="order-list" class="order-list"></div>
+        <div class="flex items-start justify-between gap-3 mt-3">
+          <p class="text-[11px] leading-4 text-gray-400">拖动手柄上下移动；置灰的板块当前模板不显示。点「恢复默认」回到模板设计顺序。</p>
+          <button type="button" id="order-reset-btn" class="flex-none text-xs px-3 py-1.5 rounded-lg border border-gray-200 text-gray-600 hover:border-primary hover:text-primary transition-colors">
+            恢复默认
+          </button>
+        </div>
       </div>
 
       <div class="bg-white rounded-xl shadow-sm p-6 mb-6">

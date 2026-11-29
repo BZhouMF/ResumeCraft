@@ -176,10 +176,38 @@
     };
   }
 
+  // 只保留字符串板块名并去重；未知板块会被 buildBlockPlan 里的排序忽略（保留原相对顺序）
+  function normalizeSectionOrder(input) {
+    if (!Array.isArray(input)) return [];
+    var seen = {};
+    return input
+      .map(function(item) { return text(item); })
+      .filter(function(item) {
+        if (!item || seen[item]) return false;
+        seen[item] = true;
+        return true;
+      });
+  }
+
+  // 按用户给的顺序重排某个槽位的板块；未列出的板块排在最后并保持模板原顺序（sort 稳定）
+  function orderSections(list, order) {
+    var sections = (list || []).slice();
+    if (!order || !order.length) return sections;
+    var index = {};
+    order.forEach(function(id, position) { index[id] = position; });
+    return sections.sort(function(a, b) {
+      var ia = Object.prototype.hasOwnProperty.call(index, a) ? index[a] : Number.MAX_SAFE_INTEGER;
+      var ib = Object.prototype.hasOwnProperty.call(index, b) ? index[b] : Number.MAX_SAFE_INTEGER;
+      return ia - ib;
+    });
+  }
+
   function normalizeResumeData(input) {
     var source = input || {};
     return {
       display: normalizeDisplay(source.display),
+      // 用户自定义的板块顺序；为空数组时保持各模板自己声明的设计顺序（不重排）
+      sectionOrder: normalizeSectionOrder(source.sectionOrder),
       fullname: text(source.fullname),
       age: text(source.age),
       politicalStatus: text(source.politicalStatus),
@@ -580,11 +608,11 @@
       }));
     }
 
-    (layout.sidebar || []).forEach(function(sectionId) {
+    orderSections(layout.sidebar || [], data.sectionOrder).forEach(function(sectionId) {
       sidebar = sidebar.concat(buildSidebarSection(sectionId, data));
     });
 
-    (layout.main || DEFAULT_LAYOUT.main).forEach(function(sectionId) {
+    orderSections(layout.main || DEFAULT_LAYOUT.main, data.sectionOrder).forEach(function(sectionId) {
       main = main.concat(buildSection(sectionId, data, template));
     });
 

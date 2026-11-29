@@ -88,6 +88,12 @@
     '国际投递：全部隐藏': 'International: hide all',
     '外企或海外申请通常不附照片、年龄、政治面貌；国内岗位可按需保留。':
       'International employers usually expect no photo, age or political affiliation; keep them when a local posting asks.',
+    '栏目顺序': 'Section order',
+    '拖动调整简历上的板块先后，仅影响这份稿件':
+      'Drag to reorder sections on the résumé — this manuscript only',
+    '拖动手柄上下移动；置灰的板块当前模板不显示。点「恢复默认」回到模板设计顺序。':
+      'Drag a handle up or down. Greyed sections are not shown by this template. Choose “Reset” to restore the template order.',
+    '恢复默认': 'Reset',
 
     // 表单：教育 / 经历 / 项目 / 校园
     '教育经历': 'Education',
@@ -301,6 +307,21 @@
 
     'display.allShown': { zh: '全部显示', en: 'All shown' },
     'display.hiddenCount': { zh: '已隐藏 {n} 项', en: '{n} hidden' },
+
+    'section.education': { zh: '教育背景', en: 'Education' },
+    'section.skills': { zh: '技能特长', en: 'Skills' },
+    'section.experience': { zh: '实习/工作经历', en: 'Experience' },
+    'section.projects': { zh: '项目经历', en: 'Projects' },
+    'section.campus': { zh: '校园经历', en: 'Campus' },
+    'section.papers': { zh: '论文发表', en: 'Publications' },
+    'section.patents': { zh: '专利', en: 'Patents' },
+    'section.copyrights': { zh: '软件著作权', en: 'Copyrights' },
+    'section.honors': { zh: '荣誉奖项', en: 'Honors' },
+    'section.certificates': { zh: '证书', en: 'Certificates' },
+    'section.selfIntro': { zh: '自我评价', en: 'Summary' },
+    'order.default': { zh: '默认顺序', en: 'Template order' },
+    'order.custom': { zh: '已自定义', en: 'Custom order' },
+    'order.notRendered': { zh: '该模板不显示', en: 'Hidden here' },
 
     'rail.empty': {
       zh: '还没有稿件<br>点击右上角 + 新建',

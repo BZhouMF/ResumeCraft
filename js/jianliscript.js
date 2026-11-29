@@ -10,12 +10,17 @@
   var AUTOSAVE_KEY = 'resumecraft.autosave';
   var AVATAR_KEY_PREFIX = 'resumecraft.avatar.';
   var DRAFT_KEYS = [
-    'display', 'fullname', 'age', 'politicalStatus', 'phone', 'email', 'jobIntention',
+    'display', 'sectionOrder', 'fullname', 'age', 'politicalStatus', 'phone', 'email', 'jobIntention',
     'address', 'website', 'avatar', 'education', 'experience', 'projects',
     'campus', 'papers', 'patents', 'copyrights', 'skills', 'honors',
     'certificates', 'selfIntro'
   ];
   var SIDEBAR_TEMPLATE_IDS = { '1': true, '3': true, '4': true, '7': true, '8': true, '12': true, '13': true };
+  // 可调整先后顺序的内容板块（基本信息与联系方式固定在最前，不参与排序）
+  var SECTION_ORDER_KEYS = [
+    'education', 'skills', 'experience', 'projects', 'campus', 'papers',
+    'patents', 'copyrights', 'honors', 'certificates', 'selfIntro'
+  ];
   var TEMPLATE_SAMPLE_KEYS = { '11': 'academic', '12': 'executive', '13': 'skilled', '14': 'portfolio' };
   var PROJECT_IMAGE_LIMIT = 4;
   var PROJECT_IMAGE_MAX_EDGE = 1100;
@@ -147,6 +152,9 @@
   var TEMPLATE_FILTER_INDUSTRIES = ['general', 'tech', 'finance', 'public', 'academic', 'medical', 'creative', 'skilled'];
   var TEMPLATE_FILTER_STAGES = ['campus', 'experienced', 'management', 'academic'];
   var templateCoverCache = {};
+  // 当前稿件的板块顺序；空数组表示沿用模板设计顺序
+  var currentSectionOrder = [];
+  var orderDragKey = null;
   var prototypes = {};
   var resizeFrame = null;
   var I18N = window.ResumeI18n || null;
@@ -386,6 +394,7 @@
   function blankResume() {
     return {
       display: { avatar: true, age: true, politicalStatus: true },
+      sectionOrder: [],
       fullname: '', age: '', politicalStatus: '', phone: '', email: '', jobIntention: '',
       address: '', website: '', avatar: null, education: [], experience: [], projects: [],
       campus: [], papers: [], patents: [], copyrights: [], skills: '', honors: '',
@@ -832,9 +841,145 @@
     }
   }
 
+  // ---------- 栏目顺序：拖动切换板块先后 ----------
+  // 只重排内容板块；基本信息/联系方式固定在顶部，由模板自己决定侧栏与主栏归属
+  function templateSectionIds(templateId) {
+    var template = window.ResumeTemplates && window.ResumeTemplates[String(templateId)];
+    var layout = (template && template.layout) || {};
+    var ids = [];
+    (layout.main || []).concat(layout.sidebar || []).forEach(function(id) {
+      if (ids.indexOf(id) === -1) ids.push(id);
+    });
+    return ids.filter(function(id) { return SECTION_ORDER_KEYS.indexOf(id) !== -1; });
+  }
+
+  // 以当前模板的设计顺序作为起点，模板没声明的板块补在后面
+  function seedSectionOrder(templateId) {
+    var ids = templateSectionIds(templateId);
+    SECTION_ORDER_KEYS.forEach(function(id) {
+      if (ids.indexOf(id) === -1) ids.push(id);
+    });
+    return ids;
+  }
+
+  function effectiveSectionOrder() {
+    if (currentSectionOrder.length) return currentSectionOrder.slice();
+    var manuscript = activeManuscript();
+    return seedSectionOrder(manuscript ? manuscript.templateId : '');
+  }
+
+  function updateOrderSummary() {
+    var summary = $('order-summary');
+    if (!summary) return;
+    var custom = currentSectionOrder.length > 0;
+    summary.textContent = t(custom ? 'order.custom' : 'order.default');
+    summary.classList.toggle('is-custom', custom);
+  }
+
+  function renderSectionOrderPanel() {
+    var list = $('order-list');
+    if (!list) return;
+    var manuscript = activeManuscript();
+    var rendered = manuscript ? templateSectionIds(manuscript.templateId) : [];
+    var html = '';
+    effectiveSectionOrder().forEach(function(id, index) {
+      var missing = rendered.length > 0 && rendered.indexOf(id) === -1;
+      html += '<div class="order-item' + (missing ? ' is-missing' : '') + '" draggable="true" data-order-key="' + escapeHtml(id) + '">' +
+        '<i class="fa fa-bars order-grip" aria-hidden="true"></i>' +
+        '<span class="order-index">' + (index + 1) + '</span>' +
+        '<span class="order-name">' + escapeHtml(t('section.' + id)) + '</span>' +
+        (missing ? '<span class="order-note">' + escapeHtml(t('order.notRendered')) + '</span>' : '') +
+        '</div>';
+    });
+    list.innerHTML = html;
+    updateOrderSummary();
+  }
+
+  function toggleOrderPanel(force) {
+    var button = $('order-settings-btn');
+    var popover = $('order-popover');
+    if (!button || !popover) return;
+    var open = typeof force === 'boolean' ? force : popover.classList.contains('hidden');
+    popover.classList.toggle('hidden', !open);
+    button.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (open) renderSectionOrderPanel();
+  }
+
+  // 拖完后从 DOM 读回顺序：写进数据、刷新序号、提交并立刻重排预览
+  function applySectionOrderFromDom() {
+    var list = $('order-list');
+    if (!list) return;
+    var keys = Array.prototype.map.call(list.querySelectorAll('.order-item'), function(item) {
+      return item.getAttribute('data-order-key');
+    }).filter(Boolean);
+    if (!keys.length) return;
+    if (keys.join('|') === effectiveSectionOrder().join('|')) {
+      updateOrderSummary();
+      return;
+    }
+    currentSectionOrder = keys;
+    Array.prototype.forEach.call(list.querySelectorAll('.order-index'), function(node, index) {
+      node.textContent = String(index + 1);
+    });
+    commitActive(true);
+    updateOrderSummary();
+    schedulePreview(true);
+  }
+
+  function bindSectionOrderPanel() {
+    var popover = $('order-popover');
+    var list = $('order-list');
+    if (!popover || !list) return;
+    var button = $('order-settings-btn');
+    if (button) {
+      button.addEventListener('click', function() { toggleOrderPanel(); });
+    }
+    list.addEventListener('dragstart', function(event) {
+      var item = event.target && event.target.closest ? event.target.closest('.order-item') : null;
+      if (!item) return;
+      orderDragKey = item.getAttribute('data-order-key');
+      item.classList.add('is-dragging');
+      if (event.dataTransfer) {
+        event.dataTransfer.effectAllowed = 'move';
+        try { event.dataTransfer.setData('text/plain', orderDragKey); } catch (err) {}
+      }
+    });
+    list.addEventListener('dragover', function(event) {
+      if (!orderDragKey) return;
+      event.preventDefault();
+      if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
+      var dragging = list.querySelector('.order-item.is-dragging');
+      var over = event.target && event.target.closest ? event.target.closest('.order-item') : null;
+      if (!dragging || !over || over === dragging) return;
+      var rect = over.getBoundingClientRect();
+      var placeAfter = event.clientY > rect.top + rect.height / 2;
+      list.insertBefore(dragging, placeAfter ? over.nextSibling : over);
+    });
+    list.addEventListener('drop', function(event) {
+      if (orderDragKey) event.preventDefault();
+    });
+    list.addEventListener('dragend', function() {
+      var dragging = list.querySelector('.order-item.is-dragging');
+      if (dragging) dragging.classList.remove('is-dragging');
+      if (!orderDragKey) return;
+      orderDragKey = null;
+      applySectionOrderFromDom();
+    });
+    var reset = $('order-reset-btn');
+    if (reset) {
+      reset.addEventListener('click', function() {
+        currentSectionOrder = [];
+        renderSectionOrderPanel();
+        commitActive(true);
+        schedulePreview(true);
+      });
+    }
+  }
+
   function collectFormData() {
     var data = {
       display: readDisplaySettings(),
+      sectionOrder: currentSectionOrder.slice(),
       fullname: fieldValue('fullname'),
       age: fieldValue('age'),
       politicalStatus: fieldValue('political-status'),
@@ -977,6 +1122,7 @@
         displayBtn.setAttribute('aria-expanded', open ? 'false' : 'true');
       });
     }
+    bindSectionOrderPanel();
     var displayIntlBtn = $('display-intl-btn');
     if (displayIntlBtn) {
       displayIntlBtn.addEventListener('click', function() {
@@ -1021,6 +1167,8 @@
     if (!manuscript) return;
     var data = manuscript.data || {};
     applyDisplaySettings(data.display);
+    currentSectionOrder = Array.isArray(data.sectionOrder) ? data.sectionOrder.slice() : [];
+    renderSectionOrderPanel();
     setFieldValue('fullname', data.fullname);
     setFieldValue('age', data.age);
     setFieldValue('political-status', data.politicalStatus);
@@ -1521,6 +1669,7 @@
     updateWelcomeNote();
     updateAutoSaveUI();
     updateDisplaySummary();
+    renderSectionOrderPanel();
     refreshTemplateFilterCopy();
     renderRail();
     var manuscript = activeManuscript();
