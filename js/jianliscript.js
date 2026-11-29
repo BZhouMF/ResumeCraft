@@ -250,6 +250,41 @@
     var title = t('template.fitTitle', { industries: industries.join(' / '), stages: stages.join(' / ') });
     return '<div class="create-card-fit" title="' + escapeHtml(title) + '">' + escapeHtml(industries.join(' / ')) + '</div>';
   }
+  // ---------- 模板能力标记（C5）----------
+  // 徽章只放有区分度的能力：第一枚固定是结构（侧栏 / 单栏），第二枚取该模板最有辨识度的专属能力。
+  // 照片、中英文、自动分页是 14 套通用能力，不占徽章位，统一放在 title 与弹窗说明里。
+  function templateHighlightKey(tmpl) {
+    var f = (tmpl && tmpl.features) || {};
+    if (f.projectGallery) return 'gallery';
+    if (f.paperNumbering) return 'numbering';
+    if (f.sectionPriority === 'achievement') return 'achievement';
+    var extra = f.sidebarExtra || [];
+    if (extra.indexOf('skills') !== -1) return 'sidebarSkills';
+    if (extra.indexOf('education') !== -1) return 'sidebarEducation';
+    return '';
+  }
+  function templateCapabilityTitle(tmpl) {
+    var f = (tmpl && tmpl.features) || {};
+    var structure = templateTagLabel('capability', f.structure === 'sidebar' ? 'sidebar' : 'single');
+    var order = templateTagLabel('order', f.sectionPriority || 'standard');
+    var photo = templateTagLabel('photo', f.photoShape || '');
+    return t('template.capabilityTitle', { structure: structure, order: order, photo: photo });
+  }
+  function templateCardTagSpansHtml(tmpl) {
+    var f = (tmpl && tmpl.features) || {};
+    var keys = [];
+    if (f.structure) keys.push(f.structure === 'sidebar' ? 'sidebar' : 'single');
+    var highlight = templateHighlightKey(tmpl);
+    if (highlight) keys.push(highlight);
+    return keys.map(function(key) {
+      return '<span class="create-card-tag">' + escapeHtml(templateTagLabel('capability', key)) + '</span>';
+    }).join('');
+  }
+  function templateCardTagsHtml(tmpl) {
+    var spans = templateCardTagSpansHtml(tmpl);
+    if (!spans) return '';
+    return '<div class="create-card-tags" title="' + escapeHtml(templateCapabilityTitle(tmpl)) + '">' + spans + '</div>';
+  }
   function templateFilterState(scope) {
     return scope === 'switch' ? switchFilter : createFilter;
   }
@@ -324,15 +359,22 @@
       if (!grid) return;
       grid.querySelectorAll('.create-card').forEach(function(card) {
         var tmpl = templateById(card.getAttribute('data-template'));
+        if (!tmpl) return;
         var fit = card.querySelector('.create-card-fit');
-        if (!fit || !tmpl) return;
-        var industries = templateFitLabels(tmpl);
-        var stages = templateStageLabels(tmpl);
-        fit.textContent = industries.join(' / ');
-        fit.setAttribute('title', t('template.fitTitle', {
-          industries: industries.join(' / '),
-          stages: stages.join(' / ')
-        }));
+        if (fit) {
+          var industries = templateFitLabels(tmpl);
+          var stages = templateStageLabels(tmpl);
+          fit.textContent = industries.join(' / ');
+          fit.setAttribute('title', t('template.fitTitle', {
+            industries: industries.join(' / '),
+            stages: stages.join(' / ')
+          }));
+        }
+        var tags = card.querySelector('.create-card-tags');
+        if (tags) {
+          tags.innerHTML = templateCardTagSpansHtml(tmpl);
+          tags.setAttribute('title', templateCapabilityTitle(tmpl));
+        }
       });
     });
   }
@@ -1314,6 +1356,7 @@
           '<div class="min-w-0">' +
             '<div class="create-card-name">' + escapeHtml(templateName(tmpl.id)) + '</div>' +
             templateCardFitHtml(tmpl) +
+            templateCardTagsHtml(tmpl) +
           '</div>' +
           tag +
           '<span class="create-card-check"><i class="fa fa-check"></i></span>' +
@@ -1574,6 +1617,7 @@
           '<div class="min-w-0">' +
             '<div class="create-card-name">' + escapeHtml(templateName(tmpl.id)) + '</div>' +
             templateCardFitHtml(tmpl) +
+            templateCardTagsHtml(tmpl) +
           '</div>' +
           '<span class="create-card-check"><i class="fa fa-check"></i></span>' +
         '</div>' +

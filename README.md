@@ -6,6 +6,7 @@
 
 - **14 套模板**：专业侧栏、极简黑白灰、奶油暖棕、墨金商务、活力橙黑、杂志衬线、极夜极简、松绿清新、朱砂稳重、青瓷经典、学术履历、高管摘要、技能工种、作品集；每套都设计了续页。
 - **按行业 / 求职阶段筛选**：新建与切换模板弹窗提供两行 chip（8 类行业 + 4 类求职阶段，各含「全部」，两个维度取交集），卡片标注适配行业，无结果可一键清除筛选。
+- **模板能力标记**：卡片标注结构与专属能力（侧栏 / 单栏，论文编号 / 成就置顶 / 技能入侧栏 / 项目画廊），悬停可看完整能力（章节顺序、证件照形状、支持中英文、自动分页）。
 - **多稿件管理**：左栏切换、重命名、复制、删除、新建，每份稿件独立保存模板与内容。
 - **实时分页预览**：表单输入防抖后重排，页面 800 × 1123，长条目自动拆分续页，侧栏溢出进入「补充信息」区。
 - **双向定位**：点预览里的内容块，左侧表单滚动并聚焦对应字段；聚焦左侧字段，预览跳到它所在的页。跨页续段、重复文案、侧栏补充区都有对应索引。
@@ -51,7 +52,7 @@ python -m http.server 8080
 | `Resume_Template/template1.js` ~ `template14.js` | 14 套模板：只负责视觉与槽位 |
 | `Resume_Template/template-shared.js` | 模板公共工具：`escapeHtml`、`t`、`annotateBlock` 等 |
 | `Resume_Template/template-manifest.js` | 模板注册表 |
-| `tests/` | 8 个无头 Chrome 端到端脚本与测试夹具 |
+| `tests/` | 9 个无头 Chrome 端到端脚本与测试夹具 |
 | `test-img/` | 测试稿与验收截图 |
 | `tools/` | 批量渲染模板预览的小工具 |
 | `vendor/fontawesome/` | 本地图标字体 |
@@ -72,7 +73,7 @@ python -m http.server 8080
 
 ## 测试
 
-八个入口都用本机无头 Chrome 直接跑 `file://` 页面，不需要开发服务器：
+九个入口都用本机无头 Chrome 直接跑 `file://` 页面，不需要开发服务器：
 
 ```powershell
 node tests/run-layout-tests.mjs          # 排版、越界、安全、主应用冒烟
@@ -83,16 +84,18 @@ node tests/run-switch-tests.mjs          # 稿件切换、缓存与防抖
 node tests/run-template-switch-tests.mjs # 切换模板弹窗
 node tests/run-display-tests.mjs         # 投递显示开关
 node tests/run-project-tests.mjs         # 项目配图与链接
+node tests/run-template-capability-tests.mjs # 模板能力标记与实现一致性
 ```
 
 环境要求：Node.js 22+（脚本用内置 WebSocket 连接 Chrome DevTools），本机安装 Chrome。Chrome 不在默认路径时用环境变量 `CHROME_PATH` 指定。清理逻辑用了 Windows 的 `taskkill`，其他平台需要自行调整。
 
-各脚本当前用例数：排版 139、定位 15、PDF 23、PDF 对齐 30、切换 10、模板切换 31、投递显示 16、项目 12。
+各脚本当前用例数：排版 139、定位 15、PDF 23、PDF 对齐 30、切换 10、模板切换 31、投递显示 16、项目 12、模板能力 17。
 
 ## 实现要点
 
 - 模板只负责「长什么样」，分页由 `js/resume-layout.js` 统一决定；新增模板不需要自己判断超页。
 - 模板注册表用 `industries` / `stages` 描述适配人群，展示文案在 `js/i18n.js`；筛选只切卡片显隐，不重建卡片与封面。
+- 模板注册表的 `features` 是能力矩阵（结构、证件照形状、侧栏承载、项目画廊、论文编号、章节顺序），卡片徽章与 `title` 都由它派生；`run-template-capability-tests.mjs` 逐项校验声明与实际渲染一致，防止标记和实现漂移。
 - 定位不依赖模板私有 DOM，靠块级 `data-resume-*` 元数据、分组页索引和字段值匹配。
 - `js/html2canvas.min.js` 里有一处本地补丁：它按字体基线量出的 baseline 比浏览器实际基线大半个字号，会让导出图里的文字整体下沉；补丁按半个字号回补，使 PDF 与预览对齐（文件内有 `ResumeCraft patch` 注释）。
 - PDF 目前是图片型：每页 2 倍渲染后编码为 JPEG，再铺满 A4，因此不可检索、体积偏大。

@@ -215,10 +215,15 @@
     .template-filter-chip:focus-visible { outline: 2px solid #165DFF; outline-offset: 1px; }
     .create-card.is-filtered-out { display: none; }
     .create-card-fit { margin-top: 2px; font-size: 10px; line-height: 13px; color: #8B96A7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    /* C5 能力徽章：结构 + 专属能力，最多两枚，超出裁掉不换行 */
+    .create-card-tags { display: flex; align-items: center; gap: 4px; margin-top: 3px; overflow: hidden; }
+    .create-card-tag { flex: 0 0 auto; padding: 0 5px; border-radius: 4px; background: #F1F4F9; color: #6B7684; font-size: 9.5px; line-height: 14px; white-space: nowrap; }
     .template-filter-empty { display: none; padding: 26px 0 16px; text-align: center; font-size: 12px; color: #8B96A7; }
     .template-filter-empty.show { display: block; }
     .template-filter-reset { margin-left: 7px; color: #1D4ED8; font-size: 12px; text-decoration: underline; text-underline-offset: 2px; }
     @media (max-width: 720px) { .template-filter-row { align-items: flex-start; } .template-filter-chips { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 2px; } }
+    /* 说明写全四条通用能力后变长：窄屏让「N 套可用」换到下一行右对齐，避免和说明挤在一行 */
+    @media (max-width: 720px) { .template-pick-head { flex-wrap: wrap; row-gap: 2px; } .template-pick-head > div:last-child { margin-left: auto; } }
 
     @media (max-width: 1040px) { .create-template-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } .create-card-preview { height: 240px; } }
     @media (min-width: 1041px) and (max-height: 920px) { .create-card-preview { height: 210px; } }
@@ -1090,10 +1095,10 @@
           <input id="manuscript-name-input" type="text" class="text-input" maxlength="40" placeholder="例如：后端开发 · 成都">
           <p id="manuscript-name-error" class="field-error">请填写稿件名称</p>
         </div>
-        <div class="flex items-end justify-between gap-3 mb-3">
+        <div class="flex items-end justify-between gap-3 mb-3 template-pick-head">
           <div>
             <div class="text-[12px] font-semibold text-slate-800">选择版式</div>
-            <div class="text-[11px] text-slate-400 mt-1">封面为示例内容，仅用于比较风格</div>
+            <div class="text-[11px] text-slate-400 mt-1">封面为示例内容，仅用于比较风格；所有模板均支持照片、中英文与自动分页</div>
           </div>
           <div class="text-[11px] text-slate-400"><span id="create-template-count" data-i18n-skip>10</span> 套可用</div>
         </div>
@@ -1286,10 +1291,10 @@
         <button class="modal-close" data-close="template-modal" aria-label="关闭"><i class="fa fa-times"></i></button>
       </div>
       <div class="modal-body scrollbar-thin">
-        <div class="flex items-end justify-between gap-3 mb-3">
+        <div class="flex items-end justify-between gap-3 mb-3 template-pick-head">
           <div>
             <div class="text-[12px] font-semibold text-slate-800">选择版式</div>
-            <div class="text-[11px] text-slate-400 mt-1">封面为示例内容，仅用于比较风格</div>
+            <div class="text-[11px] text-slate-400 mt-1">封面为示例内容，仅用于比较风格；所有模板均支持照片、中英文与自动分页</div>
           </div>
           <div class="text-[11px] text-slate-400"><span id="template-switch-count" data-i18n-skip>10</span> 套可用</div>
         </div>

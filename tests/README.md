@@ -1,6 +1,6 @@
 # ResumeCraft 测试
 
-八个入口都使用本机无头 Chrome，不依赖开发服务器：
+九个入口都使用本机无头 Chrome，不依赖开发服务器：
 
 ```powershell
 node tests/run-layout-tests.mjs
@@ -11,7 +11,10 @@ node tests/run-switch-tests.mjs
 node tests/run-template-switch-tests.mjs
 node tests/run-display-tests.mjs
 node tests/run-project-tests.mjs
+node tests/run-template-capability-tests.mjs
 ```
+
+`run-template-capability-tests.mjs` 覆盖 C5「模板能力标记」（17 项）：`template-manifest.js` 的 `features` 字段齐全且结构 / 证件照形状 / 章节顺序取值合法；`structure` 与模板 `layout.sidebar` 是否为空一致；`sidebarExtra` 只有 12 教育、13 技能，且确实在侧栏；`projectGallery` 与模板对象上的同名标志一致且只有 14；`paperNumbering` 只有 11；实测 14 套渲染后头像框圆角与 `photoShape`（圆形 / 圆角 / 方形）一致、画廊块只出现在 14、`[1]` 编号只出现在 11；通用能力实测（14 套中英文都出页、关头像后无残留 `<img>`、英文长稿自动续到 2 页以上）；卡片徽章按能力矩阵派生（1–2 枚、14 套逐张核对）、`title` 写全通用能力、弹窗说明写明「所有模板均支持照片、中英文与自动分页」，切英文后徽章与 `title` 同步翻译。新增用例需要先进入工作区打开新建弹窗，脚本会自己导入 28 份测试稿。
 
 `run-project-tests.mjs` 覆盖 D3「项目配图与项目链接」（12 项）：作品集样稿回填 2 个项目 / 4 张配图 / 3 条链接；表单缩略图与预览画廊、链接胶囊一一对应；选中隐藏的 `file input` 上传真实 PNG 后，图片被压成内嵌 JPEG、缩略图增至 5 张、自动保存快照同步写入；新增链接行后预览出现链接名称；项目标签与动态占位随中英切换；切到不渲染画廊的模板 1 后配图数据仍在表单，切回作品集恢复显示；移除配图与链接回到初始数量；导出 JSON 保留 `images[]` / `links[]`；旧版字符串形式的 images/links 能被规范化；0 个 JS 异常。新增用例需要先导入 28 份测试稿，脚本会自己完成。
 

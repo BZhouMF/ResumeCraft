@@ -211,7 +211,7 @@
     '例如：后端开发 · 成都': 'e.g. Backend · Chengdu',
     '请填写稿件名称': 'Enter a manuscript name',
     '选择版式': 'Choose a template',
-    '封面为示例内容，仅用于比较风格': 'Covers use sample content, for style comparison only',
+    '封面为示例内容，仅用于比较风格；所有模板均支持照片、中英文与自动分页': 'Covers use sample content, for style comparison only; all templates support photos, Chinese/English and automatic pagination',
     '套可用': 'available',
     '没有符合筛选条件的模板': 'No templates match these filters',
     '清除筛选': 'Clear filters',
@@ -334,6 +334,10 @@
     'template.filterStage': { zh: '求职阶段', en: 'Job stage' },
     'template.filterAll': { zh: '全部', en: 'All' },
     'template.fitTitle': { zh: '适合：{industries}；求职阶段：{stages}', en: 'Best for: {industries} · Job stage: {stages}' },
+    'template.capabilityTitle': {
+      zh: '结构：{structure}；章节顺序：{order}；证件照：{photo}；支持中英文；自动分页（内容超长自动续页）',
+      en: 'Layout: {structure} · Section order: {order} · Photo: {photo} · Chinese & English · Auto pagination'
+    },
 
     'welcome.noteAutosave': {
       zh: '本机自动保存已开启。启动时会先检查这台电脑上的稿件；也可以随时导出 JSON 或导入备份。',
@@ -458,6 +462,28 @@
       experienced: { zh: '社招资深', en: 'Experienced' },
       management: { zh: '管理高管', en: 'Management' },
       academic: { zh: '学术申请', en: 'Academic' }
+    },
+    // 能力矩阵的展示文案：structure / photo / order 用于 title，capability 用于卡片徽章
+    capability: {
+      sidebar: { zh: '侧栏', en: 'Sidebar' },
+      single: { zh: '单栏', en: 'Single column' },
+      gallery: { zh: '项目画廊', en: 'Project gallery' },
+      numbering: { zh: '论文编号', en: 'Numbered refs' },
+      achievement: { zh: '成就置顶', en: 'Highlights first' },
+      sidebarSkills: { zh: '技能入侧栏', en: 'Skills in sidebar' },
+      sidebarEducation: { zh: '教育入侧栏', en: 'Education in sidebar' }
+    },
+    photo: {
+      circle: { zh: '圆形', en: 'Round' },
+      square: { zh: '方形', en: 'Square' },
+      rounded: { zh: '圆角', en: 'Rounded' }
+    },
+    order: {
+      standard: { zh: '标准', en: 'Standard' },
+      academic: { zh: '教育优先', en: 'Education first' },
+      achievement: { zh: '成就置顶', en: 'Highlights first' },
+      experience: { zh: '经历优先', en: 'Experience first' },
+      project: { zh: '项目优先', en: 'Projects first' }
     }
   };
 
