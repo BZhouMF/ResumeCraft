@@ -298,7 +298,9 @@ renderResume({
 
 ## 下一步
 
-C3 四套模板（11–14）已完成并验收，多稿件工作台、预览缩放、双向定位与投递显示开关均已可用；下一步按用户安排进入 C4「行业推荐筛选」、C5「模板能力标记」或评估文字型 PDF。打印保持禁用，不进入当前排期。每次改动后同时保留八套回归：`node tests/run-layout-tests.mjs`（排版检查 + 主应用集成 + 界面语言 + C2 投递显示）、`node tests/run-locator-tests.mjs`（15 项定位端到端）、`node tests/run-pdf-tests.mjs`（23 项 PDF 打包，含作品集 4 图稿）、`node tests/run-pdf-alignment-tests.mjs`（30 项 PDF 页面图与预览纵向一致）、`node tests/run-switch-tests.mjs`（10 项稿件切换）、`node tests/run-template-switch-tests.mjs`（22 项切换模板）、`node tests/run-display-tests.mjs`（16 项投递显示）、`node tests/run-project-tests.mjs`（12 项项目配图与链接）；新增或重排模板时必须保证全部通过。
+C3 四套模板（11–14）已完成并验收，多稿件工作台、预览缩放、双向定位与投递显示开关均已可用；下一步按用户安排进入 C4「行业推荐筛选」、C5「模板能力标记」或评估文字型 PDF。打印保持禁用，不进入当前排期。
+
+C4 已于 2026-11-29 开工，口径定为：`recommend` 自由文本由 `industries`（通用/互联网技术/金融商务/国企行政/教育学术/医疗护理/设计内容/制造技能）与 `stages`（校招应届/社招资深/管理高管/学术申请）两个结构化字段取代，标签文案集中到 `js/i18n.js`；新建稿件与切换模板两个弹窗共用同一套筛选（每行单选、两个维度取交集、计数显示「命中 / 总数」、无结果给空态与清除入口），筛选不重建卡片与封面，筛掉当前选中项时回落到第一张可见卡。每次改动后同时保留八套回归：`node tests/run-layout-tests.mjs`（排版检查 + 主应用集成 + 界面语言 + C2 投递显示）、`node tests/run-locator-tests.mjs`（15 项定位端到端）、`node tests/run-pdf-tests.mjs`（23 项 PDF 打包，含作品集 4 图稿）、`node tests/run-pdf-alignment-tests.mjs`（30 项 PDF 页面图与预览纵向一致）、`node tests/run-switch-tests.mjs`（10 项稿件切换）、`node tests/run-template-switch-tests.mjs`（22 项切换模板）、`node tests/run-display-tests.mjs`（16 项投递显示）、`node tests/run-project-tests.mjs`（12 项项目配图与链接）；新增或重排模板时必须保证全部通过。
 
 ## 验证记录
 
