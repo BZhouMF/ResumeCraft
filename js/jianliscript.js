@@ -141,6 +141,11 @@
   var templateSwitchId = null;
   var templateSwitchTemplate = null;
   var templateSwitchSeq = 0;
+  // 两个模板弹窗各自维护筛选状态：每次打开都回到「全部 / 全部」
+  var createFilter = { industry: 'all', stage: 'all' };
+  var switchFilter = { industry: 'all', stage: 'all' };
+  var TEMPLATE_FILTER_INDUSTRIES = ['general', 'tech', 'finance', 'public', 'academic', 'medical', 'creative', 'skilled'];
+  var TEMPLATE_FILTER_STAGES = ['campus', 'experienced', 'management', 'academic'];
   var templateCoverCache = {};
   var prototypes = {};
   var resizeFrame = null;
@@ -215,6 +220,126 @@
   function templateColor(id) {
     var template = window.ResumeTemplates && window.ResumeTemplates[String(id)];
     return template && template.colors ? template.colors.main : '#165DFF';
+  }
+
+  // ---------- 模板行业 / 求职阶段筛选 ----------
+  function templateTagLabel(kind, key) {
+    return I18N && typeof I18N.templateMeta === 'function' ? I18N.templateMeta(kind, key) : '';
+  }
+  function templateFitLabels(tmpl) {
+    var list = (tmpl && tmpl.industries) || [];
+    return list.map(function(key) { return templateTagLabel('industry', key); }).filter(Boolean);
+  }
+  function templateStageLabels(tmpl) {
+    var list = (tmpl && tmpl.stages) || [];
+    return list.map(function(key) { return templateTagLabel('stage', key); }).filter(Boolean);
+  }
+  function templateMatchesFilter(tmpl, filter) {
+    if (!tmpl) return true;
+    var industries = tmpl.industries || [];
+    var stages = tmpl.stages || [];
+    if (filter.industry !== 'all' && industries.indexOf(filter.industry) === -1) return false;
+    if (filter.stage !== 'all' && stages.indexOf(filter.stage) === -1) return false;
+    return true;
+  }
+  // 卡片名字下的行业摘要；完整「行业 + 阶段」放 title，避免卡片信息过密
+  function templateCardFitHtml(tmpl) {
+    var industries = templateFitLabels(tmpl);
+    if (!industries.length) return '';
+    var stages = templateStageLabels(tmpl);
+    var title = t('template.fitTitle', { industries: industries.join(' / '), stages: stages.join(' / ') });
+    return '<div class="create-card-fit" title="' + escapeHtml(title) + '">' + escapeHtml(industries.join(' / ')) + '</div>';
+  }
+  function templateFilterState(scope) {
+    return scope === 'switch' ? switchFilter : createFilter;
+  }
+  function templateFilterElements(scope) {
+    var isSwitch = scope === 'switch';
+    return {
+      box: $(isSwitch ? 'template-switch-filter' : 'create-template-filter'),
+      grid: $(isSwitch ? 'template-switch-grid' : 'create-template-grid'),
+      count: $(isSwitch ? 'template-switch-count' : 'create-template-count'),
+      empty: $(isSwitch ? 'template-switch-empty' : 'create-template-empty')
+    };
+  }
+  function renderTemplateFilterBar(scope) {
+    var els = templateFilterElements(scope);
+    if (!els.box) return;
+    var state = templateFilterState(scope);
+    var rows = [
+      { kind: 'industry', label: t('template.filterIndustry'), keys: TEMPLATE_FILTER_INDUSTRIES },
+      { kind: 'stage', label: t('template.filterStage'), keys: TEMPLATE_FILTER_STAGES }
+    ];
+    els.box.innerHTML = rows.map(function(row) {
+      var chips = [{ key: 'all', label: t('template.filterAll') }];
+      row.keys.forEach(function(key) {
+        chips.push({ key: key, label: templateTagLabel(row.kind, key) });
+      });
+      return '<div class="template-filter-row">' +
+        '<span class="template-filter-label">' + escapeHtml(row.label) + '</span>' +
+        '<div class="template-filter-chips">' + chips.map(function(chip) {
+          var active = state[row.kind] === chip.key;
+          return '<button type="button" class="template-filter-chip' + (active ? ' is-active' : '') + '"' +
+            ' data-filter-scope="' + scope + '" data-filter-kind="' + row.kind + '" data-filter-value="' + chip.key + '"' +
+            ' aria-pressed="' + (active ? 'true' : 'false') + '">' + escapeHtml(chip.label) + '</button>';
+        }).join('') + '</div></div>';
+    }).join('');
+  }
+  function applyTemplateFilter(scope) {
+    var els = templateFilterElements(scope);
+    if (!els.grid) return;
+    var state = templateFilterState(scope);
+    var list = registry();
+    var visible = [];
+    els.grid.querySelectorAll('.create-card').forEach(function(card) {
+      var tmpl = templateById(card.getAttribute('data-template'));
+      var matched = templateMatchesFilter(tmpl, state);
+      card.classList.toggle('is-filtered-out', !matched);
+      if (matched) visible.push(String(card.getAttribute('data-template')));
+    });
+    if (els.count) {
+      els.count.textContent = visible.length === list.length ? String(list.length) : visible.length + ' / ' + list.length;
+    }
+    if (els.empty) els.empty.classList.toggle('show', visible.length === 0);
+    if (scope === 'switch') {
+      // 筛选后选中项不可见时落到第一张可见卡，避免「选中了却看不见」
+      if (visible.length && visible.indexOf(String(templateSwitchTemplate)) === -1) templateSwitchTemplate = visible[0];
+      syncTemplateSwitchSelection();
+    } else {
+      if (visible.length && visible.indexOf(String(selectedCreateTemplate)) === -1) selectedCreateTemplate = visible[0];
+      updateCreateSelection();
+      updateCreateButton();
+    }
+  }
+  function resetTemplateFilter(scope) {
+    var state = templateFilterState(scope);
+    state.industry = 'all';
+    state.stage = 'all';
+    renderTemplateFilterBar(scope);
+    applyTemplateFilter(scope);
+  }
+  function updateTemplateCardMeta() {
+    ['create-template-grid', 'template-switch-grid'].forEach(function(gridId) {
+      var grid = $(gridId);
+      if (!grid) return;
+      grid.querySelectorAll('.create-card').forEach(function(card) {
+        var tmpl = templateById(card.getAttribute('data-template'));
+        var fit = card.querySelector('.create-card-fit');
+        if (!fit || !tmpl) return;
+        var industries = templateFitLabels(tmpl);
+        var stages = templateStageLabels(tmpl);
+        fit.textContent = industries.join(' / ');
+        fit.setAttribute('title', t('template.fitTitle', {
+          industries: industries.join(' / '),
+          stages: stages.join(' / ')
+        }));
+      });
+    });
+  }
+  function refreshTemplateFilterCopy() {
+    renderTemplateFilterBar('create');
+    renderTemplateFilterBar('switch');
+    updateTemplateCardMeta();
   }
   function blankResume() {
     return {
@@ -1164,6 +1289,7 @@
     templateSwitchTemplate = String(manuscript.templateId || list[0].id);
     showModal('template-modal');
     renderTemplateSwitchCards();
+    resetTemplateFilter('switch');
   }
 
   function renderTemplateSwitchCards() {
@@ -1187,6 +1313,7 @@
         '<div class="create-card-info">' +
           '<div class="min-w-0">' +
             '<div class="create-card-name">' + escapeHtml(templateName(tmpl.id)) + '</div>' +
+            templateCardFitHtml(tmpl) +
           '</div>' +
           tag +
           '<span class="create-card-check"><i class="fa fa-check"></i></span>' +
@@ -1351,6 +1478,7 @@
     updateWelcomeNote();
     updateAutoSaveUI();
     updateDisplaySummary();
+    refreshTemplateFilterCopy();
     renderRail();
     var manuscript = activeManuscript();
     if (manuscript) {
@@ -1445,6 +1573,7 @@
         '<div class="create-card-info">' +
           '<div class="min-w-0">' +
             '<div class="create-card-name">' + escapeHtml(templateName(tmpl.id)) + '</div>' +
+            templateCardFitHtml(tmpl) +
           '</div>' +
           '<span class="create-card-check"><i class="fa fa-check"></i></span>' +
         '</div>' +
@@ -1526,6 +1655,7 @@
     closeManuscriptMenu();
     showModal('create-modal');
     ensureCreateCards();
+    resetTemplateFilter('create');
     $('manuscript-name-input').value = '';
     setCreateNameError('');
     updateCreateSelection();
@@ -2855,6 +2985,28 @@
       if (!card) return;
       selectedCreateTemplate = card.getAttribute('data-template');
       updateCreateSelection();
+    });
+    // 两个弹窗的筛选 chip 走事件委托；重建 chip 不丢监听
+    ['create-template-filter', 'template-switch-filter'].forEach(function(id) {
+      var box = $(id);
+      if (!box) return;
+      box.addEventListener('click', function(event) {
+        var chip = event.target.closest('.template-filter-chip');
+        if (!chip || !box.contains(chip)) return;
+        var scope = chip.getAttribute('data-filter-scope');
+        var kind = chip.getAttribute('data-filter-kind');
+        var value = chip.getAttribute('data-filter-value');
+        var state = templateFilterState(scope);
+        if (!state || !kind || !value || state[kind] === value) return;
+        state[kind] = value;
+        renderTemplateFilterBar(scope);
+        applyTemplateFilter(scope);
+      });
+    });
+    document.addEventListener('click', function(event) {
+      var reset = event.target.closest('[data-template-filter-reset]');
+      if (!reset) return;
+      resetTemplateFilter(reset.getAttribute('data-template-filter-reset'));
     });
     $('manuscript-name-input').addEventListener('input', function() {
       var error = createNameError();

@@ -213,6 +213,8 @@
     '选择版式': 'Choose a template',
     '封面为示例内容，仅用于比较风格': 'Covers use sample content, for style comparison only',
     '套可用': 'available',
+    '没有符合筛选条件的模板': 'No templates match these filters',
+    '清除筛选': 'Clear filters',
     '同一份稿件可在左侧随时复制成多个版本': 'Duplicate a manuscript into variants from the left panel at any time',
     '取消': 'Cancel',
     '创建并开始填写': 'Create & start',
@@ -328,6 +330,10 @@
     'template.apply': { zh: '使用此模板', en: 'Use this template' },
     'template.inUse': { zh: '当前模板', en: 'Already in use' },
     'template.onlyOne': { zh: '只有一套模板，暂时无法切换', en: 'Only one template is available' },
+    'template.filterIndustry': { zh: '行业', en: 'Industry' },
+    'template.filterStage': { zh: '求职阶段', en: 'Job stage' },
+    'template.filterAll': { zh: '全部', en: 'All' },
+    'template.fitTitle': { zh: '适合：{industries}；求职阶段：{stages}', en: 'Best for: {industries} · Job stage: {stages}' },
 
     'welcome.noteAutosave': {
       zh: '本机自动保存已开启。启动时会先检查这台电脑上的稿件；也可以随时导出 JSON 或导入备份。',
@@ -435,6 +441,26 @@
     '14': 'Portfolio'
   };
 
+  // 模板选择用的结构化标签文案；键与 template-manifest.js 的 industries / stages 一一对应
+  var TEMPLATE_META = {
+    industry: {
+      general: { zh: '通用', en: 'General' },
+      tech: { zh: '互联网技术', en: 'Tech' },
+      finance: { zh: '金融商务', en: 'Finance' },
+      public: { zh: '国企行政', en: 'Public sector' },
+      academic: { zh: '教育学术', en: 'Education' },
+      medical: { zh: '医疗护理', en: 'Healthcare' },
+      creative: { zh: '设计内容', en: 'Creative' },
+      skilled: { zh: '制造技能', en: 'Skilled trades' }
+    },
+    stage: {
+      campus: { zh: '校招应届', en: 'Campus' },
+      experienced: { zh: '社招资深', en: 'Experienced' },
+      management: { zh: '管理高管', en: 'Management' },
+      academic: { zh: '学术申请', en: 'Academic' }
+    }
+  };
+
   var TEXT_ATTRS = ['placeholder', 'title', 'aria-label', 'alt'];
   var SKIP_ATTR = 'data-i18n-skip';
   var origTexts = new Map();
@@ -479,6 +505,13 @@
     var key = String(id);
     if (lang === 'en' && TEMPLATE_EN[key]) return TEMPLATE_EN[key];
     return fallback || t('template.none');
+  }
+
+  function templateMeta(kind, key) {
+    var group = TEMPLATE_META[kind];
+    var entry = group && group[String(key)];
+    if (!entry) return '';
+    return entry[lang] === undefined ? entry.zh : entry[lang];
   }
 
   function translateText(node) {
@@ -581,6 +614,7 @@
     t: t,
     tr: tr,
     templateName: templateName,
+    templateMeta: templateMeta,
     localize: localize
   };
 })();

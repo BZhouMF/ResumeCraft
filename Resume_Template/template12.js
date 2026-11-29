@@ -297,7 +297,6 @@
     name: '高管摘要',
     description: '墨绿金侧栏与置顶核心成就，正文突出管理业绩与时间线',
     colors: { main: '#123B32', accent: '#C9A227', light: '#F7F3E6', dark: '#0B2A23' },
-    recommend: '管理岗、总监、合伙人、高管',
     layout: {
       main: ['selfIntro', 'experience', 'projects', 'skills', 'campus', 'papers', 'patents', 'copyrights'],
       sidebar: ['education', 'certificates', 'honors']

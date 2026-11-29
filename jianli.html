@@ -203,6 +203,23 @@
     .create-card.is-selected .create-card-check { display: inline-flex; }
     .create-card-skeleton { width: 100%; height: 100%; background: linear-gradient(90deg,#F2F4F7 25%,#F8FAFC 37%,#F2F4F7 63%); background-size: 400% 100%; animation: shimmer 1.4s ease infinite; }
     @keyframes shimmer { 0% { background-position: 100% 0; } 100% { background-position: 0 0; } }
+
+    /* C4 模板筛选：两行 chip（行业 / 求职阶段），窄屏横向滚动 */
+    .template-filter { display: flex; flex-direction: column; gap: 6px; margin: 0 0 12px; padding: 9px 11px; border: 1px solid #EDF0F4; border-radius: 10px; background: #FAFBFD; }
+    .template-filter-row { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+    .template-filter-label { flex: 0 0 auto; font-size: 11px; font-weight: 600; color: #7B8698; }
+    .template-filter-chips { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; }
+    .template-filter-chip { height: 24px; padding: 0 9px; border: 1px solid #E3E8EF; border-radius: 99px; background: #fff; color: #5B6678; font-size: 11px; line-height: 22px; white-space: nowrap; transition: background .16s ease, border-color .16s ease, color .16s ease; }
+    .template-filter-chip:hover { border-color: #C9D1DB; color: #263042; }
+    .template-filter-chip.is-active { background: #172033; border-color: #172033; color: #fff; }
+    .template-filter-chip:focus-visible { outline: 2px solid #165DFF; outline-offset: 1px; }
+    .create-card.is-filtered-out { display: none; }
+    .create-card-fit { margin-top: 2px; font-size: 10px; line-height: 13px; color: #8B96A7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .template-filter-empty { display: none; padding: 26px 0 16px; text-align: center; font-size: 12px; color: #8B96A7; }
+    .template-filter-empty.show { display: block; }
+    .template-filter-reset { margin-left: 7px; color: #1D4ED8; font-size: 12px; text-decoration: underline; text-underline-offset: 2px; }
+    @media (max-width: 720px) { .template-filter-row { align-items: flex-start; } .template-filter-chips { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 2px; } }
+
     @media (max-width: 1040px) { .create-template-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } .create-card-preview { height: 240px; } }
     @media (min-width: 1041px) and (max-height: 920px) { .create-card-preview { height: 210px; } }
     @media (max-width: 720px) { .create-template-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .create-card-preview { height: 220px; } }
@@ -1080,7 +1097,9 @@
           </div>
           <div class="text-[11px] text-slate-400"><span id="create-template-count" data-i18n-skip>10</span> 套可用</div>
         </div>
+        <div id="create-template-filter" class="template-filter" data-i18n-skip></div>
         <div id="create-template-grid" class="create-template-grid" data-i18n-skip></div>
+        <div id="create-template-empty" class="template-filter-empty">没有符合筛选条件的模板 <button type="button" class="template-filter-reset" data-template-filter-reset="create">清除筛选</button></div>
       </div>
       <div class="modal-foot split">
         <div class="text-[11px] text-slate-400 flex items-center gap-1.5"><i class="fa fa-info-circle"></i> 同一份稿件可在左侧随时复制成多个版本</div>
@@ -1274,7 +1293,9 @@
           </div>
           <div class="text-[11px] text-slate-400"><span id="template-switch-count" data-i18n-skip>10</span> 套可用</div>
         </div>
+        <div id="template-switch-filter" class="template-filter" data-i18n-skip></div>
         <div id="template-switch-grid" class="create-template-grid" data-i18n-skip></div>
+        <div id="template-switch-empty" class="template-filter-empty">没有符合筛选条件的模板 <button type="button" class="template-filter-reset" data-template-filter-reset="switch">清除筛选</button></div>
       </div>
       <div class="modal-foot split">
         <div class="text-[11px] text-slate-400 flex items-center gap-1.5"><i class="fa fa-info-circle"></i> 内容与页数会按新模板重新排版</div>

@@ -232,7 +232,6 @@
     name: '青瓷经典',
     description: '青蓝圆形图标章节与细线分隔，HR 经典单栏',
     colors: { main: '#0E7490', accent: '#67C3CF', light: '#F0FAFB', dark: '#164E63' },
-    recommend: '通用、社招、校招',
     layout: {
       main: ['education', 'skills', 'experience', 'projects', 'campus', 'papers', 'patents', 'copyrights', 'honors', 'certificates', 'selfIntro'],
       sidebar: []

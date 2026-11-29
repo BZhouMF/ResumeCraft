@@ -274,7 +274,6 @@
     name: '技能工种',
     description: '深色证书侧栏与橙色工作经历时间线，适合技工、护理与操作岗',
     colors: { main: '#F97316', accent: '#1F2937', light: '#FFF7ED', dark: '#111827' },
-    recommend: '蓝领、技工、护理、设备操作',
     layout: {
       main: ['experience', 'education', 'projects', 'campus', 'papers', 'patents', 'copyrights', 'selfIntro'],
       sidebar: ['certificates', 'skills', 'honors']

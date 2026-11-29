@@ -234,7 +234,6 @@
     name: '学术履历',
     description: '单栏衬线、论文编号与信息密度，适合学术 CV 与研究岗',
     colors: { main: '#1F3A5F', accent: '#4B5563', light: '#F3F4F6', dark: '#111827' },
-    recommend: '学术、研究、高校、博士申请',
     layout: {
       main: ['education', 'experience', 'projects', 'campus', 'papers', 'patents', 'copyrights', 'honors', 'certificates', 'skills', 'selfIntro'],
       sidebar: []

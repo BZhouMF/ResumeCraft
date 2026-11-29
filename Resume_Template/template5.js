@@ -245,7 +245,6 @@
     name: '活力橙黑',
     description: '炭黑色带包裹版面，橙色图标章节，明快干练',
     colors: { main: '#F97316', accent: '#FBBF24', light: '#FFF7ED', dark: '#2B3440' },
-    recommend: '互联网、运营、市场',
     layout: {
       main: ['education', 'skills', 'experience', 'projects', 'campus', 'papers', 'patents', 'copyrights', 'honors', 'certificates', 'selfIntro'],
       sidebar: []

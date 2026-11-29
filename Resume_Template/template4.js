@@ -267,7 +267,6 @@
     name: '墨金商务',
     description: '深蓝侧栏、图标章节与金色时间线，沉稳高级',
     colors: { main: '#14213D', accent: '#C8A24B', light: '#FAF6EC', dark: '#0C1729' },
-    recommend: '金融、管理、咨询',
     layout: {
       main: ['education', 'skills', 'experience', 'projects', 'campus', 'papers', 'patents', 'copyrights'],
       sidebar: ['honors', 'certificates', 'selfIntro']

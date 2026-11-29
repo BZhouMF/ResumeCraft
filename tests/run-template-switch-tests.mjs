@@ -356,6 +356,138 @@ try {
     record('换非活跃稿件不影响当前稿件页眉', otherState.activeHeader === activeHeaderBefore, otherState.activeHeader);
   }
 
+  // 8) C4：行业 / 求职阶段筛选（新建弹窗）
+  await evaluate(`document.getElementById('new-manuscript-btn').click(); true`);
+  await waitUntil(`!document.getElementById('create-modal').classList.contains('hidden')`, 5000);
+  await waitUntil(`document.querySelectorAll('#create-template-grid .create-card-preview .resume-page').length === 14`, 25000);
+
+  const filterBase = await evaluate(`(() => {
+    const grid = document.getElementById('create-template-grid');
+    const box = document.getElementById('create-template-filter');
+    const rows = box.querySelectorAll('.template-filter-row');
+    const chips = box.querySelectorAll('.template-filter-chip');
+    const visible = Array.from(grid.querySelectorAll('.create-card')).filter((el) => !el.classList.contains('is-filtered-out'));
+    return {
+      rows: rows.length,
+      chips: chips.length,
+      industryChips: rows[0] ? rows[0].querySelectorAll('.template-filter-chip').length : 0,
+      stageChips: rows[1] ? rows[1].querySelectorAll('.template-filter-chip').length : 0,
+      active: box.querySelectorAll('.template-filter-chip.is-active').length,
+      fits: grid.querySelectorAll('.create-card-fit').length,
+      visible: visible.length,
+      count: document.getElementById('create-template-count').textContent.trim(),
+      fit3: (grid.querySelector('.create-card[data-template="3"] .create-card-fit') || {}).textContent || ''
+    };
+  })()`);
+  record('筛选栏为行业 9 + 阶段 5 个 chip、默认全部', filterBase.rows === 2 && filterBase.industryChips === 9
+    && filterBase.stageChips === 5 && filterBase.chips === 14 && filterBase.active === 2,
+    `rows=${filterBase.rows} industry=${filterBase.industryChips} stage=${filterBase.stageChips} active=${filterBase.active}`);
+  record('14 张卡片都有行业摘要、默认全部可见', filterBase.fits === 14 && filterBase.visible === 14
+    && filterBase.count === '14' && filterBase.fit3.includes('通用'),
+    `fits=${filterBase.fits} visible=${filterBase.visible} count=${filterBase.count} fit3=${filterBase.fit3}`);
+
+  await evaluate(`document.querySelector('#create-template-filter .template-filter-chip[data-filter-kind="industry"][data-filter-value="creative"]').click(); true`);
+  const creativeFiltered = await evaluate(`(() => {
+    const grid = document.getElementById('create-template-grid');
+    const visible = Array.from(grid.querySelectorAll('.create-card')).filter((el) => !el.classList.contains('is-filtered-out'));
+    return {
+      ids: visible.map((el) => el.getAttribute('data-template')).join(','),
+      count: document.getElementById('create-template-count').textContent.trim()
+    };
+  })()`);
+  record('行业筛「设计内容」命中 6/7/14', creativeFiltered.ids === '6,7,14' && creativeFiltered.count === '3 / 14',
+    `ids=${creativeFiltered.ids} count=${creativeFiltered.count}`);
+
+  await evaluate(`document.querySelector('#create-template-filter .template-filter-chip[data-filter-kind="stage"][data-filter-value="management"]').click(); true`);
+  const emptyFiltered = await evaluate(`(() => {
+    const grid = document.getElementById('create-template-grid');
+    const visible = Array.from(grid.querySelectorAll('.create-card')).filter((el) => !el.classList.contains('is-filtered-out'));
+    return {
+      visible: visible.length,
+      count: document.getElementById('create-template-count').textContent.trim(),
+      emptyShown: document.getElementById('create-template-empty').classList.contains('show')
+    };
+  })()`);
+  record('行业「设计内容」+ 阶段「管理高管」无结果并显示空态', emptyFiltered.visible === 0
+    && emptyFiltered.count === '0 / 14' && emptyFiltered.emptyShown === true,
+    `visible=${emptyFiltered.visible} count=${emptyFiltered.count} empty=${emptyFiltered.emptyShown}`);
+
+  await evaluate(`document.querySelector('#create-template-empty [data-template-filter-reset="create"]').click(); true`);
+  const filterReset = await evaluate(`(() => {
+    const grid = document.getElementById('create-template-grid');
+    const visible = Array.from(grid.querySelectorAll('.create-card')).filter((el) => !el.classList.contains('is-filtered-out'));
+    return {
+      visible: visible.length,
+      count: document.getElementById('create-template-count').textContent.trim(),
+      active: document.querySelectorAll('#create-template-filter .template-filter-chip.is-active').length,
+      emptyShown: document.getElementById('create-template-empty').classList.contains('show')
+    };
+  })()`);
+  record('清除筛选恢复全部 14 套', filterReset.visible === 14 && filterReset.count === '14'
+    && filterReset.active === 2 && filterReset.emptyShown === false,
+    `visible=${filterReset.visible} count=${filterReset.count} active=${filterReset.active}`);
+  await evaluate(`document.querySelector('#create-modal [data-close="create-modal"].btn-secondary').click(); true`);
+  await waitUntil(`document.getElementById('create-modal').classList.contains('hidden')`, 3000);
+
+  // 9) C4：切换弹窗筛选、选中回退、语言与重开复位
+  await openTemplateModalFor(activeName);
+  await evaluate(`document.querySelector('#template-switch-filter .template-filter-chip[data-filter-kind="stage"][data-filter-value="academic"]').click(); true`);
+  const switchFiltered = await evaluate(`(() => {
+    const grid = document.getElementById('template-switch-grid');
+    const visible = Array.from(grid.querySelectorAll('.create-card')).filter((el) => !el.classList.contains('is-filtered-out'));
+    const selected = grid.querySelector('.create-card.is-selected');
+    return {
+      ids: visible.map((el) => el.getAttribute('data-template')).join(','),
+      count: document.getElementById('template-switch-count').textContent.trim(),
+      selected: selected ? selected.getAttribute('data-template') : '',
+      applyDisabled: document.getElementById('template-switch-apply').disabled
+    };
+  })()`);
+  record('切换弹窗按阶段筛「学术申请」命中 6/11', switchFiltered.ids === '6,11' && switchFiltered.count === '2 / 14',
+    `ids=${switchFiltered.ids} count=${switchFiltered.count}`);
+  record('筛掉当前模板后选中回落到第一张可见卡', switchFiltered.selected === '6' && switchFiltered.applyDisabled === false,
+    `selected=${switchFiltered.selected} disabled=${switchFiltered.applyDisabled}`);
+
+  await evaluate(`document.querySelector('#settings-lang-switch [data-lang="en"]').click(); true`);
+  await sleep(200);
+  const englishFilter = await evaluate(`(() => {
+    const box = document.getElementById('template-switch-filter');
+    const chips = Array.from(box.querySelectorAll('.template-filter-chip')).map((el) => el.textContent.trim());
+    const fit3 = document.querySelector('#template-switch-grid .create-card[data-template="3"] .create-card-fit');
+    return {
+      label: box.querySelector('.template-filter-label').textContent.trim(),
+      chips: chips.join('|'),
+      fit3: fit3 ? fit3.textContent.trim() : '',
+      name3: document.querySelector('#template-switch-grid .create-card[data-template="3"] .create-card-name').textContent.trim()
+    };
+  })()`);
+  record('英文界面筛选 chip、卡片摘要与模板名同步翻译', englishFilter.label === 'Industry'
+    && englishFilter.chips.includes('All') && englishFilter.chips.includes('Creative') && englishFilter.chips.includes('Academic')
+    && englishFilter.fit3.includes('General') && englishFilter.name3 === 'Cream Caramel',
+    `label=${englishFilter.label} fit3=${englishFilter.fit3} name3=${englishFilter.name3}`);
+  await evaluate(`document.querySelector('#settings-lang-switch [data-lang="zh"]').click(); true`);
+  await sleep(150);
+
+  await evaluate(`document.getElementById('template-switch-cancel').click(); true`);
+  await waitUntil(`document.getElementById('template-modal').classList.contains('hidden')`, 3000);
+  await openTemplateModalFor(activeName);
+  const reopened = await evaluate(`(() => {
+    const grid = document.getElementById('template-switch-grid');
+    const visible = Array.from(grid.querySelectorAll('.create-card')).filter((el) => !el.classList.contains('is-filtered-out'));
+    return {
+      visible: visible.length,
+      count: document.getElementById('template-switch-count').textContent.trim(),
+      active: document.querySelectorAll('#template-switch-filter .template-filter-chip.is-active').length,
+      label: document.querySelector('#template-switch-filter .template-filter-label').textContent.trim(),
+      emptyShown: document.getElementById('template-switch-empty').classList.contains('show')
+    };
+  })()`);
+  record('重开弹窗筛选复位为全部、中文标签还原', reopened.visible === 14 && reopened.count === '14'
+    && reopened.active === 2 && reopened.label === '行业' && reopened.emptyShown === false,
+    `visible=${reopened.visible} count=${reopened.count} active=${reopened.active} label=${reopened.label}`);
+  await evaluate(`document.getElementById('template-switch-cancel').click(); true`);
+  await waitUntil(`document.getElementById('template-modal').classList.contains('hidden')`, 3000);
+
   record('无 JavaScript 异常', consoleErrors.length === 0, consoleErrors.join(' | '));
 
   const failed = results.filter((item) => !item.ok);

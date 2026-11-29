@@ -265,7 +265,6 @@
     name: '奶油暖棕',
     description: '圆角卡片侧栏与经历时间线，温暖亲和',
     colors: { main: '#6F4E37', accent: '#B08968', light: '#F6EFE7', dark: '#3E2C20' },
-    recommend: '通用、行政、教育',
     layout: {
       main: ['education', 'skills', 'experience', 'projects', 'campus', 'papers', 'patents', 'copyrights'],
       sidebar: ['honors', 'certificates', 'selfIntro']

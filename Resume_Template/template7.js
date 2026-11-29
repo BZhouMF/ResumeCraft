@@ -233,7 +233,6 @@
     name: '极夜极简',
     description: '纯炭黑灰阶层次，细线分隔，安静高级',
     colors: { main: '#A1A1AA', accent: '#E4E4E7', light: '#26262A', dark: '#121214' },
-    recommend: '设计、技术（偏好深色）',
     layout: {
       main: ['education', 'skills', 'experience', 'projects', 'campus', 'papers', 'patents', 'copyrights'],
       sidebar: ['honors', 'certificates', 'selfIntro']

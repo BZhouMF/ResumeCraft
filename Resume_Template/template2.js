@@ -202,7 +202,6 @@
     name: '极简黑白灰',
     description: '白底编辑风，粗细分线与大留白，克制耐看',
     colors: { main: '#374151', accent: '#6B7280', light: '#F3F4F6', dark: '#111827' },
-    recommend: '通用、传统行业',
     layout: {
       main: ['education', 'skills', 'experience', 'projects', 'campus', 'papers', 'patents', 'copyrights', 'honors', 'certificates', 'selfIntro'],
       sidebar: []

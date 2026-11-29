@@ -204,7 +204,6 @@
     name: '杂志衬线',
     description: '米白纸感、居中刊头与双线分隔，文艺优雅',
     colors: { main: '#9A3412', accent: '#7C5C3E', light: '#F5EFE4', dark: '#2B2118' },
-    recommend: '学术、编辑、文化',
     layout: {
       main: ['education', 'skills', 'experience', 'projects', 'campus', 'papers', 'patents', 'copyrights', 'honors', 'certificates', 'selfIntro'],
       sidebar: []

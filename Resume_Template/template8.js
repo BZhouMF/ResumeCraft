@@ -257,7 +257,6 @@
     name: '松绿清新',
     description: '浅绿茶绿侧栏与图标方块章节，清爽自然',
     colors: { main: '#2F7A55', accent: '#7FB894', light: '#EAF4EC', dark: '#1F3D2B' },
-    recommend: '应届生、教育、医疗',
     layout: {
       main: ['education', 'skills', 'experience', 'projects', 'campus', 'papers', 'patents', 'copyrights'],
       sidebar: ['honors', 'certificates', 'selfIntro']

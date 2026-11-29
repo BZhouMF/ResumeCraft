@@ -251,7 +251,6 @@
     name: '作品集',
     description: '暖纸底、珊瑚编号与项目配图，适合设计、品牌与内容岗位',
     colors: { main: '#E4572E', accent: '#857C70', light: '#F7F4EF', dark: '#171614' },
-    recommend: '视觉、品牌、内容、产品',
     features: { projectGallery: true },
     layout: {
       main: ['selfIntro', 'projects', 'experience', 'education', 'skills', 'honors', 'certificates', 'campus', 'papers', 'patents', 'copyrights'],
