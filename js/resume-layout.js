@@ -994,6 +994,66 @@
     });
   }
 
+  // C9 侧栏密度：侧栏装的内容天然只有主栏的几分之一，内容少时整列色块会空掉大半。
+  // 这里只做「排版密度」调整——把第 1 页侧栏的板块在整列高度内均匀排开（两端对齐），
+  // 不改字号、不改槽位归属、不动块自身高度，因此不会触发侧栏溢出。
+  var SIDEBAR_AIR_THRESHOLD = 0.72;   // 低于这个填充率才认为「偏空」
+  var SIDEBAR_AIR_MIN_BLOCKS = 3;     // 两块以下摊开没有意义
+
+  function measureSidebarFill(page) {
+    var host = document.createElement('div');
+    host.setAttribute('aria-hidden', 'true');
+    host.style.cssText = 'position:fixed;left:-20000px;top:0;width:' + PAGE_WIDTH +
+      'px;visibility:hidden;pointer-events:none;z-index:-1;';
+    host.appendChild(page.cloneNode(true));
+    document.body.appendChild(host);
+    try {
+      var slot = host.querySelector('[data-slot="sidebar"]');
+      if (!slot) return null;
+      var blocks = Array.prototype.slice.call(slot.children).filter(function(node) {
+        return node.classList && node.classList.contains('resume-block');
+      });
+      var available = slot.clientHeight;
+      if (!available) return null;
+      if (blocks.length < SIDEBAR_AIR_MIN_BLOCKS) {
+        return { ratio: 1, available: available, blocks: blocks.length, distribute: false };
+      }
+      var computed = window.getComputedStyle(slot);
+      var isRow = computed.display.indexOf('flex') !== -1 &&
+        computed.flexDirection.indexOf('row') === 0;
+      var firstRect = blocks[0].getBoundingClientRect();
+      var secondRect = blocks[1].getBoundingClientRect();
+      var sideBySide = secondRect.left > firstRect.left + 4;
+      if (isRow || sideBySide) {
+        // 横排侧栏（模板 2 这类）不适用纵向匀布，保持模板自己的排法
+        return { ratio: 1, available: available, blocks: blocks.length, distribute: false };
+      }
+      var lastRect = blocks[blocks.length - 1].getBoundingClientRect();
+      var contentHeight = lastRect.bottom - firstRect.top;
+      return {
+        ratio: contentHeight / available,
+        available: available,
+        contentHeight: contentHeight,
+        blocks: blocks.length,
+        distribute: contentHeight / available < SIDEBAR_AIR_THRESHOLD
+      };
+    } finally {
+      host.remove();
+    }
+  }
+
+  function applySidebarDensity(pageElements) {
+    if (!pageElements || !pageElements.length) return null;
+    var page = pageElements[0];
+    var slot = page.querySelector('[data-slot="sidebar"]');
+    if (!slot) return null;
+    var measurement = measureSidebarFill(page);
+    if (!measurement) return null;
+    if (measurement.distribute) slot.setAttribute('data-sidebar-fill', 'air');
+    else slot.removeAttribute('data-sidebar-fill');
+    return measurement;
+  }
+
   function toPageElements(models, template) {
     var host = document.createElement('div');
     return models.map(function(model, index) {
@@ -1079,6 +1139,7 @@
       warnings = warnings.concat(paginated.warnings);
 
       var pages = toPageElements(paginated.pages, template);
+      var sidebarFill = applySidebarDensity(pages);
       warnings = warnings.concat(validatePages(pages, template));
 
       return {
@@ -1088,7 +1149,9 @@
           durationMs: performance.now() - startedAt,
           mainBlocks: blockPlan.main.length,
           sidebarBlocks: blockPlan.sidebar.length,
-          sidebarOverflowBlocks: sidebarOverflow.length
+          sidebarOverflowBlocks: sidebarOverflow.length,
+          sidebarFillRatio: sidebarFill ? Number(sidebarFill.ratio.toFixed(3)) : null,
+          sidebarAir: Boolean(sidebarFill && sidebarFill.distribute)
         }
       };
     } finally {

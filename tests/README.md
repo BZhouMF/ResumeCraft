@@ -1,6 +1,6 @@
 # ResumeCraft 测试
 
-十个入口都使用本机无头 Chrome，不依赖开发服务器：
+十一个入口都使用本机无头 Chrome，不依赖开发服务器：
 
 ```powershell
 node tests/run-layout-tests.mjs
@@ -13,7 +13,10 @@ node tests/run-display-tests.mjs
 node tests/run-project-tests.mjs
 node tests/run-template-capability-tests.mjs
 node tests/run-section-order-tests.mjs
+node tests/run-sidebar-density-tests.mjs
 ```
+
+`run-sidebar-density-tests.mjs` 覆盖 C9「侧栏密度自适应」（13 项）：直接调 `ResumeLayout.renderResume` 渲染构造好的稀疏稿 / 稠密稿，断言模板 13 的 `stats.sidebarAir=true`、`sidebarFillRatio<0.72`、侧栏带 `data-sidebar-fill="air"` 且 `justify-content=space-between`；匀布后最后一块距侧栏底 ≤30px、内容高接近整列、块间距极差 ≤8px（实测 7 个间隙全为 117px）、不产生纵向溢出 / 横向越界 / 块重叠 / 排版警告；7 套整列侧栏模板（1/3/4/7/8/12/13）全部命中，色带与横排侧栏（2/5/9/10/11/14）全部保持不介入；稠密稿（fill=0.987）不匀布且不溢出；英文渲染同样生效；同一输入重复渲染结果一致；0 个 JS 异常。脚本用同一份数据下两种密度，不依赖 28 份夹具，跑得比其他套快。
 
 `run-section-order-tests.mjs` 覆盖 C8「栏目顺序」（23 项）：表单顶部「栏目顺序」栏默认收起、摘要「默认顺序」、列表覆盖 11 个内容板块且序号连续；旧稿缺少 `sectionOrder` 时按空数组处理；展开面板后默认顺序等于模板设计顺序（教育在前）；预览里已渲染的板块不会被标成置灰，置灰项统一带「该模板不显示」注记；用真实 `DragEvent` + `DataTransfer` 把最后一项拖到首位后，列表顺序与序号重排、摘要变「已自定义」、预览里该板块移到所在栏内容区最前（`profile` / `contact` 为固定头部块，比较时剔除）、表单内容不受影响；导出 JSON 的当前稿 `sectionOrder` 首位即该板块且长度 11；切到另一份稿仍是默认顺序、切回恢复自定义（不串稿）；「恢复默认」清空 `sectionOrder`、列表回到教育在前、预览顺序与拖动前逐项一致；英文界面摘要变 `Custom order`、板块名转 `Summary` / `Education` / `Experience` 等，切回中文恢复；0 个 JS 异常。
 
