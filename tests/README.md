@@ -1,6 +1,6 @@
 # ResumeCraft 测试
 
-十四个入口都使用本机无头 Chrome，不依赖开发服务器：
+十五个入口都使用本机无头 Chrome，不依赖开发服务器：
 
 ```powershell
 node tests/run-layout-tests.mjs
@@ -17,7 +17,10 @@ node tests/run-sidebar-density-tests.mjs
 node tests/run-style-tests.mjs
 node tests/run-template-variants-tests.mjs
 node tests/run-education-fields-tests.mjs
+node tests/run-management-scope-tests.mjs
 ```
+
+`run-management-scope-tests.mjs` 覆盖 D4「工作经历管理幅度」（10 项）：构造带 `teamSize` / `reportsTo` / `budget` / `revenue` 的经历，逐套渲染 14 套模板并断言都出现「管理幅度：团队 20 人 · 汇报 CTO · 预算 500 万 · 营收 1.2 亿」；未填时不产生空行，只填团队人数时只输出团队一项；工作区表单默认折叠、点开后展开四个输入框，录入后预览同步；收起后显示一行摘要「团队 20 人 · 汇报 CTO · 预算 500 万 · 营收 1.2 亿」；导出 JSON 保存四个字段；英文界面变 `Scope: Team … · Reports to … · Budget … · Revenue …`，表单标签同步翻译。
 
 `run-education-fields-tests.mjs` 覆盖 D1「教育经历 GPA / 排名 / 课程成绩」（8 项）：构造带 `gpa` / `rank` / `courseGrades` 的教育条目，逐套渲染 14 套模板并断言都出现 `GPA 3.8/4.0`、`排名 5/120` 与 `课程成绩：…`；模板 1 副标题按「专业 · GPA · 排名」拼接；侧栏教育模板 12 同样显示；旧稿缺新字段时不出现 GPA / 排名 / 课程成绩残留；在工作区表单录入后预览即时同步；导出 JSON 保存三个字段；切英文后标签变 `Rank` 与 `Course grades`。
 

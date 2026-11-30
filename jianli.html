@@ -132,6 +132,10 @@
     #form-panel .skill-item input, #form-panel .honor-item input, #form-panel .cert-item input { flex: 1; }
     #form-panel .md\:col-span-2.flex.justify-end { margin-top: 1px; }
     #form-panel button.text-primary { font-size: 12.5px; }
+    #form-panel .management-toggle { font-size: 12px; }
+    #form-panel .management-summary { font-size: 11.5px; }
+    #form-panel .management-toggle .management-caret { transition: transform .15s ease; }
+    #form-panel .management-toggle.is-open .management-caret { transform: rotate(90deg); }
     @media (max-width: 1280px) {
       #form-panel .basic-fields { grid-template-columns: 1fr; }
       #form-panel .basic-grid { grid-template-columns: 88px minmax(0, 1fr); }
@@ -786,6 +790,31 @@
               <div class="md:col-span-2">
                 <label class="block text-sm font-medium text-gray-700 mb-1">工作描述</label>
                 <textarea class="experience-description w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" rows="3" placeholder="请描述您的工作职责和成就，使用具体数据和案例"></textarea>
+              </div>
+              <div class="md:col-span-2">
+                <button type="button" class="management-toggle flex items-center text-gray-500 hover:text-primary transition-colors" aria-expanded="false">
+                  <i class="fa fa-caret-right mr-1.5 management-caret"></i>
+                  <span>管理幅度（可选）</span>
+                  <span class="management-summary text-gray-400 font-normal ml-2"></span>
+                </button>
+                <div class="management-fields hidden mt-3 grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label class="block text-xs font-medium text-gray-600 mb-1">团队人数</label>
+                    <input type="text" class="experience-team-size w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="例如：20 人">
+                  </div>
+                  <div>
+                    <label class="block text-xs font-medium text-gray-600 mb-1">汇报对象</label>
+                    <input type="text" class="experience-reports-to w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="例如：CTO">
+                  </div>
+                  <div>
+                    <label class="block text-xs font-medium text-gray-600 mb-1">预算范围</label>
+                    <input type="text" class="experience-budget w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="例如：500 万">
+                  </div>
+                  <div>
+                    <label class="block text-xs font-medium text-gray-600 mb-1">营收范围</label>
+                    <input type="text" class="experience-revenue w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="例如：1.2 亿">
+                  </div>
+                </div>
               </div>
               <div class="md:col-span-2 flex justify-end">
                 <button class="remove-item text-red-500 text-sm flex items-center hover:text-red-700 transition-colors">

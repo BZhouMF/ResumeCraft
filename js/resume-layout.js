@@ -42,6 +42,11 @@
       coursesPrefix: '主修课程：',
       courseGradesPrefix: '课程成绩：',
       rankPrefix: '排名',
+      managementPrefix: '管理幅度：',
+      teamLabel: '团队',
+      reportsLabel: '汇报',
+      budgetLabel: '预算',
+      revenueLabel: '营收',
       educationFallback: '教育经历',
       projectFallback: '项目经历',
       campusFallback: '校园经历',
@@ -59,6 +64,11 @@
       coursesPrefix: 'Courses: ',
       courseGradesPrefix: 'Course grades: ',
       rankPrefix: 'Rank',
+      managementPrefix: 'Scope: ',
+      teamLabel: 'Team',
+      reportsLabel: 'Reports to',
+      budgetLabel: 'Budget',
+      revenueLabel: 'Revenue',
       educationFallback: 'Education',
       projectFallback: 'Project',
       campusFallback: 'Campus Experience',
@@ -324,7 +334,7 @@
       website: text(source.website),
       avatar: text(source.avatar),
       education: normalizeList(source.education, ['start', 'end', 'school', 'major', 'gpa', 'rank', 'courses', 'courseGrades']),
-      experience: normalizeList(source.experience, ['start', 'end', 'company', 'position', 'description']),
+      experience: normalizeList(source.experience, ['start', 'end', 'company', 'position', 'description', 'teamSize', 'reportsTo', 'budget', 'revenue']),
       projects: normalizeProjects(source.projects),
       campus: normalizeList(source.campus, ['name', 'start', 'end', 'role', 'description']),
       papers: normalizeList(source.papers, ['title', 'journal', 'date', 'authorOrder', 'indexType', 'doi']),
@@ -402,6 +412,16 @@
     return parts.join(' · ');
   }
 
+  // 管理幅度：团队 / 汇报 / 预算 / 营收，空字段自动省略
+  function managementText(record, T) {
+    var parts = [];
+    if (record.teamSize) parts.push(T.teamLabel + ' ' + record.teamSize);
+    if (record.reportsTo) parts.push(T.reportsLabel + ' ' + record.reportsTo);
+    if (record.budget) parts.push(T.budgetLabel + ' ' + record.budget);
+    if (record.revenue) parts.push(T.revenueLabel + ' ' + record.revenue);
+    return parts.length ? T.managementPrefix + parts.join(' · ') : '';
+  }
+
   function buildSection(sectionId, data, template, features) {
     var blocks = [];
     var records;
@@ -477,6 +497,16 @@
           date: dateRange(record.start, record.end),
           keepWithNext: true
         }, timelineExtra || {})));
+        var scopeText = managementText(record, T);
+        if (scopeText) {
+          blocks.push(block(id + ':scope', 'paragraph', 'main', Object.assign({
+            groupId: id,
+            text: scopeText,
+            contextLabel: title,
+            muted: true,
+            splittable: true
+          }, timelineExtra || {})));
+        }
         blocks = blocks.concat(bodyBlocks(id, record.description, title, timelineExtra));
       });
       return blocks;

@@ -62,7 +62,9 @@
       container: 'experience-container', itemClass: 'experience-item', addButton: 'add-experience',
       fields: [
         ['.experience-start', 'start'], ['.experience-end', 'end'], ['.experience-company', 'company'],
-        ['.experience-position', 'position'], ['.experience-description', 'description']
+        ['.experience-position', 'position'], ['.experience-description', 'description'],
+        ['.experience-team-size', 'teamSize'], ['.experience-reports-to', 'reportsTo'],
+        ['.experience-budget', 'budget'], ['.experience-revenue', 'revenue']
       ]
     },
     projects: {
@@ -643,6 +645,7 @@
       if (kind === 'projects') fillProjectExtras(item, record);
       container.appendChild(item);
     });
+    if (kind === 'experience') updateAllManagementSummaries();
   }
 
   function readEntries(kind) {
@@ -665,6 +668,59 @@
       if (hasValue) list.push(record);
     });
     return list;
+  }
+
+  // ---------- 工作经历的管理幅度（团队 / 汇报 / 预算 / 营收） ----------
+  var MANAGEMENT_SUMMARY_FIELDS = [
+    ['.experience-team-size', 'management.summaryTeam'],
+    ['.experience-reports-to', 'management.summaryReports'],
+    ['.experience-budget', 'management.summaryBudget'],
+    ['.experience-revenue', 'management.summaryRevenue']
+  ];
+
+  function managementSummaryText(item) {
+    var parts = [];
+    MANAGEMENT_SUMMARY_FIELDS.forEach(function(pair) {
+      var input = item.querySelector(pair[0]);
+      var value = input ? String(input.value || '').trim() : '';
+      if (value) parts.push(t(pair[1], { value: value }));
+    });
+    return parts.join(' · ');
+  }
+
+  function updateManagementSummary(item) {
+    if (!item) return;
+    var toggle = item.querySelector('.management-toggle');
+    var summary = item.querySelector('.management-summary');
+    var fields = item.querySelector('.management-fields');
+    if (!toggle || !summary || !fields) return;
+    // 展开编辑时不重复显示摘要，收起后才用一行概览提示已填内容
+    summary.textContent = fields.classList.contains('hidden') ? managementSummaryText(item) : '';
+  }
+
+  function updateAllManagementSummaries() {
+    document.querySelectorAll('.experience-item').forEach(updateManagementSummary);
+  }
+
+  function bindManagementToggles() {
+    var container = $('experience-container');
+    if (!container) return;
+    container.addEventListener('click', function(event) {
+      var button = event.target.closest('.management-toggle');
+      if (!button) return;
+      var item = button.closest('.experience-item');
+      var fields = item ? item.querySelector('.management-fields') : null;
+      if (!fields) return;
+      var willOpen = fields.classList.contains('hidden');
+      fields.classList.toggle('hidden', !willOpen);
+      button.classList.toggle('is-open', willOpen);
+      button.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+      updateManagementSummary(item);
+    });
+    container.addEventListener('input', function(event) {
+      var item = event.target.closest('.experience-item');
+      if (item && event.target.closest('.management-fields')) updateManagementSummary(item);
+    });
   }
 
   function bindEntryButtons() {
@@ -1894,6 +1950,7 @@
     updateWelcomeNote();
     updateAutoSaveUI();
     updateDisplaySummary();
+    updateAllManagementSummaries();
     renderSectionOrderPanel();
     renderStylePanel();
     refreshTemplateFilterCopy();
@@ -3575,6 +3632,7 @@
     capturePrototypes();
     if (I18N) I18N.init();
     bindEntryButtons();
+    bindManagementToggles();
     bindChipButtons();
     bindFormEvents();
     bindStaticEvents();
