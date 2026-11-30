@@ -54,7 +54,8 @@
       container: 'education-container', itemClass: 'education-item', addButton: 'add-education',
       fields: [
         ['.education-start', 'start'], ['.education-end', 'end'], ['.education-school', 'school'],
-        ['.education-major', 'major'], ['.education-courses', 'courses']
+        ['.education-major', 'major'], ['.education-gpa', 'gpa'], ['.education-rank', 'rank'],
+        ['.education-courses', 'courses'], ['.education-course-grades', 'courseGrades']
       ]
     },
     experience: {

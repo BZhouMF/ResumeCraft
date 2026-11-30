@@ -40,6 +40,8 @@
   var RESUME_TEXT = {
     zh: {
       coursesPrefix: '主修课程：',
+      courseGradesPrefix: '课程成绩：',
+      rankPrefix: '排名',
       educationFallback: '教育经历',
       projectFallback: '项目经历',
       campusFallback: '校园经历',
@@ -55,6 +57,8 @@
     },
     en: {
       coursesPrefix: 'Courses: ',
+      courseGradesPrefix: 'Course grades: ',
+      rankPrefix: 'Rank',
       educationFallback: 'Education',
       projectFallback: 'Project',
       campusFallback: 'Campus Experience',
@@ -319,7 +323,7 @@
       address: text(source.address),
       website: text(source.website),
       avatar: text(source.avatar),
-      education: normalizeList(source.education, ['start', 'end', 'school', 'major', 'courses']),
+      education: normalizeList(source.education, ['start', 'end', 'school', 'major', 'gpa', 'rank', 'courses', 'courseGrades']),
       experience: normalizeList(source.experience, ['start', 'end', 'company', 'position', 'description']),
       projects: normalizeProjects(source.projects),
       campus: normalizeList(source.campus, ['name', 'start', 'end', 'role', 'description']),
@@ -389,6 +393,15 @@
     });
   }
 
+  // 教育条目副标题：专业 · GPA 3.8/4.0 · 排名 5/120；缺省字段自动省略
+  function educationSubtitle(record, T) {
+    var parts = [];
+    if (record.major) parts.push(record.major);
+    if (record.gpa) parts.push('GPA ' + record.gpa);
+    if (record.rank) parts.push(T.rankPrefix + ' ' + record.rank);
+    return parts.join(' · ');
+  }
+
   function buildSection(sectionId, data, template, features) {
     var blocks = [];
     var records;
@@ -405,14 +418,23 @@
         blocks.push(block(id + ':header', 'entry', 'main', {
           groupId: id,
           title: record.school || T.educationFallback,
-          subtitle: record.major,
+          subtitle: educationSubtitle(record, T),
           date: dateRange(record.start, record.end),
-          keepWithNext: true
+          keepWithNext: Boolean(record.courses || record.courseGrades)
         }));
         if (record.courses) {
           blocks.push(block(id + ':body', 'paragraph', 'main', {
             groupId: id,
             text: T.coursesPrefix + record.courses,
+            contextLabel: record.school || record.major,
+            muted: true,
+            splittable: true
+          }));
+        }
+        if (record.courseGrades) {
+          blocks.push(block(id + ':grades', 'paragraph', 'main', {
+            groupId: id,
+            text: T.courseGradesPrefix + record.courseGrades,
             contextLabel: record.school || record.major,
             muted: true,
             splittable: true
@@ -629,14 +651,23 @@
         educationBlocks.push(block(id + ':header', 'entry', 'sidebar', {
           groupId: id,
           title: record.school || T.educationFallback,
-          subtitle: record.major,
+          subtitle: educationSubtitle(record, T),
           date: dateRange(record.start, record.end),
-          keepWithNext: Boolean(record.courses)
+          keepWithNext: Boolean(record.courses || record.courseGrades)
         }));
         if (record.courses) {
           educationBlocks.push(block(id + ':body', 'paragraph', 'sidebar', {
             groupId: id,
             text: T.coursesPrefix + record.courses,
+            contextLabel: record.school || record.major,
+            muted: true,
+            splittable: true
+          }));
+        }
+        if (record.courseGrades) {
+          educationBlocks.push(block(id + ':grades', 'paragraph', 'sidebar', {
+            groupId: id,
+            text: T.courseGradesPrefix + record.courseGrades,
             contextLabel: record.school || record.major,
             muted: true,
             splittable: true
