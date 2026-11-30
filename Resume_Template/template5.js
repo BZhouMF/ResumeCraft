@@ -28,7 +28,7 @@
         '<span class="inline-flex items-center justify-center flex-shrink-0" style="width:24px;height:24px;border-radius:7px;background:' + ORANGE + ';">' +
           '<i class="fa ' + sectionIcon(block.sectionId) + ' text-[11px] text-white"></i>' +
         '</span>' +
-        '<h2 class="text-[14.5px] leading-5 font-bold tracking-wide flex-shrink-0" style="color:' + INK + ';">' +
+        '<h2 data-rs-accent="title" class="text-[14.5px] leading-5 font-bold tracking-wide flex-shrink-0" style="color:' + INK + ';">' +
           S.escapeHtml(block.title) +
         '</h2>' +
         '<span class="flex-1" style="height:1px;background:#E2E8F0;"></span>' +

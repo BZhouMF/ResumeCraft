@@ -18,7 +18,7 @@
         '</h3></div>';
     }
     return '<div class="resume-block mt-1 mb-3">' +
-      '<h2 class="text-[14px] leading-5 font-bold text-blue-800 border-b border-gray-300 pb-1.5 tracking-wide">' +
+      '<h2 data-rs-accent="title" class="text-[14px] leading-5 font-bold text-blue-800 border-b border-gray-300 pb-1.5 tracking-wide">' +
         escapeHtml(block.title) +
       '</h2></div>';
   }

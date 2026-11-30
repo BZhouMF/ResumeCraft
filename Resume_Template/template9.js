@@ -30,7 +30,7 @@
 
   function renderSection(block) {
     return '<div class="resume-block mt-5 mb-2.5">' +
-      '<div class="flex items-center gap-2 rounded px-2.5 py-1" style="background:' + RED + ';">' +
+      '<div data-rs-accent="band" class="flex items-center gap-2 rounded px-2.5 py-1" style="background:' + RED + ';">' +
         '<i class="fa ' + sectionIcon(block.sectionId) + ' text-[10px] text-white flex-shrink-0"></i>' +
         '<h2 class="text-[12.5px] leading-5 font-bold tracking-[0.1em] text-white">' +
           S.escapeHtml(block.title) +

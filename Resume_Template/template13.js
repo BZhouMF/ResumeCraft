@@ -53,7 +53,7 @@
     return '<div class="resume-block mt-5 mb-2">' +
       '<div class="flex items-center gap-2">' +
         '<span class="flex-shrink-0" style="width:4px;height:14px;background:' + ORANGE + ';"></span>' +
-        '<h2 class="text-[12px] leading-4 font-extrabold tracking-[0.12em] uppercase" style="color:' + INK + ';">' +
+        '<h2 data-rs-accent="title" class="text-[12px] leading-4 font-extrabold tracking-[0.12em] uppercase" style="color:' + INK + ';">' +
           S.escapeHtml(sectionLabel(block)) +
         '</h2>' +
       '</div>' +

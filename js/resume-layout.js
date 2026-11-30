@@ -176,6 +176,48 @@
     };
   }
 
+  // C10 样式自定义：只接受 #RRGGBB 强调色与 0.9–1.1 的字号缩放；
+  // 非法值一律回落到「模板默认」，保证旧稿、坏数据与手工改过的 JSON 都能安全排版。
+  function normalizeStyle(input) {
+    var source = input && typeof input === 'object' ? input : {};
+    var accent = text(source.accent).toUpperCase();
+    if (!/^#[0-9A-F]{6}$/.test(accent)) accent = null;
+    var scale = Number(source.fontScale);
+    if (!isFinite(scale) || scale < 0.9 || scale > 1.1) scale = 1;
+    scale = Math.round(scale * 100) / 100;
+    return { accent: accent, fontScale: scale };
+  }
+
+  // 色带型标题（3/9 号模板）需要按底色亮度决定文字用白还是深色，否则浅色强调色会吃掉白字
+  function accentInk(hex) {
+    function channel(value) {
+      var c = parseInt(value, 16) / 255;
+      return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+    }
+    var luminance = 0.2126 * channel(hex.slice(1, 3)) +
+      0.7152 * channel(hex.slice(3, 5)) + 0.0722 * channel(hex.slice(5, 7));
+    return luminance > 0.18 ? '#1F2937' : '#FFFFFF';
+  }
+
+  // 把样式落到页根节点：强调色靠 CSS 变量 + .rs-accent 生效（不改版式）；
+  // 字号靠 zoom + 反向补偿宽高，页面物理尺寸仍是 800×1123，但内部按比例重新排版。
+  function applyPageStyle(element, style) {
+    if (!element) return element;
+    var accent = style && style.accent;
+    if (accent) {
+      element.style.setProperty('--rs-accent', accent);
+      element.style.setProperty('--rs-accent-ink', accentInk(accent));
+      element.classList.add('rs-accent');
+    }
+    var scale = style && Number(style.fontScale);
+    if (isFinite(scale) && scale > 0 && Math.abs(scale - 1) > 0.0001) {
+      element.style.zoom = String(scale);
+      element.style.width = (PAGE_WIDTH / scale) + 'px';
+      element.style.height = (PAGE_HEIGHT / scale) + 'px';
+    }
+    return element;
+  }
+
   // 只保留字符串板块名并去重；未知板块会被 buildBlockPlan 里的排序忽略（保留原相对顺序）
   function normalizeSectionOrder(input) {
     if (!Array.isArray(input)) return [];
@@ -208,6 +250,8 @@
       display: normalizeDisplay(source.display),
       // 用户自定义的板块顺序；为空数组时保持各模板自己声明的设计顺序（不重排）
       sectionOrder: normalizeSectionOrder(source.sectionOrder),
+      // 强调色与字号缩放；缺省为模板默认，不写入导出
+      style: normalizeStyle(source.style),
       fullname: text(source.fullname),
       age: text(source.age),
       politicalStatus: text(source.politicalStatus),
@@ -674,12 +718,20 @@
     });
   }
 
-  function createMeasurer(template) {
+  function createMeasurer(template, style) {
     var host = document.createElement('div');
     host.setAttribute('aria-hidden', 'true');
     host.style.cssText = 'position:fixed;left:-20000px;top:0;width:' + PAGE_WIDTH +
       'px;visibility:hidden;pointer-events:none;z-index:-1;';
     document.body.appendChild(host);
+
+    // 测量宿主里的页面必须带同一份样式：字号缩放会改变页内可用空间，
+    // 少了这一步就会按原始字号装填，最终页数与预览不一致。
+    function mount(html) {
+      host.innerHTML = html;
+      applyPageStyle(host.firstElementChild, style);
+      return host;
+    }
 
     return {
       warm: async function(plan, fullname) {
@@ -690,7 +742,7 @@
         //    在同步测量前生成，否则续页会按偏小的样式装填导致最终溢出）。
         // 每步以样式稳定轮询替代固定等待。
         var pageOneSidebar = (plan.sidebar || []).slice(0, 2);
-        host.innerHTML = template.renderPage(pageModel(1, [], pageOneSidebar, fullname));
+        mount(template.renderPage(pageModel(1, [], pageOneSidebar, fullname)));
         await waitForStyleSettle(host);
 
         var sample = [];
@@ -718,12 +770,13 @@
           });
         });
         host.innerHTML = template.renderPage(pageModel(2, sample, [], fullname));
+        applyPageStyle(host.firstElementChild, style);
         await waitForStyleSettle(host);
         host.innerHTML = '';
       },
       // 在测量宿主中打开一页（渲染页框与另一槽位的内容），返回待装填的槽位元素。
       openPage: function(model, slot) {
-        host.innerHTML = template.renderPage(model);
+        mount(template.renderPage(model));
         var content = host.querySelector('[data-slot="' + slot + '"]');
         if (!content) throw new Error('模板缺少槽位: ' + slot);
         return content;
@@ -1054,11 +1107,12 @@
     return measurement;
   }
 
-  function toPageElements(models, template) {
+  function toPageElements(models, template, style) {
     var host = document.createElement('div');
     return models.map(function(model, index) {
       host.innerHTML = template.renderPage(model);
       var element = host.firstElementChild;
+      applyPageStyle(element, style);
       element.dataset.pageNum = String(model.number);
       element.dataset.slotSummary = '正文 ' + model.mainBlocks.length + ' 块 · 侧栏 ' + model.sidebarBlocks.length + ' 块';
       element.dataset.lastPage = index === models.length - 1 ? 'true' : 'false';
@@ -1111,7 +1165,7 @@
     }
 
     await waitForReady(imageSources);
-    var measurer = createMeasurer(template);
+    var measurer = createMeasurer(template, data.style);
     var sidebarPage1;
     var sidebarOverflow;
     var warnings = [];
@@ -1138,7 +1192,7 @@
       var paginated = paginateMain(mainWithSupplement, sidebarPage1, data.fullname, template, measurer);
       warnings = warnings.concat(paginated.warnings);
 
-      var pages = toPageElements(paginated.pages, template);
+      var pages = toPageElements(paginated.pages, template, data.style);
       var sidebarFill = applySidebarDensity(pages);
       warnings = warnings.concat(validatePages(pages, template));
 

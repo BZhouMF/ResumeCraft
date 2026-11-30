@@ -1,6 +1,6 @@
 # ResumeCraft 测试
 
-十一个入口都使用本机无头 Chrome，不依赖开发服务器：
+十二个入口都使用本机无头 Chrome，不依赖开发服务器：
 
 ```powershell
 node tests/run-layout-tests.mjs
@@ -14,7 +14,10 @@ node tests/run-project-tests.mjs
 node tests/run-template-capability-tests.mjs
 node tests/run-section-order-tests.mjs
 node tests/run-sidebar-density-tests.mjs
+node tests/run-style-tests.mjs
 ```
+
+`run-style-tests.mjs` 覆盖 C10「样式自定义」（30 项）：预览页眉「样式」入口与面板默认收起、色板 8 项（模板默认 + 7 预设）与字号 92%/100%/108% 三档、旧稿缺 `style` 回落模板默认；选预设色后页根带 `rs-accent` 与 `--rs-accent`、主栏章节标题变强调色、侧栏标题与页数不变；「模板默认」还原标题原色；A+ / A− 给页根加 `zoom` 与反向补偿宽度、页面与预览框仍等大（800×1123）、字号越大页数不减少；导出 JSON 保存 `data.style`、切稿不串样式、切回恢复档位；色带模板（3）强调色改胶囊底色且浅色（#F59E0B）自动转深色文字、未设置时保持模板原色；带 `zoom` 的页面 `html2canvas` 输出仍为 1600×2246；英文界面入口与分组标题翻译。
 
 `run-sidebar-density-tests.mjs` 覆盖 C9「侧栏密度自适应」（13 项）：直接调 `ResumeLayout.renderResume` 渲染构造好的稀疏稿 / 稠密稿，断言模板 13 的 `stats.sidebarAir=true`、`sidebarFillRatio<0.72`、侧栏带 `data-sidebar-fill="air"` 且 `justify-content=space-between`；匀布后最后一块距侧栏底 ≤30px、内容高接近整列、块间距极差 ≤8px（实测 7 个间隙全为 117px）、不产生纵向溢出 / 横向越界 / 块重叠 / 排版警告；7 套整列侧栏模板（1/3/4/7/8/12/13）全部命中，色带与横排侧栏（2/5/9/10/11/14）全部保持不介入；稠密稿（fill=0.987）不匀布且不溢出；英文渲染同样生效；同一输入重复渲染结果一致；0 个 JS 异常。脚本用同一份数据下两种密度，不依赖 28 份夹具，跑得比其他套快。
 

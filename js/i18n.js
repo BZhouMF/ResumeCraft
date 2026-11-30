@@ -94,6 +94,11 @@
     '拖动手柄上下移动；置灰的板块当前模板不显示。点「恢复默认」回到模板设计顺序。':
       'Drag a handle up or down. Greyed sections are not shown by this template. Choose “Reset” to restore the template order.',
     '恢复默认': 'Reset',
+    '样式': 'Style',
+    '强调色': 'Accent color',
+    '字号': 'Text size',
+    '自定义': 'Custom',
+    '模板默认': 'Template default',
 
     // 表单：教育 / 经历 / 项目 / 校园
     '教育经历': 'Education',
@@ -307,6 +312,9 @@
 
     'display.allShown': { zh: '全部显示', en: 'All shown' },
     'display.hiddenCount': { zh: '已隐藏 {n} 项', en: '{n} hidden' },
+
+    'style.templateDefault': { zh: '模板默认', en: 'Template default' },
+    'style.fontHint': { zh: '调整字号会重新分页 · 当前 {n} 页', en: 'Text size reflows pages · {n} now' },
 
     'section.education': { zh: '教育背景', en: 'Education' },
     'section.skills': { zh: '技能特长', en: 'Skills' },

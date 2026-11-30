@@ -26,7 +26,7 @@
     }
     return '<div class="resume-block mt-6 mb-2.5">' +
       '<div class="flex items-center gap-3">' +
-        '<h2 class="text-[12px] leading-5 font-bold tracking-[0.3em] flex-shrink-0" style="color:' + TEXT + ';">' +
+        '<h2 data-rs-accent="title" class="text-[12px] leading-5 font-bold tracking-[0.3em] flex-shrink-0" style="color:' + TEXT + ';">' +
           S.escapeHtml(block.title) +
         '</h2>' +
         '<span class="flex-1" style="height:1px;background:' + LINE + ';"></span>' +

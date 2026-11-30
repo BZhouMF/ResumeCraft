@@ -60,7 +60,7 @@
     }
     return '<div class="resume-block mt-4 mb-2 flex items-baseline gap-3">' +
       (number ? '<span class="flex-shrink-0 text-[17px] leading-5 font-bold" style="font-family:' + SERIF + ';color:' + ACCENT + ';">' + number + '</span>' : '') +
-      '<h2 class="text-[12px] leading-4 font-bold tracking-[0.14em] uppercase flex-shrink-0" style="color:' + INK + ';">' + S.escapeHtml(label) + '</h2>' +
+      '<h2 data-rs-accent="title" class="text-[12px] leading-4 font-bold tracking-[0.14em] uppercase flex-shrink-0" style="color:' + INK + ';">' + S.escapeHtml(label) + '</h2>' +
       '<span class="flex-1" style="height:1px;background:' + LINE + ';"></span>' +
     '</div>';
   }

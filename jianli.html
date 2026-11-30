@@ -38,7 +38,7 @@
     .workspace-main { flex: 1; min-height: 0; display: flex; background: #E5E8ED; }
     .rail { width: 248px; flex: 0 0 248px; min-height: 0; display: flex; flex-direction: column; background: #FBFBFC; border-right: 1px solid #E5E8ED; }
     .editor { flex: 1 1 0; min-width: 0; min-height: 0; display: flex; flex-direction: column; background: #F4F5F7; }
-    .preview-pane { flex: 1 1 0; min-width: 0; min-height: 0; display: flex; flex-direction: column; background: #EEF0F3; border-left: 1px solid #E5E8ED; }
+    .preview-pane { position: relative; flex: 1 1 0; min-width: 0; min-height: 0; display: flex; flex-direction: column; background: #EEF0F3; border-left: 1px solid #E5E8ED; }
     .scrollbar-thin { scrollbar-width: thin; scrollbar-color: #CBD2DC transparent; }
     .scrollbar-thin::-webkit-scrollbar { width: 7px; height: 7px; }
     .scrollbar-thin::-webkit-scrollbar-thumb { background: #D2D7DF; border-radius: 99px; }
@@ -267,6 +267,36 @@
     .switch-template-btn { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 11px; border: 1px solid #D6DEEB; border-radius: 8px; background: #F5F8FF; color: #1D4ED8; font-size: 12px; font-weight: 600; white-space: nowrap; transition: background .16s ease, border-color .16s ease; }
     .switch-template-btn:hover { background: #E8EFFF; border-color: #B9C9E8; }
     .switch-template-btn:focus-visible { outline: 2px solid #165DFF; outline-offset: 2px; }
+
+    /* C10 样式面板：强调色 + 字号，挂在预览页眉下方 */
+    .style-popover { position: absolute; top: 58px; right: 14px; width: 272px; padding: 14px; background: #fff; border: 1px solid #E3E8F0; border-radius: 12px; box-shadow: 0 18px 44px rgba(15,23,42,.18), 0 2px 8px rgba(15,23,42,.06); z-index: 40; }
+    .style-popover-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+    .style-popover-title { font-size: 13px; font-weight: 700; color: #172033; }
+    .style-icon-btn { width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 6px; background: transparent; color: #8A94A6; font-size: 12px; cursor: pointer; }
+    .style-icon-btn:hover { background: #F1F4F9; color: #334155; }
+    .style-field + .style-field { margin-top: 14px; padding-top: 12px; border-top: 1px solid #EEF2F7; }
+    .style-label { font-size: 11.5px; font-weight: 700; letter-spacing: .04em; color: #667085; margin-bottom: 8px; }
+    .accent-swatches { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; }
+    .accent-swatch { position: relative; width: 100%; aspect-ratio: 1 / 1; border-radius: 50%; border: 1px solid rgba(15,23,42,.14); background: #fff; cursor: pointer; padding: 0; }
+    .accent-swatch::after { content: ''; position: absolute; inset: 2px; border-radius: 50%; background: var(--swatch, #fff); }
+    .accent-swatch.is-default::after { background: linear-gradient(135deg,#fff 0 44%, #CBD5E1 44% 56%, #fff 56% 100%); }
+    .accent-swatch.is-active { box-shadow: 0 0 0 2px #fff, 0 0 0 4px #165DFF; }
+    .accent-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; }
+    .accent-picker { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; color: #475467; cursor: pointer; }
+    .accent-picker input { width: 22px; height: 22px; padding: 0; border: 1px solid #D6DEEB; border-radius: 6px; background: #fff; cursor: pointer; }
+    .accent-value { font-size: 11px; color: #98A2B3; font-variant-numeric: tabular-nums; }
+    .seg-group { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 3px; background: #F2F5FA; border-radius: 9px; }
+    .seg-btn { height: 26px; border: 0; border-radius: 6px; background: transparent; color: #475467; font-size: 11.5px; font-weight: 600; cursor: pointer; }
+    .seg-btn:hover { background: #E8EEF8; }
+    .seg-btn.is-active { background: #fff; color: #165DFF; box-shadow: 0 1px 3px rgba(15,23,42,.12); }
+    .style-hint { margin: 8px 0 0; font-size: 11px; line-height: 15px; color: #98A2B3; }
+
+    /* 强调色只作用于章节标题与色带胶囊，不动版式、侧栏底色与页眉色带 */
+    .resume-page.rs-accent [data-rs-accent="title"] { color: var(--rs-accent) !important; border-color: var(--rs-accent) !important; }
+    .resume-page.rs-accent [data-rs-accent="band"] { background: var(--rs-accent) !important; color: var(--rs-accent-ink) !important; }
+    .resume-page.rs-accent [data-rs-accent="band"] h2,
+    .resume-page.rs-accent [data-rs-accent="band"] i,
+    .resume-page.rs-accent [data-rs-accent="band"] span { color: inherit !important; }
 
     .menu-action { width: 100%; display: flex; align-items: center; gap: 8px; padding: 8px 9px; border-radius: 7px; font-size: 12.5px; color: #475569; text-align: left; }
     .menu-action:hover { background: #F4F6F9; }
@@ -1093,9 +1123,36 @@
             <h2 class="pane-title">实时预览</h2>
           </div>
           <div class="flex items-center gap-1.5 flex-none">
+            <button id="style-settings-btn" class="switch-template-btn" type="button" aria-haspopup="dialog" aria-expanded="false"><i class="fa fa-paint-brush"></i> 样式</button>
             <button id="switch-template-btn" class="switch-template-btn" type="button"><i class="fa fa-th-large"></i> 切换模板</button>
             <span id="preview-warning" class="preview-warning hidden" data-i18n-skip><i class="fa fa-exclamation-triangle"></i><span id="preview-warning-text"></span></span>
             <span id="preview-page-badge" class="preview-page-badge" data-i18n-skip>1 页</span>
+          </div>
+        </div>
+        <div id="style-popover" class="style-popover hidden" role="dialog" aria-label="样式设置">
+          <div class="style-popover-head">
+            <span class="style-popover-title">样式</span>
+            <button id="style-popover-close" class="style-icon-btn" type="button" title="关闭" aria-label="关闭"><i class="fa fa-times"></i></button>
+          </div>
+          <div class="style-field">
+            <div class="style-label">强调色</div>
+            <div id="accent-swatches" class="accent-swatches"></div>
+            <div class="accent-foot">
+              <label class="accent-picker" title="自定义强调色">
+                <input id="accent-color-input" type="color" value="#2563EB" aria-label="自定义强调色">
+                <span>自定义</span>
+              </label>
+              <span id="accent-value" class="accent-value">模板默认</span>
+            </div>
+          </div>
+          <div class="style-field">
+            <div class="style-label">字号</div>
+            <div id="font-scale-group" class="seg-group" role="group" aria-label="字号">
+              <button class="seg-btn" type="button" data-scale="0.92" aria-label="字号小" data-i18n-skip>A−</button>
+              <button class="seg-btn" type="button" data-scale="1" aria-label="标准字号" data-i18n-skip>100%</button>
+              <button class="seg-btn" type="button" data-scale="1.08" aria-label="字号大" data-i18n-skip>A+</button>
+            </div>
+            <p id="font-scale-hint" class="style-hint" data-i18n-skip></p>
           </div>
         </div>
         <div id="preview-stage" class="preview-stage scrollbar-thin">

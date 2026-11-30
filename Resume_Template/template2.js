@@ -10,7 +10,7 @@
   function renderSection(block) {
     return '<div class="resume-block mt-6 mb-2.5">' +
       '<div class="flex items-center gap-3">' +
-        '<h2 class="text-[12px] leading-5 font-bold tracking-[0.3em] text-gray-900 flex-shrink-0">' +
+        '<h2 data-rs-accent="title" class="text-[12px] leading-5 font-bold tracking-[0.3em] text-gray-900 flex-shrink-0">' +
           S.escapeHtml(block.title) +
         '</h2>' +
         '<span class="flex-1" style="height:1px;background:#E5E7EB;"></span>' +

@@ -34,7 +34,7 @@
         '<span class="flex-shrink-0 inline-flex items-center justify-center" style="width:20px;height:20px;border-radius:50%;border:1.5px solid ' + TEAL + ';background:#fff;">' +
           '<i class="fa ' + sectionIcon(block.sectionId) + ' text-[9px]" style="color:' + TEAL + ';"></i>' +
         '</span>' +
-        '<h2 class="text-[13.5px] leading-5 font-bold flex-shrink-0" style="color:' + DEEP + ';">' +
+        '<h2 data-rs-accent="title" class="text-[13.5px] leading-5 font-bold flex-shrink-0" style="color:' + DEEP + ';">' +
           S.escapeHtml(block.title) +
         '</h2>' +
         '<span class="flex-1" style="height:1px;background:' + LINE + ';"></span>' +

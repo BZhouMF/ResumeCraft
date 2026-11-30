@@ -34,14 +34,14 @@
   function renderSection(block) {
     if (block.slot === 'sidebar') {
       return '<div class="resume-block mt-4 mb-2">' +
-        '<span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] leading-4 font-bold text-white" style="background:' + BROWN + ';">' +
+        '<span data-rs-accent="band" class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] leading-4 font-bold text-white" style="background:' + BROWN + ';">' +
           '<i class="fa ' + sectionIcon(block.sectionId) + ' text-[10px]"></i>' +
           S.escapeHtml(block.title) +
         '</span>' +
       '</div>';
     }
     return '<div class="resume-block mt-5 mb-2.5">' +
-      '<span class="inline-flex items-center gap-2 rounded-full px-3.5 py-1 text-[12.5px] leading-5 font-bold text-white" style="background:' + BROWN + ';">' +
+      '<span data-rs-accent="band" class="inline-flex items-center gap-2 rounded-full px-3.5 py-1 text-[12.5px] leading-5 font-bold text-white" style="background:' + BROWN + ';">' +
         '<i class="fa ' + sectionIcon(block.sectionId) + ' text-[11px]" style="color:#EAD9A8;"></i>' +
         S.escapeHtml(block.title) +
       '</span>' +

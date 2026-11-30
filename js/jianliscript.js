@@ -841,6 +841,131 @@
     }
   }
 
+  // ---------- 样式自定义：强调色 + 整页字号 ----------
+  // 强调色只改章节标题/色带胶囊，默认（空值）时页面与旧版逐像素一致；
+  // 字号用 zoom 缩放整页，物理尺寸不变，但会重新分页。
+  var ACCENT_PRESETS = ['#2563EB', '#0F766E', '#B91C1C', '#7C3AED', '#C2410C', '#0369A1', '#4D7C0F'];
+  var FONT_SCALES = [0.92, 1, 1.08];
+  var currentStyle = { accent: null, fontScale: 1 };
+
+  function normalizeStyleState(input) {
+    var source = input && typeof input === 'object' ? input : {};
+    var accent = String(source.accent || '').trim().toUpperCase();
+    if (!/^#[0-9A-F]{6}$/.test(accent)) accent = null;
+    var scale = Number(source.fontScale);
+    if (!isFinite(scale) || FONT_SCALES.indexOf(scale) === -1) scale = 1;
+    return { accent: accent, fontScale: scale };
+  }
+
+  function readStyleSettings() {
+    return { accent: currentStyle.accent || null, fontScale: currentStyle.fontScale };
+  }
+
+  function applyStyleSettings(style) {
+    currentStyle = normalizeStyleState(style);
+    renderStylePanel();
+  }
+
+  function buildAccentSwatches() {
+    var wrap = $('accent-swatches');
+    if (!wrap || wrap.childElementCount) return;
+    var options = [{ accent: '', label: t('style.templateDefault') }].concat(ACCENT_PRESETS.map(function(color) {
+      return { accent: color, label: color };
+    }));
+    wrap.innerHTML = options.map(function(option) {
+      return '<button type="button" class="accent-swatch' + (option.accent ? '' : ' is-default') + '"' +
+        ' data-accent="' + option.accent + '" title="' + option.label + '" aria-label="' + option.label + '"' +
+        (option.accent ? ' style="--swatch:' + option.accent + '"' : '') + '></button>';
+    }).join('');
+    wrap.addEventListener('click', function(event) {
+      var target = event.target.closest('[data-accent]');
+      if (!target) return;
+      setStyle({ accent: target.getAttribute('data-accent') || '' });
+    });
+  }
+
+  function renderStylePanel() {
+    var wrap = $('accent-swatches');
+    if (!wrap) return;
+    wrap.querySelectorAll('[data-accent]').forEach(function(button) {
+      var value = button.getAttribute('data-accent') || '';
+      button.classList.toggle('is-active', value === (currentStyle.accent || ''));
+    });
+    var valueEl = $('accent-value');
+    if (valueEl) valueEl.textContent = currentStyle.accent || t('style.templateDefault');
+    var colorInput = $('accent-color-input');
+    if (colorInput && currentStyle.accent) colorInput.value = currentStyle.accent.toLowerCase();
+    var group = $('font-scale-group');
+    if (group) {
+      group.querySelectorAll('[data-scale]').forEach(function(button) {
+        button.classList.toggle('is-active', Number(button.getAttribute('data-scale')) === currentStyle.fontScale);
+      });
+    }
+    updateStyleHint();
+  }
+
+  function updateStyleHint(total) {
+    var hint = $('font-scale-hint');
+    if (!hint) return;
+    var count = Number(total);
+    if (!count) {
+      var manuscript = activeManuscript();
+      count = (manuscript && manuscript.pageCount) || previewPages.length || 1;
+    }
+    hint.textContent = t('style.fontHint', { n: count });
+  }
+
+  function setStyle(patch) {
+    currentStyle = normalizeStyleState(Object.assign({}, currentStyle, patch || {}));
+    renderStylePanel();
+    if (!activeManuscript()) return;
+    commitActive(true);
+    schedulePreview(true);
+  }
+
+  function closeStylePanel() {
+    var popover = $('style-popover');
+    var btn = $('style-settings-btn');
+    if (!popover) return;
+    popover.classList.add('hidden');
+    if (btn) btn.setAttribute('aria-expanded', 'false');
+  }
+
+  function bindStylePanel() {
+    var btn = $('style-settings-btn');
+    var popover = $('style-popover');
+    if (!btn || !popover) return;
+    buildAccentSwatches();
+    btn.addEventListener('click', function(event) {
+      event.stopPropagation();
+      var open = popover.classList.toggle('hidden');
+      btn.setAttribute('aria-expanded', open ? 'false' : 'true');
+      if (!open) updateStyleHint();
+    });
+    var close = $('style-popover-close');
+    if (close) close.addEventListener('click', closeStylePanel);
+    popover.addEventListener('click', function(event) { event.stopPropagation(); });
+    document.addEventListener('click', function() {
+      if (!popover.classList.contains('hidden')) closeStylePanel();
+    });
+    document.addEventListener('keydown', function(event) {
+      if (event.key === 'Escape' && !popover.classList.contains('hidden')) closeStylePanel();
+    });
+    var colorInput = $('accent-color-input');
+    if (colorInput) {
+      colorInput.addEventListener('input', function() { setStyle({ accent: this.value }); });
+    }
+    var scaleGroup = $('font-scale-group');
+    if (scaleGroup) {
+      scaleGroup.addEventListener('click', function(event) {
+        var target = event.target.closest('[data-scale]');
+        if (!target) return;
+        setStyle({ fontScale: Number(target.getAttribute('data-scale')) });
+      });
+    }
+    renderStylePanel();
+  }
+
   // ---------- 栏目顺序：拖动切换板块先后 ----------
   // 只重排内容板块；基本信息/联系方式固定在顶部，由模板自己决定侧栏与主栏归属
   function templateSectionIds(templateId) {
@@ -980,6 +1105,7 @@
     var data = {
       display: readDisplaySettings(),
       sectionOrder: currentSectionOrder.slice(),
+      style: readStyleSettings(),
       fullname: fieldValue('fullname'),
       age: fieldValue('age'),
       politicalStatus: fieldValue('political-status'),
@@ -1123,6 +1249,7 @@
       });
     }
     bindSectionOrderPanel();
+    bindStylePanel();
     var displayIntlBtn = $('display-intl-btn');
     if (displayIntlBtn) {
       displayIntlBtn.addEventListener('click', function() {
@@ -1167,6 +1294,7 @@
     if (!manuscript) return;
     var data = manuscript.data || {};
     applyDisplaySettings(data.display);
+    applyStyleSettings(data.style);
     currentSectionOrder = Array.isArray(data.sectionOrder) ? data.sectionOrder.slice() : [];
     renderSectionOrderPanel();
     setFieldValue('fullname', data.fullname);
@@ -1670,6 +1798,7 @@
     updateAutoSaveUI();
     updateDisplaySummary();
     renderSectionOrderPanel();
+    renderStylePanel();
     refreshTemplateFilterCopy();
     renderRail();
     var manuscript = activeManuscript();
@@ -2584,6 +2713,7 @@
       if (activePage !== null && activePage < previewPages.length) previewPageIndex = activePage;
       manuscript.pageCount = previewPages.length;
       updatePreviewMeta();
+      updateStyleHint(previewPages.length);
       var keepScroll = !previewResetScrollPending && previewPageIndex === previousPageIndex;
       showPreviewPage(previewPageIndex, keepScroll ? previousScroll : null);
       previewResetScrollPending = false;

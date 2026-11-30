@@ -43,7 +43,7 @@
         '<span class="inline-flex items-center justify-center flex-shrink-0" style="width:24px;height:24px;border-radius:6px;background:' + NAVY + ';">' +
           '<i class="fa ' + sectionIcon(block.sectionId) + ' text-[11px]" style="color:' + GOLD_LIGHT + ';"></i>' +
         '</span>' +
-        '<h2 class="text-[14px] leading-5 font-bold tracking-wide flex-shrink-0" style="color:' + NAVY + ';">' +
+        '<h2 data-rs-accent="title" class="text-[14px] leading-5 font-bold tracking-wide flex-shrink-0" style="color:' + NAVY + ';">' +
           S.escapeHtml(block.title) +
         '</h2>' +
         '<span class="flex-1" style="height:1px;background:#E5E7EB;"></span>' +

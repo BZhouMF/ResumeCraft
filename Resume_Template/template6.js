@@ -18,7 +18,7 @@
     return '<div class="resume-block mt-6 mb-2.5">' +
       '<div class="flex items-center gap-3">' +
         '<span class="flex-shrink-0" style="color:' + RUST + ';font-size:9px;">◆</span>' +
-        '<h2 class="text-[13px] leading-5 font-bold tracking-[0.3em] flex-shrink-0" style="font-family:' + SERIF + ';color:' + INK + ';">' +
+        '<h2 data-rs-accent="title" class="text-[13px] leading-5 font-bold tracking-[0.3em] flex-shrink-0" style="font-family:' + SERIF + ';color:' + INK + ';">' +
           S.escapeHtml(block.title) +
         '</h2>' +
         '<span class="flex-1" style="height:1px;background:' + LINE + ';"></span>' +
