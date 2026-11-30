@@ -180,6 +180,14 @@
 
   function renderChips(block) {
     if (inSidebar(block)) {
+      if (block.chipStyle === 'inline') {
+        return '<div class="resume-block mb-2">' +
+          S.continuedLabel(block, 'text-white/30') +
+          '<div class="text-[10px] leading-[17px] break-words" style="color:#E7D9A8;overflow-wrap:anywhere;word-break:break-word;">' +
+            block.items.map(S.escapeHtml).join('<span style="color:rgba(201,162,39,0.6);"> · </span>') +
+          '</div>' +
+        '</div>';
+      }
       return '<div class="resume-block mb-2">' +
         S.continuedLabel(block, 'text-white/30') +
         '<div class="flex flex-wrap gap-1.5">' +
@@ -188,6 +196,14 @@
               S.escapeHtml(item) +
             '</span>';
           }).join('') +
+        '</div>' +
+      '</div>';
+    }
+    if (block.chipStyle === 'inline') {
+      return '<div class="resume-block mb-2">' +
+        S.continuedLabel(block, 'text-gray-300') +
+        '<div class="text-[11px] leading-[18px] break-words" style="color:' + BODY + ';overflow-wrap:anywhere;word-break:break-word;">' +
+          block.items.map(S.escapeHtml).join('<span style="color:' + GOLD + ';"> · </span>') +
         '</div>' +
       '</div>';
     }
@@ -297,6 +313,7 @@
     name: '高管摘要',
     description: '墨绿金侧栏与置顶核心成就，正文突出管理业绩与时间线',
     colors: { main: '#123B32', accent: '#C9A227', light: '#F7F3E6', dark: '#0B2A23' },
+    features: { variants: { skillStyle: ['inline'], dateStyle: ['dot', 'month'] } },
     layout: {
       main: ['selfIntro', 'experience', 'projects', 'skills', 'campus', 'papers', 'patents', 'copyrights'],
       sidebar: ['education', 'certificates', 'honors']

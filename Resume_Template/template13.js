@@ -159,6 +159,14 @@
 
   function renderChips(block) {
     if (inSidebar(block)) {
+      if (block.chipStyle === 'inline') {
+        return '<div class="resume-block mb-2">' +
+          S.continuedLabel(block, 'text-white/35') +
+          '<div class="text-[10.5px] leading-[17px] break-words" style="color:#FDBA74;overflow-wrap:anywhere;word-break:break-word;">' +
+            block.items.map(S.escapeHtml).join('<span style="color:rgba(249,115,22,0.6);"> · </span>') +
+          '</div>' +
+        '</div>';
+      }
       return '<div class="resume-block mb-2">' +
         S.continuedLabel(block, 'text-white/35') +
         '<div class="flex flex-wrap gap-1.5">' +
@@ -167,6 +175,14 @@
               S.escapeHtml(item) +
             '</span>';
           }).join('') +
+        '</div>' +
+      '</div>';
+    }
+    if (block.chipStyle === 'inline') {
+      return '<div class="resume-block mb-2">' +
+        S.continuedLabel(block, 'text-gray-300') +
+        '<div class="text-[11px] leading-[18px] font-semibold break-words" style="color:#9A3412;overflow-wrap:anywhere;word-break:break-word;">' +
+          block.items.map(S.escapeHtml).join('<span style="color:#FDBA74;"> · </span>') +
         '</div>' +
       '</div>';
     }
@@ -274,6 +290,7 @@
     name: '技能工种',
     description: '深色证书侧栏与橙色工作经历时间线，适合技工、护理与操作岗',
     colors: { main: '#F97316', accent: '#1F2937', light: '#FFF7ED', dark: '#111827' },
+    features: { variants: { skillStyle: ['inline'] } },
     layout: {
       main: ['experience', 'education', 'projects', 'campus', 'papers', 'patents', 'copyrights', 'selfIntro'],
       sidebar: ['certificates', 'skills', 'honors']

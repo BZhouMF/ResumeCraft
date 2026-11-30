@@ -77,7 +77,12 @@
     var date = block.date
       ? '<div class="text-[10.5px] leading-4 text-right break-words max-w-[150px] flex-shrink-0 italic" style="color:#9A8B7A;">' + S.escapeHtml(block.date) + '</div>'
       : '';
-    return '<div class="resume-block mb-2">' +
+    var timeline = Boolean(block.experienceTimeline);
+    var dot = timeline
+      ? '<span style="position:absolute;left:-22px;top:6px;width:7px;height:7px;border-radius:50%;background:' + RUST + ';"></span>'
+      : '';
+    return '<div class="resume-block mb-2"' + (timeline ? ' style="position:relative;"' : '') + '>' +
+      dot +
       '<div class="flex justify-between items-start gap-3">' +
         '<div class="text-[13.5px] leading-[19px] font-bold min-w-0 flex-1 break-words" style="font-family:' + SERIF + ';color:' + INK + ';">' + S.escapeHtml(block.title) + '</div>' +
         date +
@@ -114,6 +119,18 @@
   }
 
   function renderChips(block) {
+    if (block.chipStyle === 'columns') {
+      return '<div class="resume-block mb-2">' +
+        S.continuedLabel(block, 'text-[#B8A98F]') +
+        '<div style="display:grid;grid-template-columns:1fr 1fr;column-gap:20px;row-gap:4px;">' +
+          block.items.map(function(item) {
+            return '<span class="max-w-full text-[11.5px] leading-4" style="font-family:' + SERIF + ';color:' + BODY + ';overflow-wrap:anywhere;word-break:break-word;">' +
+              '<span style="color:' + RUST + ';font-size:8px;">◆</span> ' + S.escapeHtml(item) +
+            '</span>';
+          }).join('') +
+        '</div>' +
+      '</div>';
+    }
     return '<div class="resume-block mb-2">' +
       S.continuedLabel(block, 'text-[#B8A98F]') +
       '<div class="flex flex-wrap gap-x-4 gap-y-1.5">' +
@@ -154,9 +171,21 @@
   }
 
   function renderBlocks(blocks) {
-    return (blocks || []).map(function(block) {
-      return window.ResumeTemplateShared.annotateBlock(block, renderBlock(block));
-    }).join('');
+    var html = '';
+    var timelineOpen = false;
+    (blocks || []).forEach(function(block) {
+      var timeline = Boolean(block.experienceTimeline);
+      if (timeline && !timelineOpen) {
+        html += '<div style="border-left:1px solid ' + LINE + ';padding-left:18px;margin-left:3px;">';
+        timelineOpen = true;
+      } else if (!timeline && timelineOpen) {
+        html += '</div>';
+        timelineOpen = false;
+      }
+      html += window.ResumeTemplateShared.annotateBlock(block, renderBlock(block));
+    });
+    if (timelineOpen) html += '</div>';
+    return html;
   }
 
   function renderPage(model) {
@@ -204,6 +233,7 @@
     name: '杂志衬线',
     description: '米白纸感、居中刊头与双线分隔，文艺优雅',
     colors: { main: '#9A3412', accent: '#7C5C3E', light: '#F5EFE4', dark: '#2B2118' },
+    features: { variants: { skillStyle: ['columns'], experienceLayout: ['timeline'] } },
     layout: {
       main: ['education', 'skills', 'experience', 'projects', 'campus', 'papers', 'patents', 'copyrights', 'honors', 'certificates', 'selfIntro'],
       sidebar: []

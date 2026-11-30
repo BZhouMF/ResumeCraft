@@ -24,7 +24,7 @@ window.templateRegistry = [
     description: '单栏大留白，只用黑白灰层次，克制耐看',
     industries: ['general'],
     stages: ['campus', 'experienced'],
-    features: { structure: 'single', photoShape: 'circle', sidebarExtra: [], projectGallery: false, paperNumbering: false, sectionPriority: 'standard' },
+    features: { structure: 'single', photoShape: 'circle', sidebarExtra: [], projectGallery: false, paperNumbering: false, sectionPriority: 'standard', variants: { skillStyle: ['inline'] } },
 
     file: 'template2.js'
   },
@@ -64,7 +64,7 @@ window.templateRegistry = [
     description: '米白纸感、居中刊头与双线分隔，文艺优雅',
     industries: ['academic', 'creative'],
     stages: ['experienced', 'academic'],
-    features: { structure: 'single', photoShape: 'circle', sidebarExtra: [], projectGallery: false, paperNumbering: false, sectionPriority: 'standard' },
+    features: { structure: 'single', photoShape: 'circle', sidebarExtra: [], projectGallery: false, paperNumbering: false, sectionPriority: 'standard', variants: { skillStyle: ['columns'], experienceLayout: ['timeline'] } },
 
     file: 'template6.js'
   },
@@ -114,7 +114,7 @@ window.templateRegistry = [
     description: '单栏衬线、论文编号与信息密度，适合学术 CV 与研究岗',
     industries: ['academic'],
     stages: ['academic'],
-    features: { structure: 'single', photoShape: 'circle', sidebarExtra: [], projectGallery: false, paperNumbering: true, sectionPriority: 'academic' },
+    features: { structure: 'single', photoShape: 'circle', sidebarExtra: [], projectGallery: false, paperNumbering: true, sectionPriority: 'academic', variants: { dateStyle: ['dot', 'month'] } },
 
     file: 'template11.js'
   },
@@ -124,7 +124,7 @@ window.templateRegistry = [
     description: '墨绿金侧栏与置顶核心成就，正文突出管理业绩与时间线',
     industries: ['general', 'finance'],
     stages: ['management'],
-    features: { structure: 'sidebar', photoShape: 'circle', sidebarExtra: ['education'], projectGallery: false, paperNumbering: false, sectionPriority: 'achievement' },
+    features: { structure: 'sidebar', photoShape: 'circle', sidebarExtra: ['education'], projectGallery: false, paperNumbering: false, sectionPriority: 'achievement', variants: { skillStyle: ['inline'], dateStyle: ['dot', 'month'] } },
 
     file: 'template12.js'
   },
@@ -134,7 +134,7 @@ window.templateRegistry = [
     description: '深色证书侧栏与橙色工作经历时间线，适合技工、护理与操作岗',
     industries: ['medical', 'skilled'],
     stages: ['experienced'],
-    features: { structure: 'sidebar', photoShape: 'rounded', sidebarExtra: ['skills'], projectGallery: false, paperNumbering: false, sectionPriority: 'experience' },
+    features: { structure: 'sidebar', photoShape: 'rounded', sidebarExtra: ['skills'], projectGallery: false, paperNumbering: false, sectionPriority: 'experience', variants: { skillStyle: ['inline'] } },
 
     file: 'template13.js'
   },

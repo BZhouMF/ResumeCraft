@@ -1,6 +1,6 @@
 # ResumeCraft 测试
 
-十二个入口都使用本机无头 Chrome，不依赖开发服务器：
+十三个入口都使用本机无头 Chrome，不依赖开发服务器：
 
 ```powershell
 node tests/run-layout-tests.mjs
@@ -15,7 +15,10 @@ node tests/run-template-capability-tests.mjs
 node tests/run-section-order-tests.mjs
 node tests/run-sidebar-density-tests.mjs
 node tests/run-style-tests.mjs
+node tests/run-template-variants-tests.mjs
 ```
+
+`run-template-variants-tests.mjs` 覆盖 C10-A「模板功能差异化」（23 项）：只有声明 `features.variants` 的模板才出现对应选项（技能样式 2/6/12/13、日期格式 11/12、经历版式 6）；极简黑白灰默认胶囊、选「单行」后用 `·` 串联且选项数正确；未声明的模板忽略选项（仍是胶囊 / 仍是原日期写法 / 不出现时间线）；杂志衬线选「双列」后出现两列网格、选「时间线」后每条经历出现圆点与左侧导轨；学术履历日期「点分 2020.07」「年月 2024年9月」、默认保留原写法；技能与日期变体都不改变页数；切到极简黑白灰面板出现「技能显示」、切到专业侧栏版式组隐藏、切到学术履历显示「日期格式」三档、切到杂志衬线显示「技能显示 + 经历版式」两组；导出 JSON 保存 `data.features`；英文界面版式组标签与技能/经历选项翻译。
 
 `run-style-tests.mjs` 覆盖 C10「样式自定义」（30 项）：预览页眉「样式」入口与面板默认收起、色板 8 项（模板默认 + 7 预设）与字号 92%/100%/108% 三档、旧稿缺 `style` 回落模板默认；选预设色后页根带 `rs-accent` 与 `--rs-accent`、主栏章节标题变强调色、侧栏标题与页数不变；「模板默认」还原标题原色；A+ / A− 给页根加 `zoom` 与反向补偿宽度、页面与预览框仍等大（800×1123）、字号越大页数不减少；导出 JSON 保存 `data.style`、切稿不串样式、切回恢复档位；色带模板（3）强调色改胶囊底色且浅色（#F59E0B）自动转深色文字、未设置时保持模板原色；带 `zoom` 的页面 `html2canvas` 输出仍为 1600×2246；英文界面入口与分组标题翻译。
 

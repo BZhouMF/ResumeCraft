@@ -111,6 +111,16 @@
   }
 
   function renderChips(block) {
+    if (block.chipStyle === 'inline') {
+      return '<div class="resume-block mb-2">' +
+        S.continuedLabel(block, 'text-gray-300') +
+        '<div class="text-[11px] leading-5 text-gray-600" style="overflow-wrap:anywhere;word-break:break-word;">' +
+          block.items.map(function(item) {
+            return '<span>' + S.escapeHtml(item) + '</span>';
+          }).join('<span class="mx-1.5 text-gray-300">·</span>') +
+        '</div>' +
+      '</div>';
+    }
     return '<div class="resume-block mb-2">' +
       S.continuedLabel(block, 'text-gray-300') +
       '<div class="flex flex-wrap gap-1.5">' +
@@ -202,6 +212,7 @@
     name: '极简黑白灰',
     description: '白底编辑风，粗细分线与大留白，克制耐看',
     colors: { main: '#374151', accent: '#6B7280', light: '#F3F4F6', dark: '#111827' },
+    features: { variants: { skillStyle: ['inline'] } },
     layout: {
       main: ['education', 'skills', 'experience', 'projects', 'campus', 'papers', 'patents', 'copyrights', 'honors', 'certificates', 'selfIntro'],
       sidebar: []

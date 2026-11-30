@@ -10,7 +10,7 @@
   var AUTOSAVE_KEY = 'resumecraft.autosave';
   var AVATAR_KEY_PREFIX = 'resumecraft.avatar.';
   var DRAFT_KEYS = [
-    'display', 'sectionOrder', 'fullname', 'age', 'politicalStatus', 'phone', 'email', 'jobIntention',
+    'display', 'sectionOrder', 'style', 'features', 'fullname', 'age', 'politicalStatus', 'phone', 'email', 'jobIntention',
     'address', 'website', 'avatar', 'education', 'experience', 'projects',
     'campus', 'papers', 'patents', 'copyrights', 'skills', 'honors',
     'certificates', 'selfIntro'
@@ -847,6 +847,90 @@
   var ACCENT_PRESETS = ['#2563EB', '#0F766E', '#B91C1C', '#7C3AED', '#C2410C', '#0369A1', '#4D7C0F'];
   var FONT_SCALES = [0.92, 1, 1.08];
   var currentStyle = { accent: null, fontScale: 1 };
+  // 模板功能差异化：只有当前模板声明支持的能力才会出现在面板里
+  var FEATURE_VALUES = { skillStyle: ['inline', 'columns'], dateStyle: ['dot', 'month'], experienceLayout: ['timeline'] };
+  var currentFeatures = { skillStyle: '', dateStyle: '', experienceLayout: '' };
+
+  function normalizeFeatureState(input) {
+    var source = input && typeof input === 'object' ? input : {};
+    var result = { skillStyle: '', dateStyle: '', experienceLayout: '' };
+    Object.keys(FEATURE_VALUES).forEach(function(key) {
+      var value = String(source[key] || '');
+      if (FEATURE_VALUES[key].indexOf(value) !== -1) result[key] = value;
+    });
+    return result;
+  }
+
+  function readFeatureSettings() {
+    return {
+      skillStyle: currentFeatures.skillStyle,
+      dateStyle: currentFeatures.dateStyle,
+      experienceLayout: currentFeatures.experienceLayout
+    };
+  }
+
+  function applyFeatureSettings(features) {
+    currentFeatures = normalizeFeatureState(features);
+    renderStylePanel();
+  }
+
+  function activeTemplateVariants() {
+    var manuscript = activeManuscript();
+    var template = manuscript && window.ResumeTemplates &&
+      window.ResumeTemplates[String(manuscript.templateId)];
+    return (template && template.features && template.features.variants) || {};
+  }
+
+  function variantOptionsHtml(key, options, current) {
+    return '<div class="seg-group" role="group">' + options.map(function(option) {
+      var value = option.value || '';
+      return '<button class="seg-btn' + (value === (current || '') ? ' is-active' : '') + '" type="button"' +
+        ' data-feature="' + key + '" data-value="' + value + '">' + option.label + '</button>';
+    }).join('') + '</div>';
+  }
+
+  function renderVariantRows() {
+    var wrap = $('variant-rows');
+    if (!wrap) return;
+    var variants = activeTemplateVariants();
+    var rows = [];
+    if (Array.isArray(variants.skillStyle) && variants.skillStyle.length) {
+      var skillOptions = [{ value: '', label: t('variant.default') }].concat(variants.skillStyle.map(function(value) {
+        return { value: value, label: value === 'inline' ? t('variant.inline') : t('variant.columns') };
+      }));
+      rows.push('<div class="variant-row"><span class="variant-name">' + t('variant.skill') + '</span>' +
+        variantOptionsHtml('skillStyle', skillOptions, currentFeatures.skillStyle) + '</div>');
+    }
+    if (Array.isArray(variants.experienceLayout) && variants.experienceLayout.length) {
+      var expOptions = [{ value: '', label: t('variant.default') }].concat(variants.experienceLayout.map(function(value) {
+        return { value: value, label: t('variant.timeline') };
+      }));
+      rows.push('<div class="variant-row"><span class="variant-name">' + t('variant.experience') + '</span>' +
+        variantOptionsHtml('experienceLayout', expOptions, currentFeatures.experienceLayout) + '</div>');
+    }
+    if (Array.isArray(variants.dateStyle) && variants.dateStyle.length) {
+      var dateOptions = [{ value: '', label: t('variant.default') }].concat(variants.dateStyle.map(function(value) {
+        return { value: value, label: value === 'dot' ? '2024.09' : t('variant.dateMonth') };
+      }));
+      rows.push('<div class="variant-row"><span class="variant-name">' + t('variant.date') + '</span>' +
+        variantOptionsHtml('dateStyle', dateOptions, currentFeatures.dateStyle) + '</div>');
+    }
+    wrap.innerHTML = rows.join('');
+    var empty = $('variant-empty');
+    if (empty) empty.textContent = rows.length ? '' : t('variant.none');
+    var field = $('variant-field');
+    if (field) field.classList.toggle('hidden', rows.length === 0);
+  }
+
+  function setFeature(key, value) {
+    var patch = {};
+    patch[key] = value;
+    currentFeatures = normalizeFeatureState(Object.assign({}, currentFeatures, patch));
+    renderStylePanel();
+    if (!activeManuscript()) return;
+    commitActive(true);
+    schedulePreview(true);
+  }
 
   function normalizeStyleState(input) {
     var source = input && typeof input === 'object' ? input : {};
@@ -901,6 +985,7 @@
         button.classList.toggle('is-active', Number(button.getAttribute('data-scale')) === currentStyle.fontScale);
       });
     }
+    renderVariantRows();
     updateStyleHint();
   }
 
@@ -961,6 +1046,14 @@
         var target = event.target.closest('[data-scale]');
         if (!target) return;
         setStyle({ fontScale: Number(target.getAttribute('data-scale')) });
+      });
+    }
+    var variantRows = $('variant-rows');
+    if (variantRows) {
+      variantRows.addEventListener('click', function(event) {
+        var target = event.target.closest('[data-feature]');
+        if (!target) return;
+        setFeature(target.getAttribute('data-feature'), target.getAttribute('data-value') || '');
       });
     }
     renderStylePanel();
@@ -1106,6 +1199,7 @@
       display: readDisplaySettings(),
       sectionOrder: currentSectionOrder.slice(),
       style: readStyleSettings(),
+      features: readFeatureSettings(),
       fullname: fieldValue('fullname'),
       age: fieldValue('age'),
       politicalStatus: fieldValue('political-status'),
@@ -1295,6 +1389,7 @@
     var data = manuscript.data || {};
     applyDisplaySettings(data.display);
     applyStyleSettings(data.style);
+    applyFeatureSettings(data.features);
     currentSectionOrder = Array.isArray(data.sectionOrder) ? data.sectionOrder.slice() : [];
     renderSectionOrderPanel();
     setFieldValue('fullname', data.fullname);
@@ -1730,6 +1825,7 @@
     renderRail();
     if (manuscript.id === activeId) {
       updateHeader(manuscript);
+      renderStylePanel();
       schedulePreview(true);
     }
     if (autoSave) writeSnapshotNow();

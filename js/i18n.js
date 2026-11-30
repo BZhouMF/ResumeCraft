@@ -97,6 +97,7 @@
     '样式': 'Style',
     '强调色': 'Accent color',
     '字号': 'Text size',
+    '版式': 'Layout',
     '自定义': 'Custom',
     '模板默认': 'Template default',
 
@@ -315,6 +316,15 @@
 
     'style.templateDefault': { zh: '模板默认', en: 'Template default' },
     'style.fontHint': { zh: '调整字号会重新分页 · 当前 {n} 页', en: 'Text size reflows pages · {n} now' },
+    'variant.default': { zh: '模板默认', en: 'Template default' },
+    'variant.skill': { zh: '技能显示', en: 'Skills' },
+    'variant.inline': { zh: '单行', en: 'Inline' },
+    'variant.columns': { zh: '双列', en: 'Two columns' },
+    'variant.date': { zh: '日期格式', en: 'Date format' },
+    'variant.dateMonth': { zh: '2024年9月', en: 'Sep 2024' },
+    'variant.experience': { zh: '经历版式', en: 'Experience' },
+    'variant.timeline': { zh: '时间线', en: 'Timeline' },
+    'variant.none': { zh: '当前模板没有可切换的版式', en: 'No layout options for this template' },
 
     'section.education': { zh: '教育背景', en: 'Education' },
     'section.skills': { zh: '技能特长', en: 'Skills' },

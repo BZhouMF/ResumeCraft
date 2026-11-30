@@ -73,6 +73,8 @@
   var MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   var PRESENT_WORDS = /^(至今|今|现在|present|now|current|today)$/i;
   var activeLang = 'zh';
+  // 由 buildBlockPlan 按模板能力设置；空串表示沿用模板既有写法
+  var activeDateStyle = '';
 
   function langText(lang) {
     return RESUME_TEXT[lang === 'en' ? 'en' : 'zh'];
@@ -92,8 +94,8 @@
   }
 
   // 英文模式把常见的日期写法统一成 “Sep 2023” / “Jun 2021”；无法识别的写法原样保留。
-  // 中文模式不改动用户输入，避免影响现有中文排版与测试基线。
-  function formatDate(value, lang) {
+  // 中文模式默认不改动用户输入；只有模板声明并选择了 dateStyle 时才统一格式。
+  function formatDateBase(value, lang) {
     var raw = text(value);
     if (!raw || lang !== 'en') return raw;
     if (PRESENT_WORDS.test(raw)) return 'Present';
@@ -102,6 +104,26 @@
     var month = parseInt(match[2], 10);
     if (!(month >= 1 && month <= 12)) return raw;
     return MONTH_NAMES[month - 1] + ' ' + match[1];
+  }
+
+  // dateStyle: dot → 2024.09；month → 2024年9月（英文 Sep 2024）；无法识别时保留原文
+  function formatDateStyled(value, style, lang) {
+    var raw = text(value);
+    if (!raw) return '';
+    if (PRESENT_WORDS.test(raw)) return lang === 'en' ? 'Present' : raw;
+    var match = /^(\d{4})\s*[.\-/年]\s*(\d{1,2})(?:\s*[.\-/月]\s*(\d{1,2})\s*日?)?$/.exec(raw);
+    if (!match) return raw;
+    var year = match[1];
+    var month = parseInt(match[2], 10);
+    if (!(month >= 1 && month <= 12)) return raw;
+    if (style === 'month') {
+      return lang === 'en' ? MONTH_NAMES[month - 1] + ' ' + year : year + '年' + month + '月';
+    }
+    return year + '.' + (month < 10 ? '0' + month : String(month));
+  }
+
+  function formatDate(value, lang) {
+    return activeDateStyle ? formatDateStyled(value, activeDateStyle, lang) : formatDateBase(value, lang);
   }
 
   var DEFAULT_LAYOUT = {
@@ -218,6 +240,40 @@
     return element;
   }
 
+  // 模板功能差异化（C10-A）：每项能力只在声明支持的模板里生效，
+  // 取值非法或模板不支持时一律回落到模板自己的默认写法，保证旧稿输出不变。
+  var FEATURE_VALUES = {
+    skillStyle: ['inline', 'columns'],
+    dateStyle: ['dot', 'month'],
+    experienceLayout: ['timeline']
+  };
+
+  function normalizeFeatures(input) {
+    var source = input && typeof input === 'object' ? input : {};
+    var result = { skillStyle: '', dateStyle: '', experienceLayout: '' };
+    Object.keys(FEATURE_VALUES).forEach(function(key) {
+      var value = text(source[key]);
+      if (FEATURE_VALUES[key].indexOf(value) !== -1) result[key] = value;
+    });
+    return result;
+  }
+
+  function templateVariants(template) {
+    return (template && template.features && template.features.variants) || {};
+  }
+
+  // 用户选择的能力若不在该模板的 variants 清单里就丢弃（换模板后旧值不报错，只忽略）
+  function resolveFeatures(input, template) {
+    var normalized = normalizeFeatures(input);
+    var variants = templateVariants(template);
+    var resolved = { skillStyle: '', dateStyle: '', experienceLayout: '' };
+    Object.keys(resolved).forEach(function(key) {
+      var allowed = Array.isArray(variants[key]) ? variants[key] : [];
+      if (normalized[key] && allowed.indexOf(normalized[key]) !== -1) resolved[key] = normalized[key];
+    });
+    return resolved;
+  }
+
   // 只保留字符串板块名并去重；未知板块会被 buildBlockPlan 里的排序忽略（保留原相对顺序）
   function normalizeSectionOrder(input) {
     if (!Array.isArray(input)) return [];
@@ -252,6 +308,8 @@
       sectionOrder: normalizeSectionOrder(source.sectionOrder),
       // 强调色与字号缩放；缺省为模板默认，不写入导出
       style: normalizeStyle(source.style),
+      // 模板功能差异化选项；模板不支持则渲染时忽略
+      features: normalizeFeatures(source.features),
       fullname: text(source.fullname),
       age: text(source.age),
       politicalStatus: text(source.politicalStatus),
@@ -277,7 +335,8 @@
 
   function dateRange(start, end) {
     var lang = activeLang;
-    if (lang !== 'en') {
+    // 中文默认完全保留用户写法；选了 dateStyle 时再统一格式
+    if (lang !== 'en' && !activeDateStyle) {
       if (start && end) return start + ' - ' + end;
       return start || end || '';
     }
@@ -291,7 +350,8 @@
     }
     var from = formatDate(start, lang);
     var to = formatDate(end, lang);
-    if (from && to) return from + langText(lang).rangeSeparator + to;
+    var separator = lang === 'en' ? langText(lang).rangeSeparator : ' - ';
+    if (from && to) return from + separator + to;
     return from || to || '';
   }
 
@@ -318,22 +378,23 @@
     });
   }
 
-  function bodyBlocks(groupId, description, contextLabel) {
+  function bodyBlocks(groupId, description, contextLabel, extra) {
     return splitLines(description).map(function(part, index) {
-      return block(groupId + ':body:' + index, index === 0 && part.indexOf('•') === 0 ? 'bullet' : 'paragraph', 'main', {
+      return block(groupId + ':body:' + index, index === 0 && part.indexOf('•') === 0 ? 'bullet' : 'paragraph', 'main', Object.assign({
         groupId: groupId,
         text: part,
         contextLabel: contextLabel,
         splittable: true
-      });
+      }, extra || {}));
     });
   }
 
-  function buildSection(sectionId, data, template) {
+  function buildSection(sectionId, data, template, features) {
     var blocks = [];
     var records;
     var T = langText(activeLang);
-    var features = (template && template.features) || {};
+    // template.features 是模板自身声明的固定能力（画廊等）；features 是本稿选择的变体
+    var templateFeatures = (template && template.features) || {};
 
     if (sectionId === 'education') {
       records = data.education;
@@ -369,6 +430,8 @@
         groupId: 'skills',
         contextLabel: sectionTitles(activeLang).skills,
         items: skills,
+        // 只有声明支持且用户选过的模板才带这个字段，其余模板渲染路径完全不变
+        chipStyle: (features && features.skillStyle) || '',
         splittable: true
       }));
       return blocks;
@@ -378,18 +441,21 @@
       records = data.experience;
       if (!records.length) return blocks;
       blocks.push(sectionBlock(sectionId, 'main'));
+      // 时间线变体：条目与正文都打上标记，模板据此把整段经历包进左侧导轨
+      var timeline = Boolean(features && features.experienceLayout === 'timeline');
+      var timelineExtra = timeline ? { experienceTimeline: true } : null;
       records.forEach(function(record, index) {
         var id = sectionId + ':' + index;
         var title = record.company || record.position;
         if (!title && !record.description) return;
-        blocks.push(block(id + ':header', 'entry', 'main', {
+        blocks.push(block(id + ':header', 'entry', 'main', Object.assign({
           groupId: id,
           title: title,
           subtitle: record.company ? record.position : '',
           date: dateRange(record.start, record.end),
           keepWithNext: true
-        }));
-        blocks = blocks.concat(bodyBlocks(id, record.description, title));
+        }, timelineExtra || {})));
+        blocks = blocks.concat(bodyBlocks(id, record.description, title, timelineExtra));
       });
       return blocks;
     }
@@ -410,7 +476,7 @@
         blocks = blocks.concat(bodyBlocks(id, record.description, record.name));
         // 配图只在声明 projectGallery 的视觉型模板里生成，避免旧模板静默丢图；
         // 数据本身仍完整保存在稿件里，换回作品集模板即可恢复显示。
-        if (features.projectGallery && record.images && record.images.length) {
+        if (templateFeatures.projectGallery && record.images && record.images.length) {
           blocks.push(block(id + ':gallery', 'gallery', 'main', {
             groupId: id,
             images: record.images,
@@ -622,10 +688,13 @@
     return [];
   }
 
-  function buildBlockPlan(data, template) {
+  function buildBlockPlan(data, template, features) {
     var layout = template.layout || DEFAULT_LAYOUT;
     var sidebar = [];
     var main = [];
+    var variants = features || { skillStyle: '', dateStyle: '', experienceLayout: '' };
+    // 日期格式是全局格式化函数读取的，整份排版期间保持同一取值
+    activeDateStyle = variants.dateStyle || '';
 
     sidebar.push(block('profile', 'profile', 'sidebar', {
       fullname: data.fullname,
@@ -657,7 +726,7 @@
     });
 
     orderSections(layout.main || DEFAULT_LAYOUT.main, data.sectionOrder).forEach(function(sectionId) {
-      main = main.concat(buildSection(sectionId, data, template));
+      main = main.concat(buildSection(sectionId, data, template, variants));
     });
 
     return { main: main, sidebar: sidebar };
@@ -1153,7 +1222,8 @@
     var template = resolveTemplate(options.templateId);
     var templateKey = String(template.id || (options && options.templateId) || '');
     var data = normalizeResumeData(options.data);
-    var blockPlan = buildBlockPlan(data, template);
+    var features = resolveFeatures(data.features, template);
+    var blockPlan = buildBlockPlan(data, template, features);
     var imageSources = [];
     if (data.display.avatar !== false && data.avatar) imageSources.push(data.avatar);
     if (template.features && template.features.projectGallery) {
