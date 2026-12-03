@@ -314,6 +314,20 @@
     return { accent: accent, fontScale: scale };
   }
 
+  // E1 页面目标：auto 自动分页；warn 目标一页只提示；fit 目标一页并使用
+  // 单独记录的 fitScale 排版（不覆盖用户手动设置的字号）。旧稿缺字段时按 auto。
+  function normalizePagePlan(input) {
+    var source = input && typeof input === 'object' ? input : {};
+    var mode = text(source.mode);
+    if (mode !== 'auto' && mode !== 'warn' && mode !== 'fit') mode = 'auto';
+    var fitScale = Number(source.fitScale);
+    if (!isFinite(fitScale) || fitScale < 0.5 || fitScale > 1.5) fitScale = null;
+    else fitScale = Math.round(fitScale * 100) / 100;
+    if (mode !== 'fit') fitScale = null;
+    if (mode === 'fit' && fitScale === null) mode = 'warn';
+    return { mode: mode, fitScale: fitScale };
+  }
+
   // 色带型标题（3/9 号模板）需要按底色亮度决定文字用白还是深色，否则浅色强调色会吃掉白字
   function accentInk(hex) {
     function channel(value) {
@@ -412,6 +426,8 @@
       sectionOrder: normalizeSectionOrder(source.sectionOrder),
       // 强调色与字号缩放；缺省为模板默认，不写入导出
       style: normalizeStyle(source.style),
+      // E1 页面目标；只影响 UI 提示与 fitScale 排版，不改分页算法
+      pagePlan: normalizePagePlan(source.pagePlan),
       // 模板功能差异化选项；模板不支持则渲染时忽略
       features: normalizeFeatures(source.features),
       fullname: text(source.fullname),
@@ -1546,6 +1562,7 @@
 
   window.ResumeLayout = {
     renderResume: renderResume,
-    normalizeResumeData: normalizeResumeData
+    normalizeResumeData: normalizeResumeData,
+    normalizePagePlan: normalizePagePlan
   };
 })();

@@ -312,7 +312,7 @@ try {
     labels: Array.from(document.querySelectorAll('#style-popover .style-label')).map(function (el) { return el.textContent.trim(); })
   })`, false);
   record('点击「样式」展开面板并同步 aria-expanded', opened.open && opened.aria === 'true', '');
-  record('面板含「强调色」「字号」两组（模板不支持版式时版式组隐藏）', opened.labels.join(',') === '强调色,字号,版式', opened.labels.join(','));
+  record('面板含「强调色」「字号」「页面目标」与版式组（模板不支持版式时版式组隐藏）', opened.labels.join(',') === '强调色,字号,页面目标,版式', opened.labels.join(','));
 
   // 3. 强调色：只动主栏标题
   const beforeAccent = await evaluate(`window.__styleState()`, false);
@@ -466,7 +466,7 @@ try {
     resetDisabled: document.getElementById('font-scale-reset').disabled
   })`, false);
   record('英文界面：样式入口与分组标题翻译',
-    enState.button === 'Style' && enState.labels.join(',') === 'Accent color,Text size,Layout',
+    enState.button === 'Style' && enState.labels.join(',') === 'Accent color,Text size,Page target,Layout',
     enState.button + ' / ' + enState.labels.join(','));
   record('英文界面：默认色值文案翻译', enState.value === 'Template default', enState.value);
   record('英文界面：字号读数与重置按钮翻译',

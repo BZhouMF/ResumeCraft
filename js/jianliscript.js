@@ -10,7 +10,7 @@
   var AUTOSAVE_KEY = 'resumecraft.autosave';
   var AVATAR_KEY_PREFIX = 'resumecraft.avatar.';
   var DRAFT_KEYS = [
-    'display', 'sectionOrder', 'style', 'features', 'fullname', 'age', 'politicalStatus', 'phone', 'email', 'jobIntention',
+    'display', 'sectionOrder', 'style', 'pagePlan', 'features', 'fullname', 'age', 'politicalStatus', 'phone', 'email', 'jobIntention',
     'address', 'website', 'avatar', 'education', 'experience', 'projects',
     'campus', 'research', 'papers', 'patents', 'copyrights', 'qualifications', 'skills', 'honors',
     'certificates', 'selfIntro'
@@ -431,6 +431,8 @@
         sections: { qualifications: true, academic: true, research: true, campus: true, honors: true, selfIntro: true }
       },
       sectionOrder: [],
+      style: { accent: null, fontScale: 1 },
+      pagePlan: { mode: 'auto', fitScale: null },
       fullname: '', age: '', politicalStatus: '', phone: '', email: '', jobIntention: '',
       address: '', website: '', avatar: null, education: [], experience: [], projects: [],
       campus: [], research: [], papers: [], patents: [], copyrights: [], qualifications: [], skills: '', honors: '',
@@ -1013,6 +1015,11 @@
   var FONT_SCALE_STEP = 0.01;
   var currentStyle = { accent: null, fontScale: 1 };
   var fontScaleTimer = null;
+  // E1 页面目标：warn 只提示，fit 使用单独记录的 fitScale 排版；
+  // 自动压缩只在用户点击「一页·压缩」时执行，且不低于 85% 可读下限。
+  var FIT_SCALE_FLOOR = 0.85;
+  var currentPagePlan = { mode: 'auto', fitScale: null };
+  var pageFitInFlight = false;
   // 模板功能差异化：只有当前模板声明支持的能力才会出现在面板里
   var FEATURE_VALUES = { skillStyle: ['inline', 'columns'], dateStyle: ['dot', 'month'], experienceLayout: ['timeline'] };
   var currentFeatures = { skillStyle: '', dateStyle: '', experienceLayout: '' };
@@ -1107,6 +1114,199 @@
     return { accent: accent, fontScale: scale };
   }
 
+  function normalizePagePlanState(input) {
+    if (window.ResumeLayout && window.ResumeLayout.normalizePagePlan) {
+      return window.ResumeLayout.normalizePagePlan(input);
+    }
+    return { mode: 'auto', fitScale: null };
+  }
+
+  function readPagePlan() {
+    return normalizePagePlanState(currentPagePlan);
+  }
+
+  function applyPagePlan(plan) {
+    currentPagePlan = normalizePagePlanState(plan);
+    renderPagePlanUI();
+  }
+
+  // fit 模式只替换渲染用字号，不覆盖用户手动设置的字号；
+  // 因此预览、PDF 和切稿都通过同一个 helper 取有效数据。
+  function renderDataForScale(data, scale) {
+    var next = Object.assign({}, data || {});
+    next.style = Object.assign({}, (data && data.style) || {}, { fontScale: scale });
+    return next;
+  }
+
+  function effectiveFontScale(data) {
+    var plan = normalizePagePlanState(data && data.pagePlan);
+    if (plan.mode === 'fit' && plan.fitScale) return plan.fitScale;
+    return normalizeStyleState(data && data.style).fontScale;
+  }
+
+  function renderDataFor(data) {
+    return renderDataForScale(data, effectiveFontScale(data));
+  }
+
+  function pagePlanTotal() {
+    var manuscript = activeManuscript();
+    var total = manuscript && manuscript.pageCount ? manuscript.pageCount : previewPages.length;
+    return Math.max(Number(total) || 0, 1);
+  }
+
+  function renderPagePlanUI() {
+    var options = $('page-plan-options');
+    if (!options) return;
+    var plan = normalizePagePlanState(currentPagePlan);
+    var total = pagePlanTotal();
+    var over = plan.mode !== 'auto' && total > 1;
+    var within = plan.mode !== 'auto' && total <= 1;
+    var labels = { auto: t('pagePlan.auto'), warn: t('pagePlan.warn'), fit: t('pagePlan.fit') };
+    options.querySelectorAll('[data-page-plan]').forEach(function(button) {
+      var mode = button.getAttribute('data-page-plan');
+      var active = mode === plan.mode;
+      button.textContent = labels[mode] || mode;
+      button.classList.toggle('is-active', active);
+      button.setAttribute('aria-pressed', active ? 'true' : 'false');
+      button.disabled = pageFitInFlight;
+    });
+    var state = $('page-plan-state');
+    if (state) {
+      if (pageFitInFlight) state.textContent = t('pagePlan.fitting');
+      else if (plan.mode === 'auto') state.textContent = t('pagePlan.autoState');
+      else state.textContent = t('pagePlan.targetState', { n: total, target: 1 });
+    }
+    var hint = $('page-plan-hint');
+    if (hint) {
+      var text = '';
+      if (pageFitInFlight) {
+        text = t('pagePlan.fitting');
+      } else if (plan.mode === 'auto') {
+        text = t('pagePlan.autoHint');
+      } else if (plan.mode === 'fit' && plan.fitScale) {
+        var percent = Math.round(plan.fitScale * 100);
+        text = total > 1
+          ? t('pagePlan.fitOver', { scale: percent, n: total })
+          : t('pagePlan.fitOk', { scale: percent });
+      } else {
+        text = total > 1 ? t('pagePlan.over', { n: total }) : t('pagePlan.within');
+      }
+      hint.textContent = text;
+      hint.classList.toggle('is-over', over);
+      hint.classList.toggle('is-ok', within);
+    }
+    var badge = $('preview-page-badge');
+    if (badge) {
+      badge.classList.toggle('is-over-target', over);
+      badge.classList.toggle('is-on-target', within);
+      badge.textContent = plan.mode === 'auto'
+        ? t('preview.pageBadge', { n: total })
+        : t('pagePlan.badgeText', { n: total, target: 1 });
+      badge.title = plan.mode === 'auto' ? '' : t('pagePlan.badgeTitle', { n: total, target: 1 });
+    }
+  }
+
+  // 手动改字号时取消自动压缩，避免滑杆显示 100% 但版面仍按 88% 排版
+  function clearPageFitForManualScale() {
+    if (currentPagePlan.mode !== 'fit') return;
+    currentPagePlan = normalizePagePlanState({ mode: 'warn', fitScale: null });
+    renderPagePlanUI();
+  }
+
+  function setPagePlan(mode) {
+    if (pageFitInFlight) return;
+    if (mode === 'fit') {
+      tryFitToPage();
+      return;
+    }
+    currentPagePlan = normalizePagePlanState({ mode: mode, fitScale: null });
+    renderPagePlanUI();
+    if (!activeManuscript()) return;
+    commitActive(true);
+    schedulePreview(true);
+  }
+
+  async function tryFitToPage() {
+    if (pageFitInFlight) return;
+    var manuscript = activeManuscript();
+    if (!manuscript) return;
+    pageFitInFlight = true;
+    renderPagePlanUI();
+    try {
+      // 先把当前表单落库，避免拿旧数据做压缩判断
+      commitActive(true);
+      manuscript = activeManuscript();
+      var fitManuscriptId = manuscript.id;
+      var fitVersion = manuscript.renderVersion || 0;
+      var base = normalizeStyleState(currentStyle).fontScale;
+      var upper = Math.round(base * 100);
+      var lower = Math.round(Math.min(FIT_SCALE_FLOOR, base) * 100);
+      var countAt = async function(percent) {
+        var rendered = await window.ResumeLayout.renderResume({
+          data: renderDataForScale(manuscript.data, percent / 100),
+          templateId: manuscript.templateId,
+          lang: resumeLang()
+        });
+        return rendered.pages.length;
+      };
+      // 让「正在压缩」先绘制出来，再开始多次测量
+      await new Promise(function(resolve) { requestAnimationFrame(function() { resolve(); }); });
+      var best = null;
+      var upperCount = await countAt(upper);
+      if (upperCount <= 1) {
+        best = upper;
+      } else {
+        var lowerCount = await countAt(lower);
+        if (lowerCount <= 1) {
+          var lo = lower;
+          var hi = upper;
+          while (lo <= hi) {
+            var mid = Math.floor((lo + hi) / 2);
+            var count = await countAt(mid);
+            if (count <= 1) {
+              best = mid;
+              lo = mid + 1;
+            } else {
+              hi = mid - 1;
+            }
+          }
+        }
+      }
+      if (best !== null) {
+        // 测量期间切稿或改内容会让结果失效，不能把 fitScale 写到别的稿上
+        var current = activeManuscript();
+        if (!current || current.id !== fitManuscriptId || (current.renderVersion || 0) !== fitVersion) {
+          showToast(t('pagePlan.fitStale'));
+          return;
+        }
+        if (best === upper) {
+          // 本来就是 1 页：不记录无意义的压缩比例，回到「只提示」即可
+          currentPagePlan = normalizePagePlanState({ mode: 'warn', fitScale: null });
+          commitActive(true);
+          schedulePreview(true);
+          showToast(t('pagePlan.fitAlready'));
+        } else {
+          currentPagePlan = normalizePagePlanState({ mode: 'fit', fitScale: best / 100 });
+          commitActive(true);
+          schedulePreview(true);
+          showToast(t('pagePlan.fitSuccess', { scale: best }));
+        }
+      } else {
+        currentPagePlan = normalizePagePlanState({ mode: 'warn', fitScale: null });
+        commitActive(true);
+        schedulePreview(true);
+        showToast(t('pagePlan.fitFailed', { min: lower }), true);
+      }
+    } catch (error) {
+      console.error('页面目标压缩失败:', error);
+      currentPagePlan = normalizePagePlanState({ mode: 'warn', fitScale: null });
+      showToast(t('pagePlan.fitError'), true);
+    } finally {
+      pageFitInFlight = false;
+      renderStylePanel();
+    }
+  }
+
   function fontScalePercent() {
     return Math.round(currentStyle.fontScale * 100);
   }
@@ -1158,6 +1358,7 @@
   // 滑杆拖动时先即时更新百分比，停下来 160ms 再落库并重排，避免每个像素都触发一次整页测量
   function queueFontScale(value) {
     cancelFontScaleCommit();
+    clearPageFitForManualScale();
     currentStyle = normalizeStyleState(Object.assign({}, currentStyle, { fontScale: value }));
     renderFontScaleUI();
     if (!activeManuscript()) return;
@@ -1217,6 +1418,7 @@
     var colorInput = $('accent-color-input');
     if (colorInput && currentStyle.accent) colorInput.value = currentStyle.accent.toLowerCase();
     renderFontScaleUI();
+    renderPagePlanUI();
     renderVariantRows();
     updateStyleHint();
   }
@@ -1234,6 +1436,7 @@
 
   function setStyle(patch) {
     cancelFontScaleCommit();
+    if (patch && Object.prototype.hasOwnProperty.call(patch, 'fontScale')) clearPageFitForManualScale();
     currentStyle = normalizeStyleState(Object.assign({}, currentStyle, patch || {}));
     renderStylePanel();
     if (!activeManuscript()) return;
@@ -1285,6 +1488,14 @@
     if (scalePlus) scalePlus.addEventListener('click', function() { stepFontScale(FONT_SCALE_STEP); });
     var scaleReset = $('font-scale-reset');
     if (scaleReset) scaleReset.addEventListener('click', function() { setStyle({ fontScale: 1 }); });
+    var pagePlanOptions = $('page-plan-options');
+    if (pagePlanOptions) {
+      pagePlanOptions.addEventListener('click', function(event) {
+        var target = event.target.closest('[data-page-plan]');
+        if (!target || target.disabled) return;
+        setPagePlan(target.getAttribute('data-page-plan'));
+      });
+    }
     var variantRows = $('variant-rows');
     if (variantRows) {
       variantRows.addEventListener('click', function(event) {
@@ -1436,6 +1647,7 @@
       display: readDisplaySettings(),
       sectionOrder: currentSectionOrder.slice(),
       style: readStyleSettings(),
+      pagePlan: readPagePlan(),
       features: readFeatureSettings(),
       fullname: fieldValue('fullname'),
       age: fieldValue('age'),
@@ -1627,6 +1839,7 @@
     if (!manuscript) return;
     var data = manuscript.data || {};
     applyDisplaySettings(data.display);
+    applyPagePlan(data.pagePlan);
     applyStyleSettings(data.style);
     applyFeatureSettings(data.features);
     currentSectionOrder = Array.isArray(data.sectionOrder) ? data.sectionOrder.slice() : [];
@@ -2547,6 +2760,7 @@
     if (select) select.value = String(previewPageIndex + 1);
     $('prev-page-btn').disabled = previewPageIndex <= 0;
     $('next-page-btn').disabled = previewPageIndex >= total - 1;
+    renderPagePlanUI();
   }
 
   function findFormItemConfig(section) {
@@ -3073,7 +3287,7 @@
         rendered = cached;
       } else {
         rendered = await window.ResumeLayout.renderResume({
-          data: manuscript.data,
+          data: renderDataFor(manuscript.data),
           templateId: manuscript.templateId,
           lang: resumeLang()
         });
@@ -3403,7 +3617,7 @@
 
   async function forEachPdfPage(manuscript, callback) {
     var rendered = await window.ResumeLayout.renderResume({
-      data: manuscript.data,
+      data: renderDataFor(manuscript.data),
       templateId: manuscript.templateId,
       lang: resumeLang()
     });

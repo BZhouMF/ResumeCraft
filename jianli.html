@@ -162,6 +162,8 @@
     #page-select { border: 1px solid #E1E5EB; border-radius: 7px; background: #fff; color: #334155; font-size: 12px; height: 28px; padding: 0 4px; outline: none; }
     .page-counter { font-size: 12px; color: #64748B; white-space: nowrap; }
     .preview-page-badge { display: inline-flex; align-items: center; height: 24px; padding: 0 9px; border-radius: 99px; background: #F1F4F9; color: #64748B; font-size: 11px; font-weight: 600; }
+    .preview-page-badge.is-over-target { background: #FEF3C7; color: #92400E; }
+    .preview-page-badge.is-on-target { background: #ECFDF5; color: #047857; }
     .preview-warning { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 8px; border-radius: 99px; background: #FEF3C7; color: #92400E; font-size: 11px; font-weight: 600; max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     #preview-canvas [data-resume-block] { cursor: pointer; border-radius: 2px; }
     #preview-canvas [data-resume-block]:hover { outline: 1px solid rgba(22,93,255,.24); outline-offset: 2px; }
@@ -313,6 +315,11 @@
     .seg-btn:hover { background: #E8EEF8; }
     .seg-btn.is-active { background: #fff; color: #165DFF; box-shadow: 0 1px 3px rgba(15,23,42,.12); }
     .style-hint { margin: 8px 0 0; font-size: 11px; line-height: 15px; color: #98A2B3; }
+    .style-hint.is-over { color: #B45309; }
+    .style-hint.is-ok { color: #047857; }
+    .page-plan-state { font-size: 10.5px; font-weight: 600; color: #64748B; font-variant-numeric: tabular-nums; }
+    .page-plan-options .seg-btn { height: 30px; padding: 0 2px; font-size: 10.5px; line-height: 1.2; white-space: normal; }
+    .page-plan-options .seg-btn:disabled { opacity: .55; cursor: wait; }
     .variant-rows { display: flex; flex-direction: column; gap: 8px; }
     .variant-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
     .variant-name { font-size: 11.5px; color: #475467; white-space: nowrap; }
@@ -1386,6 +1393,18 @@
               <span id="font-scale-max-label" data-i18n-skip>150%</span>
             </div>
             <p id="font-scale-hint" class="style-hint" data-i18n-skip></p>
+          </div>
+          <div class="style-field" id="page-plan-field">
+            <div class="style-label-row">
+              <div class="style-label">页面目标</div>
+              <span id="page-plan-state" class="page-plan-state" data-i18n-skip>自动</span>
+            </div>
+            <div id="page-plan-options" class="seg-group page-plan-options" role="group" aria-label="页面目标">
+              <button class="seg-btn" type="button" data-page-plan="auto" data-i18n-skip>自动分页</button>
+              <button class="seg-btn" type="button" data-page-plan="warn" data-i18n-skip>一页·提示</button>
+              <button class="seg-btn" type="button" data-page-plan="fit" data-i18n-skip>一页·压缩</button>
+            </div>
+            <p id="page-plan-hint" class="style-hint page-plan-hint" data-i18n-skip></p>
           </div>
           <div class="style-field" id="variant-field">
             <div class="style-label">版式</div>
