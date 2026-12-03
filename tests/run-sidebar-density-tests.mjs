@@ -1,7 +1,7 @@
-// C9 端到端回归：侧栏密度自适应（第 1 页侧栏内容偏少时匀布）
+// 侧栏间距回归：第 1 页侧栏保持模板自然节奏（C9 匀布已按用户反馈移除）。
 // 运行：node tests/run-sidebar-density-tests.mjs
-// 覆盖：稀疏侧栏命中匀布、几何（贴底 / 间距均匀 / 不重叠 / 不溢出）、
-//       横排侧栏跳过、内容够满时不介入、中英文一致、重复渲染稳定。
+// 覆盖：专业侧栏等 7 套整列侧栏不再被 space-between 摊开、同节条目紧凑、
+//       章节间距受控、底部留白、50/100/150% 不溢出、中英文一致、重复渲染稳定。
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -27,12 +27,16 @@ if (!existsSync(fixturePath)) {
   process.exit(1);
 }
 const fixture = JSON.parse(readFileSync(fixturePath, 'utf8'));
-const template4ShortManuscript = fixture.manuscripts.filter((item) => item.id === 'test-short-4')[0];
-if (!template4ShortManuscript) {
-  console.error('测试稿里找不到 test-short-4（墨金商务单页）');
-  process.exit(1);
+const columnIds = ['1', '3', '4', '7', '8', '12', '13'];
+const shortData = {};
+for (const id of columnIds) {
+  const manuscript = fixture.manuscripts.find((item) => item.id === `test-short-${id}`);
+  if (!manuscript) {
+    console.error(`测试稿里找不到 test-short-${id}`);
+    process.exit(1);
+  }
+  shortData[id] = manuscript.data;
 }
-const template4Short = template4ShortManuscript.data;
 
 const chrome = spawn(chromePath, [
   '--headless=new',
@@ -114,21 +118,13 @@ try {
   await sleep(1200);
   await waitUntil(`Boolean(window.ResumeLayout && document.body.dataset.appReady === '1')`, 20000);
 
-  // 测试数据：默认「稀疏稿」，另有「稠密稿」用来验证内容够满时不介入
   await evaluate(`window.__sd = {
-    sparse: {
-      fullname: '张三', age: '28', politicalStatus: '群众', phone: '13800000000', email: 'zhangsan@example.com',
-      jobIntention: '后端工程师', address: '成都市武侯区', website: '',
-      education: [{ school: '某大学', major: '计算机科学与技术', degree: '本科', start: '2016-09', end: '2020-06', courses: '数据结构、操作系统' }],
-      experience: [{ company: '某科技公司', role: '后端工程师', start: '2020-07', end: '至今', description: ['负责订单服务的接口与数据一致性'] }],
-      projects: [], campus: [], papers: [], patents: [], copyrights: [],
-      skills: 'Java, Go, MySQL',
-      honors: '年度优秀员工 (2023)',
-      certificates: '大学英语六级 (CET-6)',
-      selfIntro: '做事踏实，习惯把问题拆到最小再逐项落实。'
+    data: ${JSON.stringify(shortData)},
+    render: async function (templateId, scale, lang) {
+      var data = JSON.parse(JSON.stringify(window.__sd.data[templateId]));
+      data.style = { fontScale: scale };
+      return window.ResumeLayout.renderResume({ data: data, templateId: templateId, lang: lang || 'zh' });
     },
-    template4: ${JSON.stringify(template4Short)},
-    dense: null,
     geom: function (page) {
       var host = document.createElement('div');
       host.style.cssText = 'position:fixed;left:-20000px;top:0;width:800px;visibility:hidden;pointer-events:none;';
@@ -146,233 +142,173 @@ try {
         });
         var slotRect = slot.getBoundingClientRect();
         var gaps = [];
-        for (var i = 1; i < rects.length; i += 1) gaps.push(Math.round(rects[i].top - rects[i - 1].bottom));
+        var sections = [];
+        var within = [];
+        var between = [];
+        for (var i = 0; i < rects.length; i += 1) {
+          sections.push(blocks[i].getAttribute('data-resume-section') || '');
+          if (i > 0) {
+            var gap = Math.round(rects[i].top - rects[i - 1].bottom);
+            gaps.push(gap);
+            if (sections[i] === sections[i - 1]) within.push(gap); else between.push(gap);
+          }
+        }
         return {
           air: slot.getAttribute('data-sidebar-fill'),
           justify: window.getComputedStyle(slot).justifyContent,
+          display: window.getComputedStyle(slot).display,
           slotH: slot.clientHeight,
           scrollH: slot.scrollHeight,
-          slotLeft: Math.round(slotRect.left),
-          slotRight: Math.round(slotRect.right),
           blocks: rects.length,
           gaps: gaps,
-          contentH: rects.length ? Math.round(rects[rects.length - 1].bottom - rects[0].top) : 0,
+          sections: sections,
+          maxWithin: within.length ? Math.max.apply(null, within) : 0,
+          maxBetween: between.length ? Math.max.apply(null, between) : 0,
+          max: gaps.length ? Math.max.apply(null, gaps) : 0,
           bottomGap: rects.length ? Math.round(slotRect.bottom - rects[rects.length - 1].bottom) : 0,
-          topGap: rects.length ? Math.round(rects[0].top - slotRect.top) : 0,
-          overflowX: rects.filter(function (rect) { return rect.left < slotRect.left - 1 || rect.right > slotRect.right + 1; }).length,
-          overlap: rects.filter(function (rect, index) { return index > 0 && rect.top < rects[index - 1].bottom - 1; }).length
+          overflow: rects.length ? Math.max(0, Math.round(rects[rects.length - 1].bottom - slotRect.bottom)) : 0
         };
       } finally {
         host.remove();
       }
     }
-  };
-  // 稠密稿：侧栏（证书 / 技能 / 荣誉）塞到接近满页
-  (function () {
-    var honors = [];
-    for (var i = 1; i <= 26; i += 1) honors.push('第 ' + i + ' 项行业奖项与专项表彰 (20' + (10 + i % 10) + ')');
-    var certs = [];
-    for (var j = 1; j <= 14; j += 1) certs.push('第 ' + j + ' 项职业资格证书（长期有效）');
-    var chips = [];
-    for (var k = 1; k <= 18; k += 1) chips.push('技能项 ' + k);
-    window.__sd.dense = Object.assign({}, window.__sd.sparse, {
-      honors: honors.join('\\n'),
-      certificates: certs.join('\\n'),
-      skills: chips.join(', '),
-      selfIntro: '十年一线经验，长期负责交易链路的稳定性与容量治理，习惯用数据说话，也愿意把复杂问题写成能被别人复用的文档。'
-    });
-  })();
-  window.__sd.render = async function (data, templateId, lang) {
-    return window.ResumeLayout.renderResume({ data: data, templateId: templateId, lang: lang || 'zh' });
-  };
-  true`, false);
+  };`, false);
 
-  // 1. 稀疏稿（模板 13：侧栏装证书 / 技能 / 荣誉）应命中匀布
-  const sparse13 = await evaluate(`(async function () {
-    var result = await window.__sd.render(window.__sd.sparse, '13');
-    var geom = window.__sd.geom(result.pages[0].cloneNode(true));
-    return { stats: result.stats, warnings: result.warnings, geom: geom, pages: result.pages.length };
+  const measure = async (templateId, scale, lang = 'zh') => evaluate(`(async function () {
+    var result = await window.__sd.render('${templateId}', ${scale}, '${lang}');
+    return { pages: result.pages.length, warnings: result.warnings.length, geom: window.__sd.geom(result.pages[0].cloneNode(true)) };
   })()`, true);
-  record('稀疏稿把侧栏判定为偏空并匀布', sparse13.stats.sidebarAir === true &&
-    sparse13.geom.air === 'air' && sparse13.geom.justify === 'space-between',
-    'fill=' + sparse13.stats.sidebarFillRatio + ' air=' + sparse13.geom.air + ' justify=' + sparse13.geom.justify);
-  record('填充率低于阈值才介入（0.72）', sparse13.stats.sidebarFillRatio < 0.72,
-    String(sparse13.stats.sidebarFillRatio));
-  record('匀布后最后一块贴近侧栏底部', sparse13.geom.bottomGap <= 30 &&
-    sparse13.geom.contentH > sparse13.geom.slotH * 0.8,
-    'bottomGap=' + sparse13.geom.bottomGap + ' contentH=' + sparse13.geom.contentH + '/' + sparse13.geom.slotH);
-  const gapSpread = Math.max(...sparse13.geom.gaps) - Math.min(...sparse13.geom.gaps);
-  record('匀布后块间距均匀（极差 ≤ 8px）', gapSpread <= 8, sparse13.geom.gaps.join('/') + ' spread=' + gapSpread);
-  record('匀布不产生溢出与重叠', sparse13.geom.scrollH <= sparse13.geom.slotH + 1 &&
-    sparse13.geom.overflowX === 0 && sparse13.geom.overlap === 0 &&
-    sparse13.warnings.length === 0,
-    'scrollH=' + sparse13.geom.scrollH + '/' + sparse13.geom.slotH +
-    ' overflowX=' + sparse13.geom.overflowX + ' overlap=' + sparse13.geom.overlap +
-    ' warnings=' + sparse13.warnings.length);
 
-  // 2. 多套模板都按同一口径判定
-  const perTemplate = await evaluate(`(async function () {
+  // 模板 1「专业侧栏模板」是用户反馈的主样本。
+  const t1 = await measure('1', 1);
+  record('模板 1 在 100% 下不再匀布',
+    t1.geom && t1.geom.air === null && t1.geom.justify !== 'space-between' && t1.geom.gaps.length === 13,
+    'air=' + (t1.geom && t1.geom.air) + ' justify=' + (t1.geom && t1.geom.justify) + ' gaps=' + (t1.geom ? t1.geom.gaps.length : 0));
+  record('模板 1 的荣誉 / 证书条目之间保持紧凑行距',
+    t1.geom && t1.geom.maxWithin <= 8,
+    'within=' + (t1.geom && t1.geom.maxWithin) + ' gaps=' + (t1.geom ? t1.geom.gaps.join('/') : ''));
+  record('模板 1 的章节之间保持受控留白',
+    t1.geom && t1.geom.maxBetween <= 24,
+    'between=' + (t1.geom && t1.geom.maxBetween));
+  record('模板 1 的空余留在侧栏底部，而不是摊进每条之间',
+    t1.geom && t1.geom.bottomGap > 100 && t1.geom.overflow === 0,
+    'bottomGap=' + (t1.geom && t1.geom.bottomGap) + ' overflow=' + (t1.geom && t1.geom.overflow));
+
+  const t1Small = await measure('1', 0.5);
+  record('模板 1 在 50% 下条目间距随字号收紧',
+    t1Small.geom && t1Small.geom.air === null && t1Small.geom.maxWithin <= 4,
+    'within=' + (t1Small.geom && t1Small.geom.maxWithin) + ' gaps=' + (t1Small.geom ? t1Small.geom.gaps.join('/') : ''));
+  record('模板 1 在 50% 下章节间距与底部留白都正常',
+    t1Small.geom && t1Small.geom.maxBetween <= 12 && t1Small.geom.bottomGap > 500 && t1Small.geom.overflow === 0,
+    'between=' + (t1Small.geom && t1Small.geom.maxBetween) + ' bottomGap=' + (t1Small.geom && t1Small.geom.bottomGap));
+
+  const t3 = await measure('3', 1);
+  record('模板 3 在 100% 下保持自然紧凑间距',
+    t3.geom && t3.geom.air === null && t3.geom.max <= 24,
+    'max=' + (t3.geom && t3.geom.max) + ' gaps=' + (t3.geom ? t3.geom.gaps.join('/') : ''));
+  const t3Small = await measure('3', 0.5);
+  record('模板 3 在 50% 下间距不超过 12px',
+    t3Small.geom && t3Small.geom.air === null && t3Small.geom.max <= 12,
+    'max=' + (t3Small.geom && t3Small.geom.max));
+
+  const t7 = await measure('7', 1);
+  record('模板 7 在 100% 下保持自然紧凑间距',
+    t7.geom && t7.geom.air === null && t7.geom.max <= 24,
+    'max=' + (t7.geom && t7.geom.max));
+  const t8 = await measure('8', 1);
+  record('模板 8 在 100% 下保持自然紧凑间距',
+    t8.geom && t8.geom.air === null && t8.geom.max <= 24,
+    'max=' + (t8.geom && t8.geom.max));
+  const t8Small = await measure('8', 0.5);
+  record('模板 8 在 50% 下间距不超过 12px',
+    t8Small.geom && t8Small.geom.air === null && t8Small.geom.max <= 12,
+    'max=' + (t8Small.geom && t8Small.geom.max));
+
+  const t12 = await measure('12', 1);
+  record('模板 12 在 100% 下保持自然紧凑间距',
+    t12.geom && t12.geom.air === null && t12.geom.max <= 24,
+    'max=' + (t12.geom && t12.geom.max));
+  const t12Small = await measure('12', 0.5);
+  record('模板 12 在 50% 下间距不超过 12px',
+    t12Small.geom && t12Small.geom.air === null && t12Small.geom.max <= 12,
+    'max=' + (t12Small.geom && t12Small.geom.max));
+
+  const t13 = await measure('13', 1);
+  record('模板 13 在 100% 下保持自然紧凑间距',
+    t13.geom && t13.geom.air === null && t13.geom.max <= 24,
+    'max=' + (t13.geom && t13.geom.max));
+  const t13Small = await measure('13', 0.5);
+  record('模板 13 在 50% 下间距不超过 12px',
+    t13Small.geom && t13Small.geom.air === null && t13Small.geom.max <= 12,
+    'max=' + (t13Small.geom && t13Small.geom.max));
+
+  const t4 = await measure('4', 1);
+  record('墨金商务（模板 4）的参考间距保持不变',
+    t4.geom && t4.geom.air === null && t4.geom.max <= 20,
+    'max=' + (t4.geom && t4.geom.max) + ' gaps=' + (t4.geom ? t4.geom.gaps.join('/') : ''));
+
+  const all100 = await evaluate(`(async function () {
+    var ids = ['1', '3', '4', '7', '8', '12', '13'];
     var out = {};
-    var ids = ['1', '3', '4', '5', '7', '8', '11', '12', '13', '14', '2', '9', '10'];
     for (var i = 0; i < ids.length; i += 1) {
-      var result = await window.__sd.render(window.__sd.sparse, ids[i]);
+      var result = await window.__sd.render(ids[i], 1);
       var geom = window.__sd.geom(result.pages[0].cloneNode(true));
-      out[ids[i]] = {
-        air: geom ? geom.air : null,
-        fill: result.stats.sidebarFillRatio,
-        bottomGap: geom ? geom.bottomGap : null,
-        overflow: geom ? (geom.scrollH > geom.slotH + 1 ? 1 : 0) : 0
-      };
+      out[ids[i]] = { air: geom && geom.air, justify: geom && geom.justify, gaps: geom ? geom.gaps : [], bottomGap: geom ? geom.bottomGap : 0 };
     }
     return out;
   })()`, true);
-  // 整列侧栏模板才适用（5 / 11 的 sidebar 是页眉色带，2 / 14 是横排，9 / 10 自带居中）
-  const columnIds = ['1', '3', '4', '7', '8', '12', '13'];
-  const columnAir = columnIds.filter((id) => perTemplate[id] && perTemplate[id].air === 'air');
-  record('竖排整列侧栏模板在稀疏稿上都匀布', columnAir.length === columnIds.length,
-    columnIds.map((id) => id + ':' + (perTemplate[id] ? perTemplate[id].air : 'none')).join(' '));
-  record('匀布后各模板都不溢出', Object.keys(perTemplate).every((id) => perTemplate[id].overflow === 0),
-    Object.keys(perTemplate).filter((id) => perTemplate[id].overflow).join(','));
-  record('色带 / 横排侧栏（模板 2 / 5 / 9 / 10 / 11 / 14）不介入', ['2', '5', '9', '10', '11', '14'].every((id) =>
-    perTemplate[id] && perTemplate[id].air === null),
-    ['2', '5', '9', '10', '11', '14'].map((id) => id + ':' + (perTemplate[id] && perTemplate[id].air)).join(' '));
+  record('全部整列侧栏模板都不再使用 space-between 匀布，空余留在底部',
+    Object.keys(all100).every((id) => all100[id].air === null && all100[id].justify !== 'space-between') &&
+    Object.keys(all100).every((id) => all100[id].bottomGap > 0),
+    Object.keys(all100).map((id) => id + ':' + all100[id].air + '/bottom=' + all100[id].bottomGap).join(' '));
 
-  // 2b. 字号缩放不能改变密度判定：模板 4 在 100% 时填充率 0.721（刚好不匀布），
-  // 以前缩小字号后内容矩形变小、填充率跌到 0.72 以下，会误触匀布把 14 个侧栏块拉开。
-  const template4Scales = await evaluate(`(async function () {
-    var out = {};
-    var scales = [1, 0.5, 0.9, 1.04, 1.5];
-    for (var i = 0; i < scales.length; i += 1) {
-      var scale = scales[i];
-      var data = Object.assign({}, window.__sd.template4, { style: { fontScale: scale } });
-      var result = await window.__sd.render(data, '4');
-      var geom = window.__sd.geom(result.pages[0].cloneNode(true));
-      out[String(scale)] = {
-        fill: result.stats.sidebarFillRatio,
-        air: result.stats.sidebarAir,
-        attr: geom ? geom.air : null,
-        justify: geom ? geom.justify : '',
-        gaps: geom ? geom.gaps : [],
-        maxGap: geom && geom.gaps.length ? Math.max.apply(null, geom.gaps) : 0,
-        pages: result.pages.length
-      };
-    }
-    return out;
-  })()`, true);
-  const scaleKeys = ['1', '0.5', '0.9', '1.04'];
-  const baseFill = template4Scales['1'].fill;
-  record('模板 4 在 50%–104% 字号下侧栏密度判定一致且按 100% 基线算填充率',
-    scaleKeys.every((key) => template4Scales[key].air === false && template4Scales[key].attr === null) &&
-    scaleKeys.every((key) => Math.abs(template4Scales[key].fill - baseFill) < 0.002),
-    scaleKeys.map((key) => key + ':fill=' + template4Scales[key].fill + '/air=' + template4Scales[key].attr).join(' '));
-  record('模板 4 在 150% 分页后侧栏间隙仍受控',
-    template4Scales['1.5'].pages >= 2 &&
-    template4Scales['1.5'].gaps.length >= 8 &&
-    template4Scales['1.5'].maxGap <= 20,
-    'pages=' + template4Scales['1.5'].pages + ' air=' + template4Scales['1.5'].attr +
-    ' gaps=' + template4Scales['1.5'].gaps.join('/') + ' max=' + template4Scales['1.5'].maxGap);
-  record('模板 4 缩到 90% 时荣誉 / 证书间距不被拉宽',
-    template4Scales['0.9'].justify !== 'space-between' &&
-    template4Scales['0.9'].gaps.length >= 10 &&
-    template4Scales['0.9'].maxGap <= 20,
-    'justify=' + template4Scales['0.9'].justify + ' gaps=' + template4Scales['0.9'].gaps.join('/') +
-    ' max=' + template4Scales['0.9'].maxGap);
-
-  // 2c. 全模板口径：填充率必须按 100% 基线测量，不能随字号缩放漂移
-  const scaleMatrix = await evaluate(`(async function () {
-    var ids = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13', '14'];
+  const overflowMatrix = await evaluate(`(async function () {
+    var ids = ['1', '3', '4', '7', '8', '12', '13'];
     var scales = [1, 0.5, 1.5];
     var out = {};
     for (var i = 0; i < ids.length; i += 1) {
       out[ids[i]] = [];
       for (var j = 0; j < scales.length; j += 1) {
-        var data = Object.assign({}, window.__sd.sparse, { style: { fontScale: scales[j] } });
-        var result = await window.__sd.render(data, ids[i]);
-        out[ids[i]].push({ fill: result.stats.sidebarFillRatio, air: result.stats.sidebarAir });
+        var result = await window.__sd.render(ids[i], scales[j]);
+        var geom = window.__sd.geom(result.pages[0].cloneNode(true));
+        out[ids[i]].push({
+          pages: result.pages.length,
+          warnings: result.warnings.length,
+          overflow: geom ? geom.overflow : 0,
+          max: geom ? geom.max : 0,
+          air: geom ? geom.air : null
+        });
       }
     }
     return out;
   })()`, true);
-  record('14 套模板的侧栏填充率不随字号缩放漂移',
-    Object.keys(scaleMatrix).every((id) => {
-      var values = scaleMatrix[id].map((item) => item.fill);
-      return Math.max.apply(null, values) - Math.min.apply(null, values) < 0.002;
-    }),
-    Object.keys(scaleMatrix).map((id) => id + ':' + scaleMatrix[id].map((item) => item.fill).join('/')).join(' '));
-  record('14 套模板在 50 / 100 / 150 字号下密度判定一致',
-    Object.keys(scaleMatrix).every((id) => scaleMatrix[id][0].air === scaleMatrix[id][1].air &&
-      scaleMatrix[id][0].air === scaleMatrix[id][2].air),
-    Object.keys(scaleMatrix).map((id) => id + ':' + scaleMatrix[id].map((item) => item.air ? 'air' : 'normal').join('/')).join(' '));
+  record('7 套整列侧栏在 50 / 100 / 150% 下都不溢出且不匀布',
+    Object.keys(overflowMatrix).every((id) => overflowMatrix[id].every((item) =>
+      item.overflow === 0 && item.warnings === 0 && item.air === null)),
+    Object.keys(overflowMatrix).map((id) => id + ':' + overflowMatrix[id].map((item) =>
+      item.overflow + '/' + item.air).join(' ')).join(' '));
 
-  // 2d. 低字号下空格不能继续吃满整列：间距应按 100% 基线等比缩小，
-  // 否则荣誉/证书的每条都会像被拆到整页高度上一样拉开。
-  const lowScaleAir = await evaluate(`(async function () {
-    var ids = ['1', '3', '7', '8', '12', '13'];
-    var out = {};
-    for (var i = 0; i < ids.length; i += 1) {
-      var id = ids[i];
-      var base = await window.__sd.render(window.__sd.sparse, id);
-      var baseGeom = window.__sd.geom(base.pages[0].cloneNode(true));
-      var small = await window.__sd.render(Object.assign({}, window.__sd.sparse, {
-        style: { fontScale: 0.5 }
-      }), id);
-      var smallGeom = window.__sd.geom(small.pages[0].cloneNode(true));
-      out[id] = {
-        air: small.stats.sidebarAir,
-        baseMax: baseGeom && baseGeom.gaps.length ? Math.max.apply(null, baseGeom.gaps) : 0,
-        smallMax: smallGeom && smallGeom.gaps.length ? Math.max.apply(null, smallGeom.gaps) : 0,
-        smallScroll: smallGeom ? smallGeom.scrollH : 0,
-        smallSlot: smallGeom ? smallGeom.slotH : 0
-      };
-    }
-    return out;
-  })()`, true);
-  record('低字号下侧栏间距按 100% 基线等比收缩',
-    Object.keys(lowScaleAir).every((id) => lowScaleAir[id].air === true &&
-      lowScaleAir[id].smallMax <= lowScaleAir[id].baseMax * 0.5 + 2.5),
-    Object.keys(lowScaleAir).map((id) => id + ':base=' + lowScaleAir[id].baseMax +
-      '/50%=' + lowScaleAir[id].smallMax).join(' '));
-  record('低字号侧栏收缩间距后不溢出',
-    Object.keys(lowScaleAir).every((id) => lowScaleAir[id].smallScroll <= lowScaleAir[id].smallSlot + 1),
-    Object.keys(lowScaleAir).map((id) => id + ':' + lowScaleAir[id].smallScroll + '/' + lowScaleAir[id].smallSlot).join(' '));
+  const en13 = await measure('13', 1, 'en');
+  record('英文界面同样保持自然紧凑间距',
+    en13.geom && en13.geom.air === null && en13.geom.max <= 24,
+    'air=' + (en13.geom && en13.geom.air) + ' max=' + (en13.geom && en13.geom.max));
 
-  // 3. 侧栏内容够满时不介入
-  const dense13 = await evaluate(`(async function () {
-    var result = await window.__sd.render(window.__sd.dense, '13');
-    var geom = window.__sd.geom(result.pages[0].cloneNode(true));
-    return { stats: result.stats, geom: geom, pages: result.pages.length, warnings: result.warnings.length };
-  })()`, true);
-  record('侧栏装得满时不匀布（保持模板原排法）',
-    dense13.stats.sidebarAir === false && dense13.geom.air === null && dense13.geom.justify !== 'space-between',
-    'fill=' + dense13.stats.sidebarFillRatio + ' air=' + dense13.geom.air + ' justify=' + dense13.geom.justify + ' pages=' + dense13.pages);
-  record('稠密稿侧栏仍然不溢出', dense13.geom.scrollH <= dense13.geom.slotH + 1 && dense13.warnings === 0,
-    'scrollH=' + dense13.geom.scrollH + '/' + dense13.geom.slotH + ' warnings=' + dense13.warnings);
-
-  // 4. 英文渲染同样生效
-  const en13 = await evaluate(`(async function () {
-    var result = await window.__sd.render(window.__sd.sparse, '13', 'en');
-    var geom = window.__sd.geom(result.pages[0].cloneNode(true));
-    var text = result.pages[0].textContent.replace(/\\s+/g, ' ');
-    return { stats: result.stats, geom: geom, hasEnglish: text.indexOf('Certificates') !== -1 || text.indexOf('Skills') !== -1 };
-  })()`, true);
-  record('英文界面同样按密度匀布', en13.stats.sidebarAir === true && en13.geom.air === 'air' && en13.hasEnglish,
-    'air=' + en13.geom.air + ' en=' + en13.hasEnglish);
-
-  // 5. 重复渲染稳定（缓存页面保留同一排法）
   const twice = await evaluate(`(async function () {
-    var a = await window.__sd.render(window.__sd.sparse, '13');
-    var b = await window.__sd.render(window.__sd.sparse, '13');
+    var a = await window.__sd.render('1', 0.5);
+    var b = await window.__sd.render('1', 0.5);
     return {
-      a: a.pages[0].querySelector('[data-slot="sidebar"]').getAttribute('data-sidebar-fill'),
-      b: b.pages[0].querySelector('[data-slot="sidebar"]').getAttribute('data-sidebar-fill')
+      a: window.__sd.geom(a.pages[0].cloneNode(true)).gaps,
+      b: window.__sd.geom(b.pages[0].cloneNode(true)).gaps
     };
   })()`, true);
-  record('重复渲染结果一致', twice.a === 'air' && twice.b === 'air', twice.a + '/' + twice.b);
+  record('同一输入重复渲染的间距一致',
+    JSON.stringify(twice.a) === JSON.stringify(twice.b),
+    twice.a.join('/') + ' vs ' + twice.b.join('/'));
 
   record('无 JavaScript 异常', consoleErrors.length === 0, consoleErrors.join(' | '));
 
   const failed = results.filter((item) => !item.ok).length;
-  console.log(`\n${results.length - failed}/${results.length} sidebar-density tests`);
+  console.log(`\n${results.length - failed}/${results.length} sidebar-spacing tests`);
   process.exitCode = failed ? 1 : 0;
 } catch (error) {
   console.error('FAILED:', error.message);
