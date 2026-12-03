@@ -1,6 +1,7 @@
 // 生成「模板测试稿 28 份」并同步定位夹具里的同名 28 份。
 // 短稿 = js/sample-data.js 的展示样稿（按模板版式选侧栏/单栏变体，与新建/切换弹窗封面同源）；
 // 长稿 = 同一个人物的加厚版，用于覆盖多页分页、续页与补充信息。
+// 每份稿件补 display.sections 默认全显示，导入后投递显示的五项可选板块均勾选。
 // 头像统一用样稿里的证件照内嵌 data URL，避免 file:// 下 canvas 污染。
 // 运行：node tests/build-template-fixture.mjs
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -404,6 +405,21 @@ function clone(value) {
   return JSON.parse(JSON.stringify(value));
 }
 
+function defaultDisplay() {
+  return {
+    avatar: true,
+    age: true,
+    politicalStatus: true,
+    sections: {
+      qualifications: true,
+      academic: true,
+      campus: true,
+      honors: true,
+      selfIntro: true
+    }
+  };
+}
+
 function templateSample(templateId) {
   const key = SAMPLE_BY_TEMPLATE[String(templateId)];
   return key ? samples[key] : null;
@@ -495,6 +511,7 @@ for (const tmpl of registry) {
     const draftId = `test-${kind}-${id}`;
     const before = previous.get(draftId);
     const data = kind === 'short' ? shortData(id) : longData(id);
+    data.display = defaultDisplay();
     manuscripts.push({
       id: draftId,
       name: `${kind === 'short' ? '单页' : '多页'} · ${data.fullname} · ${tmpl.name}`,
