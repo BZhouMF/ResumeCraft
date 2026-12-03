@@ -499,17 +499,8 @@
     button.addEventListener('click', function() {
       if (!confirm(t('form.deleteEntry'))) return;
       item.remove();
-      if (kind !== 'qualifications' && kind !== 'research') ensureEntryPlaceholder(kind);
       onFormMutation();
     });
-  }
-
-  function ensureEntryPlaceholder(kind) {
-    var config = ENTRY_CONFIGS[kind];
-    var container = $(config.container);
-    if (container && !container.querySelector('.' + config.itemClass)) {
-      container.appendChild(newEntry(kind));
-    }
   }
 
   function renderProjectImages(item, images) {
@@ -708,10 +699,7 @@
       });
       return;
     }
-    if (!list.length) {
-      container.appendChild(newEntry(kind));
-      return;
-    }
+    if (!list.length) return;
     list.forEach(function(record) {
       var item = newEntry(kind);
       config.fields.forEach(function(pair) {
@@ -847,8 +835,7 @@
     items.forEach(function(item) {
       var button = item.querySelector('.' + config.removeClass);
       if (!button) return;
-      if (items.length <= 1) button.classList.add('hidden');
-      else button.classList.remove('hidden');
+      button.classList.remove('hidden');
     });
   }
 
@@ -861,7 +848,6 @@
     var remove = item.querySelector('.' + config.removeClass);
     remove.addEventListener('click', function() {
       item.remove();
-      if (!container.querySelector('.' + config.itemClass)) addChip(kind, '');
       updateChipRemoveButtons(kind);
       onFormMutation();
     });
@@ -880,7 +866,7 @@
     } else if (typeof values === 'string' && values) {
       list = values.split(pattern).map(function(v) { return v.trim(); }).filter(Boolean);
     }
-    if (!list.length) list.push('');
+    if (!list.length) return;
     list.forEach(function(value) { addChip(kind, value); });
     updateChipRemoveButtons(kind);
   }

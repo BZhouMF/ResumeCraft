@@ -210,11 +210,14 @@ try {
 
   // 3. 表单初始状态与两条添加按钮
   const initial = await evaluate(`(function () {
+    var container = document.getElementById('research-container');
+    var grant = document.getElementById('add-research-grant');
     return {
       count: document.querySelectorAll('#research-container .research-item').length,
-      grantButton: Boolean(document.getElementById('add-research-grant')),
+      grantButton: Boolean(grant),
       conferenceButton: Boolean(document.getElementById('add-research-conference')),
-      hasPrototype: Boolean(document.getElementById('research-prototype'))
+      hasPrototype: Boolean(document.getElementById('research-prototype')),
+      buttonAfterContainer: Boolean(grant && grant.parentElement && grant.parentElement.previousElementSibling === container)
     };
   })()`, false);
   record('科研基金/会议默认不显示空白条目', initial.count === 0 && initial.grantButton && initial.conferenceButton && !initial.hasPrototype,
@@ -225,15 +228,19 @@ try {
   await evaluate(`document.getElementById('add-research-conference').click(); true`, false);
   const added = await evaluate(`(function () {
     var items = document.querySelectorAll('#research-container .research-item');
+    var button = document.getElementById('add-research-grant');
+    var last = items[items.length - 1];
     return {
       count: items.length,
       kinds: Array.from(items).map(function (item) { return item.querySelector('.research-kind').value; }),
       hasName: Boolean(items[0] && items[0].querySelector('.research-name')),
-      hasOrganization: Boolean(items[0] && items[0].querySelector('.research-organization'))
+      hasOrganization: Boolean(items[0] && items[0].querySelector('.research-organization')),
+      buttonBelowLast: Boolean(button && last && button.getBoundingClientRect().top >= last.getBoundingClientRect().bottom - 1)
     };
   })()`, false);
   record('点击两个添加按钮生成基金/会议条目', added.count === 2 &&
     added.kinds.join(',') === 'grant,conference' && added.hasName && added.hasOrganization, JSON.stringify(added));
+  record('添加按钮位于条目列表下方', initial.buttonAfterContainer && added.buttonBelowLast, JSON.stringify(added));
 
   // 5. 表单录入 → 预览
   await evaluate(`(function () {

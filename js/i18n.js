@@ -109,6 +109,7 @@
 
     // 表单：教育 / 经历 / 项目 / 校园
     '教育经历': 'Education',
+    '点击本卡片右下角「添加经历」创建第一条，再填写学校、专业与时间；GPA、排名、课程成绩可选。': 'Use the add button at the bottom right of this card to create the first entry, then fill in school, major and dates; GPA, rank and course grades are optional.',
     '开始年月': 'Start',
     '例如：2018-09': 'e.g. 2018-09',
     '请输入有效的开始年月（格式：YYYY-MM）': 'Enter a valid start date (YYYY-MM)',
@@ -138,6 +139,7 @@
     '删除': 'Remove',
     '添加经历': 'Add entry',
     '实习/工作经历': 'Experience',
+    '点击本卡片右下角「添加经历」创建第一条，再填写公司、职位与工作内容；可以继续添加多条。': 'Use the add button at the bottom right of this card to create the first entry, then fill in company, role and work; add more entries as needed.',
     '公司/机构名称': 'Company / organization',
     '请输入公司/机构名称': 'Enter the company or organization',
     '职位': 'Role',
@@ -145,6 +147,7 @@
     '工作描述': 'Description',
     '请描述您的工作职责和成就，使用具体数据和案例': 'Responsibilities and results — back them with numbers and examples',
     '项目经历': 'Projects',
+    '点击右下角「添加项目」创建条目，再填写项目内容、职责与成果；配图和链接可选。': 'Use “Add project” at the bottom right to create an entry, then describe the project, your role and results; images and links are optional.',
     '项目名称': 'Project',
     '请输入项目名称': 'Enter the project name',
     '角色与职责': 'Role',
@@ -162,9 +165,10 @@
     '链接名称（可选）': 'Link label (optional)',
     '添加项目': 'Add project',
     '校园经历': 'Campus',
+    '点击右下角「添加校园经历」创建条目；学生工作、社团、志愿服务、教学经历都可以填。': 'Use “Add campus entry” at the bottom right to create an entry; student work, societies, volunteering and teaching all fit here.',
     '科研基金与会议': 'Research funding & conferences',
-    '可选：科研基金填基金名称、资助机构和角色；学术会议填会议名称、主办方和报告角色。科研项目与教学经历分别填在「项目经历」「校园经历」。':
-      'Optional: for a grant, fill in the grant name, funder and role; for a conference, fill in the conference name, host and presentation role. Research projects and teaching go under Projects and Campus.',
+    '点击右下角「添加科研基金」或「添加学术会议」创建条目；基金填名称、资助机构和角色，会议填名称、主办方和报告角色。科研项目与教学经历分别填在「项目经历」「校园经历」。':
+      'Use “Add research grant” or “Add academic conference” at the bottom right to create an entry; for a grant, fill in the name, funder and role; for a conference, fill in the name, host and presentation role. Research projects and teaching go under Projects and Campus.',
     '添加科研基金': 'Add research grant',
     '添加学术会议': 'Add academic conference',
     '科研基金': 'Research grant',
@@ -188,6 +192,7 @@
 
     // 表单：论文 / 专利 / 著作权
     '论文 / 专利 / 著作权': 'Papers / patents / copyrights',
+    '分别点击「添加论文」「添加专利」「添加著作权」创建条目；可添加多条，空内容不会出现在简历上。': 'Use “Add paper”, “Add patent” and “Add copyright” to create entries; add as many as needed. Empty entries are hidden.',
     '论文': 'Papers',
     '论文标题': 'Paper title',
     '请输入论文标题': 'Enter the paper title',
@@ -228,6 +233,7 @@
 
     // 表单：技能 / 证书 / 自评
     '技能与证书': 'Skills & certificates',
+    '点击「添加专业技能」「添加荣誉证书」「添加技能证书」逐条添加；空行不会输出。': 'Use “Add skill”, “Add honor” and “Add certificate” to add rows; empty rows are not rendered.',
     '专业技能': 'Skills',
     '例如：JavaScript': 'e.g. JavaScript',
     '添加专业技能': 'Add skill',
@@ -238,7 +244,7 @@
     '例如：大学英语六级（CET-6）': 'e.g. CET-6',
     '添加技能证书': 'Add certificate',
     '执业资质（可选）': 'Professional licenses (optional)',
-    '医生、律师、教师等执业资格；填写后并入简历的证书板块。': 'Licenses for medicine, law, teaching, etc. Shown with certificates.',
+    '点击右下角「添加执业资质」创建条目；医生、律师、教师等执业资格填写后并入简历的证书板块。': 'Use “Add license” at the bottom right to create an entry; licenses for medicine, law, teaching, etc. are shown with certificates.',
     '添加执业资质': 'Add license',
     '资质名称': 'License name',
     '例如：医师执业证书': 'e.g. Medical Practitioner License',

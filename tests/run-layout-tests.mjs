@@ -1,5 +1,5 @@
 import { spawn, spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -204,9 +204,27 @@ try {
         await new Promise((resolve) => setTimeout(resolve, 100));
       }
 
+      const initialEducation = document.querySelectorAll('#education-container .education-item').length;
+      const initialExperience = document.querySelectorAll('#experience-container .experience-item').length;
+      if (initialEducation || initialExperience) {
+        throw new Error('新建稿件不应预生成教育/工作条目');
+      }
+      const experienceButton = document.getElementById('add-experience');
+      const experienceContainer = document.getElementById('experience-container');
+      if (experienceButton.getBoundingClientRect().top < experienceContainer.getBoundingClientRect().bottom - 1) {
+        throw new Error('添加经历按钮应在条目列表下方');
+      }
+
       document.getElementById('fullname').value = '集成测试';
       document.getElementById('phone').value = '13800138000';
       document.getElementById('job-intention').value = '平台工程师';
+      document.getElementById('add-experience').click();
+      if (document.querySelectorAll('#experience-container .experience-item').length !== 1) {
+        throw new Error('点击添加经历后应只生成一条空条目');
+      }
+      if (experienceButton.getBoundingClientRect().top < experienceContainer.getBoundingClientRect().bottom - 1) {
+        throw new Error('添加经历按钮应保持在条目列表下方');
+      }
       document.querySelector('.experience-company').value = '排版验证公司';
       document.querySelector('.experience-position').value = '工程师';
       document.querySelector('.experience-description').value =
@@ -349,6 +367,10 @@ try {
 
       push('英文后关闭设置弹窗', closeSettings() >= 2, document.getElementById('settings-modal').classList.contains('hidden'));
       await wait(200);
+      const emptySections = ['education', 'projects', 'campus', 'papers', 'patents', 'copyrights', 'qualifications', 'research']
+        .filter((name) => document.querySelectorAll('#' + name + '-container .' + ({ projects: 'project', papers: 'paper', patents: 'patent', copyrights: 'copyright', qualifications: 'qualification' }[name] || name) + '-item').length === 0);
+      const experienceCount = document.querySelectorAll('#experience-container .experience-item').length;
+      push('新建表单默认无空白条目', emptySections.length === 8 && experienceCount === 1, emptySections.join(',') + ' | experience=' + experienceCount);
       document.getElementById('add-education').click();
       await wait(220);
       const entryLabels = () => Array.from(document.querySelectorAll('#education-container .education-item'))
@@ -427,6 +449,44 @@ try {
     throw new Error('界面语言测试失败: ' + langFailed.map((item) => `${item.name}（${item.detail}）`).join('；'));
   }
   console.log(`PASS  界面语言（默认中文 / 设置内切换 / 偏好持久化）: ${allLangChecks.map((item) => item.name).join('、')}`);
+
+  // 新建稿件空表单截图：工作经历初始 0 条，说明提示先点右下角添加
+  const blankForm = await send('Runtime.evaluate', {
+    awaitPromise: true,
+    returnByValue: true,
+    expression: `(async () => {
+      const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+      document.getElementById('welcome-create-btn').click();
+      await wait(260);
+      document.getElementById('manuscript-name-input').value = '空表单截图';
+      document.getElementById('manuscript-name-input').dispatchEvent(new Event('input', { bubbles: true }));
+      const card = document.querySelector('.create-card');
+      if (!card) throw new Error('模板卡片不存在');
+      card.click();
+      document.getElementById('create-manuscript-confirm').click();
+      for (let attempt = 0; attempt < 80; attempt += 1) {
+        if (!document.getElementById('app-shell').classList.contains('hidden')) break;
+        await wait(100);
+      }
+      const education = document.querySelectorAll('#education-container .education-item').length;
+      const experience = document.querySelectorAll('#experience-container .experience-item').length;
+      const research = document.querySelectorAll('#research-container .research-item').length;
+      const cardEl = document.getElementById('experience-container').closest('.bg-white');
+      if (cardEl) cardEl.scrollIntoView({ block: 'center' });
+      await wait(300);
+      return { education, experience, research };
+    })()`
+  });
+  if (blankForm.exceptionDetails) throw new Error('空表单截图准备失败: ' + JSON.stringify(blankForm.exceptionDetails));
+  if (blankForm.result.value.education !== 0 || blankForm.result.value.experience !== 0 || blankForm.result.value.research !== 0) {
+    throw new Error('新建稿件仍出现默认条目: ' + JSON.stringify(blankForm.result.value));
+  }
+  const blankShotDir = join(projectRoot, 'test-img', '表单交互');
+  mkdirSync(blankShotDir, { recursive: true });
+  const blankShot = await send('Page.captureScreenshot', { format: 'png', fromSurface: true });
+  const blankShotPath = join(blankShotDir, '01-新建表单空状态.png');
+  writeFileSync(blankShotPath, Buffer.from(blankShot.data, 'base64'));
+  console.log(`SCREENSHOT ${blankShotPath}`);
 
   if (!result.passed) process.exitCode = 1;
   socket.close();

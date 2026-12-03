@@ -757,10 +757,11 @@
       </div>
 
       <div class="bg-white rounded-xl shadow-sm p-6 mb-6">
-        <div class="flex justify-between items-center mb-4">
-          <h2 class="text-xl font-semibold flex items-center">
+        <div class="mb-4">
+          <h2 class="text-xl font-semibold flex items-center mb-1">
             <i class="fa fa-graduation-cap text-primary mr-2"></i>教育经历
           </h2>
+          <p class="text-xs text-gray-500">点击本卡片右下角「添加经历」创建第一条，再填写学校、专业与时间；GPA、排名、课程成绩可选。</p>
         </div>
         <div id="education-container">
           <div class="education-item border border-gray-200 rounded-lg p-4 mb-4">
@@ -817,9 +818,10 @@
       </div>
 
       <div class="bg-white rounded-xl shadow-sm p-6 mb-6">
-        <h2 class="text-xl font-semibold mb-4 flex items-center">
+        <h2 class="text-xl font-semibold mb-1 flex items-center">
           <i class="fa fa-briefcase text-primary mr-2"></i>实习/工作经历
         </h2>
+        <p class="text-xs text-gray-500 mb-4">点击本卡片右下角「添加经历」创建第一条，再填写公司、职位与工作内容；可以继续添加多条。</p>
         <div id="experience-container">
           <div class="experience-item border border-gray-200 rounded-lg p-4 mb-4">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -889,9 +891,10 @@
 
       <!-- 项目经历部分 -->
       <div class="bg-white rounded-xl shadow-sm p-6 mb-6">
-        <h2 class="text-xl font-semibold mb-4 flex items-center">
+        <h2 class="text-xl font-semibold mb-1 flex items-center">
           <i class="fa fa-tasks text-primary mr-2"></i>项目经历
         </h2>
+        <p class="text-xs text-gray-500 mb-4">点击右下角「添加项目」创建条目，再填写项目内容、职责与成果；配图和链接可选。</p>
         <div id="project-container">
           <div class="project-item border border-gray-200 rounded-lg p-4 mb-4">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -954,9 +957,10 @@
 
       <!-- 校园经历部分 -->
       <div class="bg-white rounded-xl shadow-sm p-6 mb-6">
-        <h2 class="text-xl font-semibold mb-4 flex items-center">
+        <h2 class="text-xl font-semibold mb-1 flex items-center">
           <i class="fa fa-university text-primary mr-2"></i>校园经历
         </h2>
+        <p class="text-xs text-gray-500 mb-4">点击右下角「添加校园经历」创建条目；学生工作、社团、志愿服务、教学经历都可以填。</p>
         <div id="campus-container">
           <div class="campus-item border border-gray-200 rounded-lg p-4 mb-4">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -998,23 +1002,21 @@
 
       <!-- 科研基金与学术会议部分 -->
       <div class="bg-white rounded-xl shadow-sm p-6 mb-6">
-        <div class="flex flex-wrap items-start justify-between gap-3 mb-4">
-          <div>
-            <h2 class="text-xl font-semibold flex items-center">
-              <i class="fa fa-flask text-primary mr-2"></i>科研基金与会议
-            </h2>
-            <p class="text-xs text-gray-500 mt-1">可选：科研基金填基金名称、资助机构和角色；学术会议填会议名称、主办方和报告角色。科研项目与教学经历分别填在「项目经历」「校园经历」。</p>
-          </div>
-          <div class="flex flex-wrap items-center gap-3">
-            <button id="add-research-grant" class="text-primary text-sm flex items-center hover:text-primary/80 transition-colors">
-              <i class="fa fa-plus-circle mr-1"></i> 添加科研基金
-            </button>
-            <button id="add-research-conference" class="text-primary text-sm flex items-center hover:text-primary/80 transition-colors">
-              <i class="fa fa-plus-circle mr-1"></i> 添加学术会议
-            </button>
-          </div>
+        <div class="mb-4">
+          <h2 class="text-xl font-semibold flex items-center">
+            <i class="fa fa-flask text-primary mr-2"></i>科研基金与会议
+          </h2>
+          <p class="text-xs text-gray-500 mt-1">点击右下角「添加科研基金」或「添加学术会议」创建条目；基金填名称、资助机构和角色，会议填名称、主办方和报告角色。科研项目与教学经历分别填在「项目经历」「校园经历」。</p>
         </div>
         <div id="research-container"></div>
+        <div class="flex flex-wrap justify-end gap-4 mt-4">
+          <button id="add-research-grant" class="text-primary text-sm flex items-center hover:text-primary/80 transition-colors">
+            <i class="fa fa-plus-circle mr-1"></i> 添加科研基金
+          </button>
+          <button id="add-research-conference" class="text-primary text-sm flex items-center hover:text-primary/80 transition-colors">
+            <i class="fa fa-plus-circle mr-1"></i> 添加学术会议
+          </button>
+        </div>
         <div id="research-prototype" class="hidden">
           <div class="research-item border border-gray-200 rounded-lg p-4 mb-3">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -1061,9 +1063,10 @@
 
       <!-- 论文/专利/著作权模块 -->
       <div class="bg-white rounded-xl shadow-sm p-6 mb-6">
-        <h2 class="text-xl font-semibold mb-4 flex items-center">
+        <h2 class="text-xl font-semibold mb-1 flex items-center">
           <i class="fa fa-file-text text-primary mr-2"></i>论文 / 专利 / 著作权
         </h2>
+        <p class="text-xs text-gray-500 mb-4">分别点击「添加论文」「添加专利」「添加著作权」创建条目；可添加多条，空内容不会出现在简历上。</p>
 
         <!-- 论文 -->
         <div class="mb-6">
@@ -1211,9 +1214,10 @@
       </div>
 
       <div class="bg-white rounded-xl shadow-sm p-6 mb-6">
-        <h2 class="text-xl font-semibold mb-4 flex items-center">
+        <h2 class="text-xl font-semibold mb-1 flex items-center">
           <i class="fa fa-star text-primary mr-2"></i>技能与证书
         </h2>
+        <p class="text-xs text-gray-500 mb-4">点击「添加专业技能」「添加荣誉证书」「添加技能证书」逐条添加；空行不会输出。</p>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <!-- 专业技能 -->
           <div>
@@ -1268,16 +1272,16 @@
           </div>
           <!-- 执业资质 -->
           <div class="md:col-span-2">
-            <div class="flex items-start justify-between gap-3 mb-1">
-              <div>
-                <label class="block text-sm font-medium text-gray-700">执业资质（可选）</label>
-                <p class="text-xs text-gray-500 mt-1">医生、律师、教师等执业资格；填写后并入简历的证书板块。</p>
-              </div>
+            <div class="mb-2">
+              <label class="block text-sm font-medium text-gray-700">执业资质（可选）</label>
+              <p class="text-xs text-gray-500 mt-1">点击右下角「添加执业资质」创建条目；医生、律师、教师等执业资格填写后并入简历的证书板块。</p>
+            </div>
+            <div id="qualification-container"></div>
+            <div class="flex justify-end mt-2">
               <button id="add-qualification" class="text-primary text-sm flex items-center flex-shrink-0 hover:text-primary/80 transition-colors">
                 <i class="fa fa-plus-circle mr-1"></i> 添加执业资质
               </button>
             </div>
-            <div id="qualification-container"></div>
             <div id="qualification-prototype" class="hidden">
               <div class="qualification-item border border-gray-200 rounded-lg p-4 mb-3">
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
