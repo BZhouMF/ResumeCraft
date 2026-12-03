@@ -790,6 +790,15 @@
       main = main.concat(buildSection(sectionId, data, template, variants));
     });
 
+    // 章节序号按最终视觉顺序重新编号（作品集模板的 01/02/…）；
+    // 自我评价标题自带样式、不参与编号，跳过以免出现空号。
+    var sectionNumber = 0;
+    sidebar.concat(main).forEach(function(item) {
+      if (item.type !== 'section' || item.sectionId === 'selfIntro') return;
+      sectionNumber += 1;
+      item.sectionNumber = sectionNumber;
+    });
+
     return { main: main, sidebar: sidebar };
   }
 

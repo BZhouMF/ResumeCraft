@@ -49,7 +49,9 @@
   }
 
   function renderSection(block) {
-    var number = NUMBERS[block.sectionId] || '';
+    var number = block.sectionNumber
+      ? (block.sectionNumber < 10 ? '0' + block.sectionNumber : String(block.sectionNumber))
+      : (NUMBERS[block.sectionId] || '');
     var label = sectionLabel(block);
     if (block.sectionId === 'selfIntro') {
       return '<div class="resume-block mt-4 mb-2 flex items-center gap-2.5">' +

@@ -215,6 +215,35 @@ try {
       })();
     });
   };
+  window.__orderRender14 = function (sectionOrder) {
+    var data = {
+      fullname: '编号测试', jobIntention: '产品经理', phone: '13800138000', email: 'n@example.com',
+      education: [{ school: '甲大学', major: '工商管理', start: '2016-09', end: '2020-06' }],
+      experience: [{ company: '乙公司', position: '产品经理', start: '2020-07', end: '至今', description: '负责产品线。' }],
+      projects: [{ name: '丙项目', role: '负责人', start: '2023-01', end: '2023-06', description: '从 0 到 1。' }],
+      campus: [{ name: '学生会', role: '部长', start: '2018-09', end: '2019-06', description: '组织活动。' }],
+      papers: [{ title: '一篇论文', journal: '某期刊', date: '2024-01' }],
+      patents: [{ name: '一项专利', number: 'CN2024001', date: '2024-02' }],
+      copyrights: [{ name: '一项软著', number: '2024SR001', date: '2024-03' }],
+      skills: 'JavaScript, Vue, Figma', honors: '一等奖学金', certificates: 'CET-6', selfIntro: '一段自评。'
+    };
+    if (sectionOrder) data.sectionOrder = sectionOrder;
+    var host = document.createElement('div');
+    host.style.cssText = 'position:fixed;left:0;top:-40000px;width:800px;';
+    document.body.appendChild(host);
+    return window.ResumeLayout.renderResume({ data: data, templateId: '14', lang: 'zh' }).then(function (rendered) {
+      rendered.pages.forEach(function (page) { host.appendChild(page); });
+      var out = [];
+      host.querySelectorAll('[data-resume-type="section"]').forEach(function (el) {
+        var id = el.getAttribute('data-resume-section');
+        if (id === 'selfIntro') return;
+        var first = el.querySelector('span');
+        out.push({ id: id, number: first ? first.textContent.trim() : '' });
+      });
+      host.remove();
+      return out;
+    });
+  };
   true`, false);
 
   const activeName = await evaluate(`document.getElementById('editor-manuscript-name').textContent.trim()`, false);
@@ -345,7 +374,27 @@ try {
     Array.isArray(entryReset.data.sectionOrder) && entryReset.data.sectionOrder.length === 0,
     JSON.stringify(entryReset && entryReset.data.sectionOrder));
 
-  // 8. 英文文案
+  // 8. 作品集模板的章节编号跟着栏目顺序走，不能固化成 5、2、3、1、4
+  const customOrder = ['honors', 'projects', 'education', 'skills', 'certificates', 'campus', 'papers', 'patents', 'copyrights', 'experience', 'selfIntro'];
+  const numbered14 = await evaluate(`window.__orderRender14(${JSON.stringify(customOrder)})`, true);
+  const expectedNumbers = numbered14.map((item, i) => String(i + 1).padStart(2, '0'));
+  record('作品集重排后章节编号按视觉顺序连续 01..N',
+    numbered14.length === 10 && numbered14.every((item, i) => item.number === expectedNumbers[i]),
+    numbered14.map((item) => item.id + ':' + item.number).join(','));
+  record('作品集把荣誉拖到首位后编号为 01、项目为 02',
+    numbered14[0] && numbered14[0].id === 'honors' && numbered14[0].number === '01' &&
+    numbered14[1] && numbered14[1].id === 'projects' && numbered14[1].number === '02',
+    numbered14.slice(0, 2).map((item) => item.id + ':' + item.number).join(','));
+  record('作品集章节顺序与自定义栏目顺序一致',
+    JSON.stringify(numbered14.map((item) => item.id)) === JSON.stringify(customOrder.filter((id) => id !== 'selfIntro')),
+    numbered14.map((item) => item.id).join(','));
+  const default14 = await evaluate(`window.__orderRender14(null)`, true);
+  record('作品集默认顺序仍从项目 01 开始、经历 02',
+    default14[0] && default14[0].id === 'projects' && default14[0].number === '01' &&
+    default14[1] && default14[1].id === 'experience' && default14[1].number === '02',
+    default14.slice(0, 2).map((item) => item.id + ':' + item.number).join(','));
+
+  // 9. 英文文案
   await evaluate(`window.__orderDrag(${JSON.stringify(movingKey)}, 'education', false); true`, false);
   await sleep(200);
   await evaluate(`document.querySelector('.lang-option[data-lang="en"]').click(); true`, false);
