@@ -289,6 +289,25 @@
     .accent-picker { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; color: #475467; cursor: pointer; }
     .accent-picker input { width: 22px; height: 22px; padding: 0; border: 1px solid #D6DEEB; border-radius: 6px; background: #fff; cursor: pointer; }
     .accent-value { font-size: 11px; color: #98A2B3; font-variant-numeric: tabular-nums; }
+    .style-label-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+    .style-label-row .style-label { margin-bottom: 0; }
+    .font-scale-value { font-size: 11.5px; font-weight: 700; color: #165DFF; font-variant-numeric: tabular-nums; }
+    .font-scale-control { display: flex; align-items: center; gap: 8px; }
+    .font-step-btn { width: 26px; height: 26px; flex: 0 0 26px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid #D6DEEB; border-radius: 7px; background: #fff; color: #475467; font-size: 10.5px; cursor: pointer; transition: background .16s ease, border-color .16s ease; }
+    .font-step-btn:hover:not(:disabled) { background: #F2F6FC; border-color: #B9C9E8; }
+    .font-step-btn:disabled { opacity: .38; cursor: not-allowed; }
+    .font-scale-range { -webkit-appearance: none; appearance: none; flex: 1; min-width: 0; height: 18px; margin: 0; background: transparent; outline: none; cursor: pointer; }
+    .font-scale-range::-webkit-slider-runnable-track { height: 4px; border-radius: 99px; background: linear-gradient(to right, #165DFF 0 var(--fill, 50%), #DCE3EE var(--fill, 50%) 100%); }
+    .font-scale-range::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; margin-top: -5px; border-radius: 50%; border: 2px solid #165DFF; background: #fff; box-shadow: 0 1px 3px rgba(15,23,42,.2); cursor: grab; }
+    .font-scale-range::-webkit-slider-thumb:active { cursor: grabbing; }
+    .font-scale-range::-moz-range-track { height: 4px; border-radius: 99px; background: #DCE3EE; }
+    .font-scale-range::-moz-range-progress { height: 4px; border-radius: 99px; background: #165DFF; }
+    .font-scale-range::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; border: 2px solid #165DFF; background: #fff; box-shadow: 0 1px 3px rgba(15,23,42,.2); cursor: grab; }
+    .font-scale-range:focus-visible { outline: 2px solid #165DFF; outline-offset: 4px; }
+    .font-scale-ends { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 6px; font-size: 10px; color: #98A2B3; font-variant-numeric: tabular-nums; }
+    .font-scale-reset { border: 0; background: none; padding: 0; font-size: 10.5px; color: #667085; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+    .font-scale-reset:hover { color: #165DFF; }
+    .font-scale-reset:disabled { opacity: .4; cursor: default; text-decoration: none; }
     .seg-group { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 3px; background: #F2F5FA; border-radius: 9px; }
     .seg-btn { height: 26px; border: 0; border-radius: 6px; background: transparent; color: #475467; font-size: 11.5px; font-weight: 600; cursor: pointer; }
     .seg-btn:hover { background: #E8EEF8; }
@@ -1192,11 +1211,19 @@
             </div>
           </div>
           <div class="style-field">
-            <div class="style-label">字号</div>
-            <div id="font-scale-group" class="seg-group" role="group" aria-label="字号">
-              <button class="seg-btn" type="button" data-scale="0.92" aria-label="字号小" data-i18n-skip>A−</button>
-              <button class="seg-btn" type="button" data-scale="1" aria-label="标准字号" data-i18n-skip>100%</button>
-              <button class="seg-btn" type="button" data-scale="1.08" aria-label="字号大" data-i18n-skip>A+</button>
+            <div class="style-label-row">
+              <div class="style-label">字号</div>
+              <span id="font-scale-value" class="font-scale-value" data-i18n-skip>100%</span>
+            </div>
+            <div class="font-scale-control">
+              <button id="font-scale-minus" class="font-step-btn" type="button" data-i18n-skip><i class="fa fa-minus"></i></button>
+              <input id="font-scale-range" class="font-scale-range" type="range" min="90" max="110" step="1" value="100" data-i18n-skip>
+              <button id="font-scale-plus" class="font-step-btn" type="button" data-i18n-skip><i class="fa fa-plus"></i></button>
+            </div>
+            <div class="font-scale-ends">
+              <span>90%</span>
+              <button id="font-scale-reset" class="font-scale-reset" type="button" data-i18n-skip>恢复 100%</button>
+              <span>110%</span>
             </div>
             <p id="font-scale-hint" class="style-hint" data-i18n-skip></p>
           </div>

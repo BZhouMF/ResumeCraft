@@ -902,8 +902,11 @@
   // 强调色只改章节标题/色带胶囊，默认（空值）时页面与旧版逐像素一致；
   // 字号用 zoom 缩放整页，物理尺寸不变，但会重新分页。
   var ACCENT_PRESETS = ['#2563EB', '#0F766E', '#B91C1C', '#7C3AED', '#C2410C', '#0369A1', '#4D7C0F'];
-  var FONT_SCALES = [0.92, 1, 1.08];
+  var FONT_SCALE_MIN = 0.9;
+  var FONT_SCALE_MAX = 1.1;
+  var FONT_SCALE_STEP = 0.01;
   var currentStyle = { accent: null, fontScale: 1 };
+  var fontScaleTimer = null;
   // 模板功能差异化：只有当前模板声明支持的能力才会出现在面板里
   var FEATURE_VALUES = { skillStyle: ['inline', 'columns'], dateStyle: ['dot', 'month'], experienceLayout: ['timeline'] };
   var currentFeatures = { skillStyle: '', dateStyle: '', experienceLayout: '' };
@@ -993,9 +996,75 @@
     var source = input && typeof input === 'object' ? input : {};
     var accent = String(source.accent || '').trim().toUpperCase();
     if (!/^#[0-9A-F]{6}$/.test(accent)) accent = null;
-    var scale = Number(source.fontScale);
-    if (!isFinite(scale) || FONT_SCALES.indexOf(scale) === -1) scale = 1;
+    var percent = Math.round(Number(source.fontScale) * 100);
+    var scale = isFinite(percent) && percent >= FONT_SCALE_MIN * 100 && percent <= FONT_SCALE_MAX * 100 ? percent / 100 : 1;
     return { accent: accent, fontScale: scale };
+  }
+
+  function fontScalePercent() {
+    return Math.round(currentStyle.fontScale * 100);
+  }
+
+  function renderFontScaleUI() {
+    var percent = fontScalePercent();
+    var minPercent = Math.round(FONT_SCALE_MIN * 100);
+    var maxPercent = Math.round(FONT_SCALE_MAX * 100);
+    var range = $('font-scale-range');
+    if (range) {
+      range.min = String(minPercent);
+      range.max = String(maxPercent);
+      range.step = String(Math.round(FONT_SCALE_STEP * 100));
+      range.value = String(percent);
+      range.style.setProperty('--fill', (((percent - minPercent) / (maxPercent - minPercent)) * 100) + '%');
+      range.setAttribute('aria-label', t('style.scaleAria', { n: percent }));
+    }
+    var value = $('font-scale-value');
+    if (value) value.textContent = percent + '%';
+    var minus = $('font-scale-minus');
+    if (minus) {
+      minus.disabled = percent <= minPercent;
+      minus.title = t('style.decrease');
+      minus.setAttribute('aria-label', t('style.decrease'));
+    }
+    var plus = $('font-scale-plus');
+    if (plus) {
+      plus.disabled = percent >= maxPercent;
+      plus.title = t('style.increase');
+      plus.setAttribute('aria-label', t('style.increase'));
+    }
+    var reset = $('font-scale-reset');
+    if (reset) {
+      reset.textContent = t('style.reset');
+      reset.disabled = percent === 100;
+    }
+  }
+
+  function cancelFontScaleCommit() {
+    if (!fontScaleTimer) return;
+    clearTimeout(fontScaleTimer);
+    fontScaleTimer = null;
+  }
+
+  // 滑杆拖动时先即时更新百分比，停下来 160ms 再落库并重排，避免每个像素都触发一次整页测量
+  function queueFontScale(value) {
+    cancelFontScaleCommit();
+    currentStyle = normalizeStyleState(Object.assign({}, currentStyle, { fontScale: value }));
+    renderFontScaleUI();
+    if (!activeManuscript()) return;
+    fontScaleTimer = setTimeout(commitFontScale, 160);
+  }
+
+  function commitFontScale() {
+    cancelFontScaleCommit();
+    if (!activeManuscript()) return;
+    commitActive(true);
+    schedulePreview(true);
+  }
+
+  function stepFontScale(delta) {
+    var percent = Math.round((currentStyle.fontScale + delta) * 100);
+    percent = Math.max(FONT_SCALE_MIN * 100, Math.min(FONT_SCALE_MAX * 100, percent));
+    setStyle({ fontScale: percent / 100 });
   }
 
   function readStyleSettings() {
@@ -1003,6 +1072,7 @@
   }
 
   function applyStyleSettings(style) {
+    cancelFontScaleCommit();
     currentStyle = normalizeStyleState(style);
     renderStylePanel();
   }
@@ -1036,12 +1106,7 @@
     if (valueEl) valueEl.textContent = currentStyle.accent || t('style.templateDefault');
     var colorInput = $('accent-color-input');
     if (colorInput && currentStyle.accent) colorInput.value = currentStyle.accent.toLowerCase();
-    var group = $('font-scale-group');
-    if (group) {
-      group.querySelectorAll('[data-scale]').forEach(function(button) {
-        button.classList.toggle('is-active', Number(button.getAttribute('data-scale')) === currentStyle.fontScale);
-      });
-    }
+    renderFontScaleUI();
     renderVariantRows();
     updateStyleHint();
   }
@@ -1058,6 +1123,7 @@
   }
 
   function setStyle(patch) {
+    cancelFontScaleCommit();
     currentStyle = normalizeStyleState(Object.assign({}, currentStyle, patch || {}));
     renderStylePanel();
     if (!activeManuscript()) return;
@@ -1069,6 +1135,7 @@
     var popover = $('style-popover');
     var btn = $('style-settings-btn');
     if (!popover) return;
+    if (fontScaleTimer) commitFontScale();
     popover.classList.add('hidden');
     if (btn) btn.setAttribute('aria-expanded', 'false');
   }
@@ -1097,14 +1164,17 @@
     if (colorInput) {
       colorInput.addEventListener('input', function() { setStyle({ accent: this.value }); });
     }
-    var scaleGroup = $('font-scale-group');
-    if (scaleGroup) {
-      scaleGroup.addEventListener('click', function(event) {
-        var target = event.target.closest('[data-scale]');
-        if (!target) return;
-        setStyle({ fontScale: Number(target.getAttribute('data-scale')) });
-      });
+    var scaleRange = $('font-scale-range');
+    if (scaleRange) {
+      scaleRange.addEventListener('input', function() { queueFontScale(Number(this.value) / 100); });
+      scaleRange.addEventListener('change', commitFontScale);
     }
+    var scaleMinus = $('font-scale-minus');
+    if (scaleMinus) scaleMinus.addEventListener('click', function() { stepFontScale(-FONT_SCALE_STEP); });
+    var scalePlus = $('font-scale-plus');
+    if (scalePlus) scalePlus.addEventListener('click', function() { stepFontScale(FONT_SCALE_STEP); });
+    var scaleReset = $('font-scale-reset');
+    if (scaleReset) scaleReset.addEventListener('click', function() { setStyle({ fontScale: 1 }); });
     var variantRows = $('variant-rows');
     if (variantRows) {
       variantRows.addEventListener('click', function(event) {

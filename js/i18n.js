@@ -334,6 +334,10 @@
 
     'style.templateDefault': { zh: '模板默认', en: 'Template default' },
     'style.fontHint': { zh: '调整字号会重新分页 · 当前 {n} 页', en: 'Text size reflows pages · {n} now' },
+    'style.scaleAria': { zh: '字号 {n}%', en: 'Text size {n}%' },
+    'style.decrease': { zh: '减小字号', en: 'Decrease text size' },
+    'style.increase': { zh: '增大字号', en: 'Increase text size' },
+    'style.reset': { zh: '恢复 100%', en: 'Reset to 100%' },
     'variant.default': { zh: '模板默认', en: 'Template default' },
     'variant.skill': { zh: '技能显示', en: 'Skills' },
     'variant.inline': { zh: '单行', en: 'Inline' },

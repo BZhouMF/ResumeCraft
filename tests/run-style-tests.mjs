@@ -154,6 +154,18 @@ try {
       pages: document.querySelectorAll('#preview-canvas .resume-page').length
     };
   };
+  window.__styleSetScale = function (value, commit) {
+    var range = document.getElementById('font-scale-range');
+    var setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+    setter.call(range, String(value));
+    range.dispatchEvent(new Event('input', { bubbles: true }));
+    if (commit !== false) range.dispatchEvent(new Event('change', { bubbles: true }));
+    return {
+      value: range.value,
+      readout: document.getElementById('font-scale-value').textContent.trim(),
+      fill: range.style.getPropertyValue('--fill')
+    };
+  };
   window.__styleExport = function () {
     return new Promise(function (res) {
       if (!window.__styleExportHooked) {
@@ -265,15 +277,24 @@ try {
     swatches: document.querySelectorAll('#accent-swatches [data-accent]').length,
     activeSwatches: document.querySelectorAll('#accent-swatches .accent-swatch.is-active').length,
     valueText: document.getElementById('accent-value').textContent.trim(),
-    scales: Array.from(document.querySelectorAll('#font-scale-group [data-scale]')).map(function (b) { return b.getAttribute('data-scale'); }),
-    activeScale: (document.querySelector('#font-scale-group .seg-btn.is-active') || {}).getAttribute ? document.querySelector('#font-scale-group .seg-btn.is-active').getAttribute('data-scale') : '',
+    range: (function () {
+      var r = document.getElementById('font-scale-range');
+      return { min: r.min, max: r.max, step: r.step, value: r.value };
+    })(),
+    scaleText: document.getElementById('font-scale-value').textContent.trim(),
+    resetText: document.getElementById('font-scale-reset').textContent.trim(),
+    minusDisabled: document.getElementById('font-scale-minus').disabled,
+    plusDisabled: document.getElementById('font-scale-plus').disabled,
     state: window.__styleState(),
     defaults: window.ResumeLayout.normalizeResumeData({ fullname: '旧稿' }).style
   })`, false);
   record('预览页眉有「样式」入口且面板默认收起', initial.hasButton && initial.hidden, '');
   record('色板含模板默认 + 7 个预设且默认选中默认项', initial.swatches === 8 && initial.activeSwatches === 1 && initial.valueText === '模板默认', initial.valueText);
-  record('字号为 92%/100%/108% 三档且默认 100%',
-    JSON.stringify(initial.scales) === JSON.stringify(['0.92', '1', '1.08']) && initial.activeScale === '1', initial.activeScale);
+  record('字号为 90%–110% 连续滑杆且默认 100%',
+    initial.range.min === '90' && initial.range.max === '110' && initial.range.step === '1' &&
+    initial.range.value === '100' && initial.scaleText === '100%' && initial.resetText === '恢复 100%' &&
+    !initial.minusDisabled && !initial.plusDisabled,
+    JSON.stringify(initial.range) + ' / ' + initial.scaleText);
   record('旧稿缺少 style 时回落为模板默认',
     initial.defaults && initial.defaults.accent === null && initial.defaults.fontScale === 1, JSON.stringify(initial.defaults));
   record('默认预览页不带强调色类与缩放',
@@ -315,13 +336,17 @@ try {
     !resetAccent.state.accentClass && resetAccent.state.titleColor === beforeAccent.titleColor,
     resetAccent.state.titleColor + ' / ' + resetAccent.value);
 
-  // 5. 字号：物理尺寸不变、内容重新分页
-  await evaluate(`document.querySelector('#font-scale-group [data-scale="1.08"]').click(); true`, false);
+  // 5. 字号：90%–110% 连续调节，物理尺寸不变、内容重新分页
+  const liveScale = await evaluate(`window.__styleSetScale(104, false)`, false);
+  record('拖动滑杆即时更新百分比读数',
+    liveScale.value === '104' && liveScale.readout === '104%' && liveScale.fill === '70%',
+    liveScale.value + ' / ' + liveScale.readout + ' / ' + liveScale.fill);
+  await evaluate(`document.getElementById('font-scale-range').dispatchEvent(new Event('change', { bubbles: true })); true`, false);
   await evaluate(`window.__styleWait()`, true);
-  const large = await evaluate(`({ state: window.__styleState(), hint: document.getElementById('font-scale-hint').textContent.trim(), total: document.getElementById('preview-page-badge').textContent.trim() })`, false);
-  record('A+ 档位给页根加 zoom=1.08 并反向补偿宽度',
-    large.state.zoom === '1.08' && Math.abs(parseFloat(large.state.width) - 740.74) < 0.1,
-    large.state.zoom + ' / ' + large.state.width);
+  const free = await evaluate(`({ state: window.__styleState(), hint: document.getElementById('font-scale-hint').textContent.trim(), total: document.getElementById('preview-page-badge').textContent.trim() })`, false);
+  record('任意 104% 字号给页根加 zoom=1.04 并反向补偿宽度',
+    free.state.zoom === '1.04' && Math.abs(parseFloat(free.state.width) - 769.23) < 0.1,
+    free.state.zoom + ' / ' + free.state.width);
   record('缩放后页面物理尺寸仍是 800×1123（与预览框等大）',
     (await evaluate(`(function(){
       var p=document.querySelector('#preview-canvas .resume-page');
@@ -329,30 +354,58 @@ try {
       var pr=p.getBoundingClientRect(), fr=f.getBoundingClientRect();
       return (Math.abs(pr.width-fr.width)<1 && Math.abs(pr.height-fr.height)<1) ? '800x1123' : Math.round(pr.width)+'x'+Math.round(pr.height);
     })()`, false)) === '800x1123', '');
-  record('字号提示同步当前页数', large.hint.indexOf('当前') !== -1 && large.hint.indexOf('页') !== -1, large.hint);
+  record('字号提示同步当前页数', free.hint.indexOf('当前') !== -1 && free.hint.indexOf('页') !== -1, free.hint);
 
-  await evaluate(`document.querySelector('#font-scale-group [data-scale="0.92"]').click(); true`, false);
+  await evaluate(`document.getElementById('font-scale-plus').click(); true`, false);
   await evaluate(`window.__styleWait()`, true);
-  const small = await evaluate(`window.__styleState()`, false);
-  record('A− 档位给页根加 zoom=0.92', small.zoom === '0.92', small.zoom);
+  const stepped = await evaluate(`({ state: window.__styleState(), readout: document.getElementById('font-scale-value').textContent.trim() })`, false);
+  record('A+ 按 1% 步进到 105%',
+    stepped.state.zoom === '1.05' && stepped.readout === '105%', stepped.state.zoom + ' / ' + stepped.readout);
 
+  await evaluate(`window.__styleSetScale(110, true)`, false);
+  await evaluate(`window.__styleWait()`, true);
+  const maxScale = await evaluate(`({ state: window.__styleState(), readout: document.getElementById('font-scale-value').textContent.trim(), plusDisabled: document.getElementById('font-scale-plus').disabled })`, false);
+  record('滑到 110% 上限时 A+ 禁用',
+    maxScale.state.zoom === '1.1' && maxScale.readout === '110%' && maxScale.plusDisabled,
+    maxScale.state.zoom + ' / ' + maxScale.readout);
+
+  await evaluate(`window.__styleSetScale(90, true)`, false);
+  await evaluate(`window.__styleWait()`, true);
+  const minScale = await evaluate(`({ state: window.__styleState(), readout: document.getElementById('font-scale-value').textContent.trim(), minusDisabled: document.getElementById('font-scale-minus').disabled })`, false);
+  record('滑到 90% 下限时 A− 禁用',
+    minScale.state.zoom === '0.9' && minScale.readout === '90%' && minScale.minusDisabled,
+    minScale.state.zoom + ' / ' + minScale.readout);
+
+  await evaluate(`document.getElementById('font-scale-reset').click(); true`, false);
+  await evaluate(`window.__styleWait()`, true);
+  const resetScale = await evaluate(`({ state: window.__styleState(), readout: document.getElementById('font-scale-value').textContent.trim(), value: document.getElementById('font-scale-range').value })`, false);
+  record('「恢复 100%」清掉缩放并复位滑杆',
+    !resetScale.state.zoom && resetScale.readout === '100%' && resetScale.value === '100',
+    resetScale.state.zoom + ' / ' + resetScale.readout);
+
+  await evaluate(`window.__styleSetScale(104, true)`, false);
+  await evaluate(`window.__styleWait()`, true);
   const engineCounts = await evaluate(`Promise.all([
-    window.__styleRun({ style: { fontScale: 0.92 } }),
+    window.__styleRun({ style: { fontScale: 0.9 } }),
     window.__styleRun({ style: { fontScale: 1 } }),
-    window.__styleRun({ style: { fontScale: 1.08 } })
+    window.__styleRun({ style: { fontScale: 1.1 } })
   ]).then(function (list) { return list.map(function (item) { return { pages: item.pages, rect: item.rect }; }); })`, true);
-  record('字号越大页数不减少（0.92 ≤ 1 ≤ 1.08）',
+  record('字号越大页数不减少（0.9 ≤ 1 ≤ 1.1）',
     engineCounts[0].pages <= engineCounts[1].pages && engineCounts[1].pages <= engineCounts[2].pages,
     engineCounts.map((item) => item.pages).join(' / '));
   record('引擎侧缩放后页框物理尺寸保持 800×1123',
     engineCounts.every((item) => item.rect === '800x1123'), engineCounts.map((item) => item.rect).join(' / '));
+  const invalidScale = await evaluate(`window.__styleRun({ style: { fontScale: 1.3 } })`, true);
+  record('越界字号回落为 100%',
+    !invalidScale.zoom && invalidScale.pages === engineCounts[1].pages,
+    invalidScale.zoom + ' / ' + invalidScale.pages);
 
   // 6. 样式落库与不串稿
   const exportAfter = JSON.parse(await evaluate(`window.__styleExport()`, true));
   const activeName = await evaluate(`document.getElementById('editor-manuscript-name').textContent.trim()`, false);
   const entry = exportAfter.manuscripts.filter((item) => item.name === activeName)[0];
   record('导出 JSON 保存 style（accent/fontScale）',
-    Boolean(entry) && entry.data.style && entry.data.style.accent === null && entry.data.style.fontScale === 0.92,
+    Boolean(entry) && entry.data.style && entry.data.style.accent === null && entry.data.style.fontScale === 1.04,
     JSON.stringify(entry && entry.data.style));
 
   const otherName = await evaluate(`(function () {
@@ -362,11 +415,13 @@ try {
     return other ? other.querySelector('.manuscript-name').textContent.trim() : '';
   })()`, false);
   const switched = await evaluate(`window.__styleSwitchTo(${JSON.stringify(otherName)})`, true);
-  const otherState = await evaluate(`({ scale: (document.querySelector('#font-scale-group .seg-btn.is-active') || {}).getAttribute, state: window.__styleState() })`, false);
-  record('另一份稿不继承字号（样式不串稿）', switched && otherState.state.zoom === '', otherState.state.zoom);
+  const otherState = await evaluate(`({ scale: document.getElementById('font-scale-range').value, state: window.__styleState() })`, false);
+  record('另一份稿不继承字号（样式不串稿）', switched && otherState.state.zoom === '' && otherState.scale === '100', otherState.state.zoom + ' / ' + otherState.scale);
   await evaluate(`window.__styleSwitchTo(${JSON.stringify(activeName)})`, true);
-  const backState = await evaluate(`({ zoom: window.__styleState().zoom, active: document.querySelector('#font-scale-group .seg-btn.is-active').getAttribute('data-scale') })`, false);
-  record('切回原稿件恢复字号档位', backState.zoom === '0.92' && backState.active === '0.92', backState.zoom + ' / ' + backState.active);
+  const backState = await evaluate(`({ zoom: window.__styleState().zoom, value: document.getElementById('font-scale-range').value, readout: document.getElementById('font-scale-value').textContent.trim() })`, false);
+  record('切回原稿件恢复 104% 字号',
+    backState.zoom === '1.04' && backState.value === '104' && backState.readout === '104%',
+    backState.zoom + ' / ' + backState.value + ' / ' + backState.readout);
 
   // 7. 色带模板：强调色改底色，浅色自动换深色文字
   const bandDark = await evaluate(`window.__styleRun({ templateId: '3', style: { accent: '#B91C1C' } })`, true);
@@ -382,7 +437,7 @@ try {
     bandDefault.bandBg === 'rgb(111, 78, 55)' && !bandDefault.accentClass, bandDefault.bandBg);
 
   // 8. PDF 截图尺寸：带缩放的页面仍是 1600×2246
-  const capture = await evaluate(`window.__styleRun({ style: { fontScale: 0.92, accent: '#0F766E' } }).then(function () { return window.__styleCapture(); })`, true);
+  const capture = await evaluate(`window.__styleRun({ style: { fontScale: 1.04, accent: '#0F766E' } }).then(function () { return window.__styleCapture(); })`, true);
   record('带强调色与字号的页面截图输出 1600×2246', capture === '1600x2246', capture);
 
   // 9. 英文文案
@@ -391,12 +446,18 @@ try {
   const enState = await evaluate(`({
     button: document.getElementById('style-settings-btn').textContent.trim(),
     labels: Array.from(document.querySelectorAll('#style-popover .style-label')).map(function (el) { return el.textContent.trim(); }),
-    value: document.getElementById('accent-value').textContent.trim()
+    value: document.getElementById('accent-value').textContent.trim(),
+    scale: document.getElementById('font-scale-value').textContent.trim(),
+    reset: document.getElementById('font-scale-reset').textContent.trim(),
+    resetDisabled: document.getElementById('font-scale-reset').disabled
   })`, false);
   record('英文界面：样式入口与分组标题翻译',
     enState.button === 'Style' && enState.labels.join(',') === 'Accent color,Text size,Layout',
     enState.button + ' / ' + enState.labels.join(','));
   record('英文界面：默认色值文案翻译', enState.value === 'Template default', enState.value);
+  record('英文界面：字号读数与重置按钮翻译',
+    enState.scale === '104%' && enState.reset === 'Reset to 100%' && !enState.resetDisabled,
+    enState.scale + ' / ' + enState.reset);
   await evaluate(`document.querySelector('.lang-option[data-lang="zh"]').click(); true`, false);
   await sleep(500);
   const zhBack = await evaluate(`document.getElementById('accent-value').textContent.trim()`, false);
