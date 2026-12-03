@@ -282,6 +282,8 @@ try {
       return { min: r.min, max: r.max, step: r.step, value: r.value };
     })(),
     scaleText: document.getElementById('font-scale-value').textContent.trim(),
+    rangeMinLabel: document.getElementById('font-scale-min-label').textContent.trim(),
+    rangeMaxLabel: document.getElementById('font-scale-max-label').textContent.trim(),
     resetText: document.getElementById('font-scale-reset').textContent.trim(),
     minusDisabled: document.getElementById('font-scale-minus').disabled,
     plusDisabled: document.getElementById('font-scale-plus').disabled,
@@ -290,11 +292,12 @@ try {
   })`, false);
   record('预览页眉有「样式」入口且面板默认收起', initial.hasButton && initial.hidden, '');
   record('色板含模板默认 + 7 个预设且默认选中默认项', initial.swatches === 8 && initial.activeSwatches === 1 && initial.valueText === '模板默认', initial.valueText);
-  record('字号为 90%–110% 连续滑杆且默认 100%',
-    initial.range.min === '90' && initial.range.max === '110' && initial.range.step === '1' &&
-    initial.range.value === '100' && initial.scaleText === '100%' && initial.resetText === '恢复 100%' &&
-    !initial.minusDisabled && !initial.plusDisabled,
-    JSON.stringify(initial.range) + ' / ' + initial.scaleText);
+  record('字号为 50%–150% 连续滑杆且默认 100%',
+    initial.range.min === '50' && initial.range.max === '150' && initial.range.step === '1' &&
+    initial.range.value === '100' && initial.scaleText === '100%' &&
+    initial.rangeMinLabel === '50%' && initial.rangeMaxLabel === '150%' &&
+    initial.resetText === '恢复 100%' && !initial.minusDisabled && !initial.plusDisabled,
+    JSON.stringify(initial.range) + ' / ' + initial.scaleText + ' / ' + initial.rangeMinLabel + '–' + initial.rangeMaxLabel);
   record('旧稿缺少 style 时回落为模板默认',
     initial.defaults && initial.defaults.accent === null && initial.defaults.fontScale === 1, JSON.stringify(initial.defaults));
   record('默认预览页不带强调色类与缩放',
@@ -336,10 +339,10 @@ try {
     !resetAccent.state.accentClass && resetAccent.state.titleColor === beforeAccent.titleColor,
     resetAccent.state.titleColor + ' / ' + resetAccent.value);
 
-  // 5. 字号：90%–110% 连续调节，物理尺寸不变、内容重新分页
+  // 5. 字号：50%–150% 连续调节，物理尺寸不变、内容重新分页
   const liveScale = await evaluate(`window.__styleSetScale(104, false)`, false);
   record('拖动滑杆即时更新百分比读数',
-    liveScale.value === '104' && liveScale.readout === '104%' && liveScale.fill === '70%',
+    liveScale.value === '104' && liveScale.readout === '104%' && liveScale.fill === '54%',
     liveScale.value + ' / ' + liveScale.readout + ' / ' + liveScale.fill);
   await evaluate(`document.getElementById('font-scale-range').dispatchEvent(new Event('change', { bubbles: true })); true`, false);
   await evaluate(`window.__styleWait()`, true);
@@ -362,19 +365,21 @@ try {
   record('A+ 按 1% 步进到 105%',
     stepped.state.zoom === '1.05' && stepped.readout === '105%', stepped.state.zoom + ' / ' + stepped.readout);
 
-  await evaluate(`window.__styleSetScale(110, true)`, false);
+  await evaluate(`window.__styleSetScale(150, true)`, false);
   await evaluate(`window.__styleWait()`, true);
   const maxScale = await evaluate(`({ state: window.__styleState(), readout: document.getElementById('font-scale-value').textContent.trim(), plusDisabled: document.getElementById('font-scale-plus').disabled })`, false);
-  record('滑到 110% 上限时 A+ 禁用',
-    maxScale.state.zoom === '1.1' && maxScale.readout === '110%' && maxScale.plusDisabled,
-    maxScale.state.zoom + ' / ' + maxScale.readout);
+  record('滑到 150% 上限时 A+ 禁用',
+    maxScale.state.zoom === '1.5' && Math.abs(parseFloat(maxScale.state.width) - 533.33) < 0.1 &&
+    maxScale.readout === '150%' && maxScale.plusDisabled,
+    maxScale.state.zoom + ' / ' + maxScale.state.width + ' / ' + maxScale.readout);
 
-  await evaluate(`window.__styleSetScale(90, true)`, false);
+  await evaluate(`window.__styleSetScale(50, true)`, false);
   await evaluate(`window.__styleWait()`, true);
   const minScale = await evaluate(`({ state: window.__styleState(), readout: document.getElementById('font-scale-value').textContent.trim(), minusDisabled: document.getElementById('font-scale-minus').disabled })`, false);
-  record('滑到 90% 下限时 A− 禁用',
-    minScale.state.zoom === '0.9' && minScale.readout === '90%' && minScale.minusDisabled,
-    minScale.state.zoom + ' / ' + minScale.readout);
+  record('滑到 50% 下限时 A− 禁用',
+    minScale.state.zoom === '0.5' && parseFloat(minScale.state.width) === 1600 &&
+    minScale.readout === '50%' && minScale.minusDisabled,
+    minScale.state.zoom + ' / ' + minScale.state.width + ' / ' + minScale.readout);
 
   await evaluate(`document.getElementById('font-scale-reset').click(); true`, false);
   await evaluate(`window.__styleWait()`, true);
@@ -385,20 +390,29 @@ try {
 
   await evaluate(`window.__styleSetScale(104, true)`, false);
   await evaluate(`window.__styleWait()`, true);
-  const engineCounts = await evaluate(`Promise.all([
-    window.__styleRun({ style: { fontScale: 0.9 } }),
-    window.__styleRun({ style: { fontScale: 1 } }),
-    window.__styleRun({ style: { fontScale: 1.1 } })
-  ]).then(function (list) { return list.map(function (item) { return { pages: item.pages, rect: item.rect }; }); })`, true);
-  record('字号越大页数不减少（0.9 ≤ 1 ≤ 1.1）',
+  const engineCounts = await evaluate(`window.__styleRun({ style: { fontScale: 0.5 } }).then(function (a) {
+    return window.__styleRun({ style: { fontScale: 1 } }).then(function (b) {
+      return window.__styleRun({ style: { fontScale: 1.5 } }).then(function (c) {
+        return [a, b, c].map(function (item) { return { pages: item.pages, rect: item.rect, zoom: item.zoom }; });
+      });
+    });
+  })`, true);
+  record('字号越大页数不减少（0.5 ≤ 1 ≤ 1.5）',
     engineCounts[0].pages <= engineCounts[1].pages && engineCounts[1].pages <= engineCounts[2].pages,
     engineCounts.map((item) => item.pages).join(' / '));
+  record('引擎接受 50% 与 150% 两端缩放',
+    engineCounts[0].zoom === '0.5' && engineCounts[1].zoom === '' && engineCounts[2].zoom === '1.5',
+    engineCounts.map((item) => item.zoom || '1').join(' / '));
   record('引擎侧缩放后页框物理尺寸保持 800×1123',
     engineCounts.every((item) => item.rect === '800x1123'), engineCounts.map((item) => item.rect).join(' / '));
-  const invalidScale = await evaluate(`window.__styleRun({ style: { fontScale: 1.3 } })`, true);
-  record('越界字号回落为 100%',
-    !invalidScale.zoom && invalidScale.pages === engineCounts[1].pages,
-    invalidScale.zoom + ' / ' + invalidScale.pages);
+  const invalidScale = await evaluate(`window.__styleRun({ style: { fontScale: 0.4 } }).then(function (a) {
+    return window.__styleRun({ style: { fontScale: 1.6 } }).then(function (b) {
+      return [a, b].map(function (item) { return { zoom: item.zoom, pages: item.pages }; });
+    });
+  })`, true);
+  record('越界字号（<50% / >150%）回落为 100%',
+    invalidScale.every((item) => !item.zoom && item.pages === engineCounts[1].pages),
+    invalidScale.map((item) => (item.zoom || '1') + '/' + item.pages).join(' '));
 
   // 6. 样式落库与不串稿
   const exportAfter = JSON.parse(await evaluate(`window.__styleExport()`, true));
@@ -437,8 +451,8 @@ try {
     bandDefault.bandBg === 'rgb(111, 78, 55)' && !bandDefault.accentClass, bandDefault.bandBg);
 
   // 8. PDF 截图尺寸：带缩放的页面仍是 1600×2246
-  const capture = await evaluate(`window.__styleRun({ style: { fontScale: 1.04, accent: '#0F766E' } }).then(function () { return window.__styleCapture(); })`, true);
-  record('带强调色与字号的页面截图输出 1600×2246', capture === '1600x2246', capture);
+  const capture = await evaluate(`window.__styleRun({ style: { fontScale: 1.5, accent: '#0F766E' } }).then(function () { return window.__styleCapture(); })`, true);
+  record('带强调色与 150% 字号的页面截图输出 1600×2246', capture === '1600x2246', capture);
 
   // 9. 英文文案
   await evaluate(`document.querySelector('.lang-option[data-lang="en"]').click(); true`, false);

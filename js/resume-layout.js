@@ -212,14 +212,14 @@
     };
   }
 
-  // C10 样式自定义：只接受 #RRGGBB 强调色与 0.9–1.1 的字号缩放；
+  // C10 样式自定义：只接受 #RRGGBB 强调色与 0.5–1.5 的字号缩放；
   // 非法值一律回落到「模板默认」，保证旧稿、坏数据与手工改过的 JSON 都能安全排版。
   function normalizeStyle(input) {
     var source = input && typeof input === 'object' ? input : {};
     var accent = text(source.accent).toUpperCase();
     if (!/^#[0-9A-F]{6}$/.test(accent)) accent = null;
     var scale = Number(source.fontScale);
-    if (!isFinite(scale) || scale < 0.9 || scale > 1.1) scale = 1;
+    if (!isFinite(scale) || scale < 0.5 || scale > 1.5) scale = 1;
     scale = Math.round(scale * 100) / 100;
     return { accent: accent, fontScale: scale };
   }

@@ -902,8 +902,8 @@
   // 强调色只改章节标题/色带胶囊，默认（空值）时页面与旧版逐像素一致；
   // 字号用 zoom 缩放整页，物理尺寸不变，但会重新分页。
   var ACCENT_PRESETS = ['#2563EB', '#0F766E', '#B91C1C', '#7C3AED', '#C2410C', '#0369A1', '#4D7C0F'];
-  var FONT_SCALE_MIN = 0.9;
-  var FONT_SCALE_MAX = 1.1;
+  var FONT_SCALE_MIN = 0.5;
+  var FONT_SCALE_MAX = 1.5;
   var FONT_SCALE_STEP = 0.01;
   var currentStyle = { accent: null, fontScale: 1 };
   var fontScaleTimer = null;
@@ -1037,6 +1037,10 @@
       reset.textContent = t('style.reset');
       reset.disabled = percent === 100;
     }
+    var minLabel = $('font-scale-min-label');
+    if (minLabel) minLabel.textContent = minPercent + '%';
+    var maxLabel = $('font-scale-max-label');
+    if (maxLabel) maxLabel.textContent = maxPercent + '%';
   }
 
   function cancelFontScaleCommit() {

@@ -241,7 +241,7 @@ try {
   // 以前缩小字号后内容矩形变小、填充率跌到 0.72 以下，会误触匀布把 14 个侧栏块拉开。
   const template4Scales = await evaluate(`(async function () {
     var out = {};
-    var scales = [1, 0.95, 0.9, 1.04, 1.1];
+    var scales = [1, 0.5, 0.9, 1.04, 1.5];
     for (var i = 0; i < scales.length; i += 1) {
       var scale = scales[i];
       var data = Object.assign({}, window.__sd.template4, { style: { fontScale: scale } });
@@ -259,12 +259,18 @@ try {
     }
     return out;
   })()`, true);
-  const scaleKeys = ['1', '0.95', '0.9', '1.04', '1.1'];
+  const scaleKeys = ['1', '0.5', '0.9', '1.04'];
   const baseFill = template4Scales['1'].fill;
-  record('模板 4 在 90–110 字号下侧栏密度判定一致且按 100% 基线算填充率',
+  record('模板 4 在 50%–104% 字号下侧栏密度判定一致且按 100% 基线算填充率',
     scaleKeys.every((key) => template4Scales[key].air === false && template4Scales[key].attr === null) &&
     scaleKeys.every((key) => Math.abs(template4Scales[key].fill - baseFill) < 0.002),
     scaleKeys.map((key) => key + ':fill=' + template4Scales[key].fill + '/air=' + template4Scales[key].attr).join(' '));
+  record('模板 4 在 150% 分页后侧栏间隙仍受控',
+    template4Scales['1.5'].pages >= 2 &&
+    template4Scales['1.5'].gaps.length >= 8 &&
+    template4Scales['1.5'].maxGap <= 20,
+    'pages=' + template4Scales['1.5'].pages + ' air=' + template4Scales['1.5'].attr +
+    ' gaps=' + template4Scales['1.5'].gaps.join('/') + ' max=' + template4Scales['1.5'].maxGap);
   record('模板 4 缩到 90% 时荣誉 / 证书间距不被拉宽',
     template4Scales['0.9'].justify !== 'space-between' &&
     template4Scales['0.9'].gaps.length >= 10 &&
@@ -275,7 +281,7 @@ try {
   // 2c. 全模板口径：填充率必须按 100% 基线测量，不能随字号缩放漂移
   const scaleMatrix = await evaluate(`(async function () {
     var ids = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13', '14'];
-    var scales = [1, 0.9, 1.1];
+    var scales = [1, 0.5, 1.5];
     var out = {};
     for (var i = 0; i < ids.length; i += 1) {
       out[ids[i]] = [];
@@ -293,7 +299,7 @@ try {
       return Math.max.apply(null, values) - Math.min.apply(null, values) < 0.002;
     }),
     Object.keys(scaleMatrix).map((id) => id + ':' + scaleMatrix[id].map((item) => item.fill).join('/')).join(' '));
-  record('14 套模板在 90 / 100 / 110 字号下密度判定一致',
+  record('14 套模板在 50 / 100 / 150 字号下密度判定一致',
     Object.keys(scaleMatrix).every((id) => scaleMatrix[id][0].air === scaleMatrix[id][1].air &&
       scaleMatrix[id][0].air === scaleMatrix[id][2].air),
     Object.keys(scaleMatrix).map((id) => id + ':' + scaleMatrix[id].map((item) => item.air ? 'air' : 'normal').join('/')).join(' '));
