@@ -1429,13 +1429,71 @@
       }
       var lastRect = blocks[blocks.length - 1].getBoundingClientRect();
       var contentHeight = lastRect.bottom - firstRect.top;
+      var distribute = contentHeight / available < SIDEBAR_AIR_THRESHOLD;
+      // 匀布时记录 100% 字号下的块间距。低字号下整页高度不变，若继续用
+      // space-between 吃掉全部余量，间距不会跟着字号缩小，荣誉/证书会被拉开。
+      // 用这个基线间距做上限后，低字号只保留与文字同比例的间距，余量留在底部。
+      var airGap = null;
+      if (distribute && blocks.length > 1) {
+        slot.setAttribute('data-sidebar-fill', 'air');
+        var airRects = blocks.map(function(block) {
+          return block.getBoundingClientRect();
+        });
+        var airGaps = [];
+        for (var i = 1; i < airRects.length; i += 1) {
+          airGaps.push(airRects[i].top - airRects[i - 1].bottom);
+        }
+        airGap = airGaps.reduce(function(sum, gap) { return sum + gap; }, 0) / airGaps.length;
+        if (!(airGap > 0)) airGap = null;
+      }
       return {
         ratio: contentHeight / available,
         available: available,
         contentHeight: contentHeight,
         blocks: blocks.length,
-        distribute: contentHeight / available < SIDEBAR_AIR_THRESHOLD
+        airGap: airGap,
+        distribute: distribute
       };
+    } finally {
+      host.remove();
+    }
+  }
+
+  // 低字号下 space-between 的余量不会随 zoom 缩小。按 100% 基线的间距上限
+  // 反向补一段底部留白，让块间距和文字保持同一比例，而不是把荣誉/证书摊满整列。
+  // 实际页面此时还没挂到文档上，必须克隆到离屏 host 里量当前缩放后的高度。
+  function capSidebarAirGap(slot, page, baselineGap) {
+    slot.style.removeProperty('padding-bottom');
+    var scale = Number(page.style.zoom) || 1;
+    if (!(scale < 1) || !(baselineGap > 0)) return;
+    var host = document.createElement('div');
+    host.setAttribute('aria-hidden', 'true');
+    host.style.cssText = 'position:fixed;left:-20000px;top:0;width:' + PAGE_WIDTH +
+      'px;visibility:hidden;pointer-events:none;z-index:-1;';
+    var clone = page.cloneNode(true);
+    var cloneSlot = clone.querySelector('[data-slot="sidebar"]');
+    if (!cloneSlot) return;
+    cloneSlot.setAttribute('data-sidebar-fill', 'air');
+    cloneSlot.style.removeProperty('padding-bottom');
+    host.appendChild(clone);
+    document.body.appendChild(host);
+    try {
+      var blocks = Array.prototype.slice.call(cloneSlot.children).filter(function(node) {
+        return node.classList && node.classList.contains('resume-block');
+      });
+      if (blocks.length < 2) return;
+      var available = cloneSlot.getBoundingClientRect().height;
+      var contentHeight = blocks.reduce(function(sum, block) {
+        return sum + block.getBoundingClientRect().height;
+      }, 0);
+      var gapCount = blocks.length - 1;
+      var free = available - contentHeight;
+      var actualGap = free / gapCount;
+      var maxGap = baselineGap * scale;
+      if (actualGap <= maxGap + 0.5) return;
+      var padding = free - maxGap * gapCount;
+      if (padding <= 0) return;
+      slot.style.paddingBottom = (padding / scale).toFixed(2) + 'px';
     } finally {
       host.remove();
     }
@@ -1446,10 +1504,15 @@
     var page = pageElements[0];
     var slot = page.querySelector('[data-slot="sidebar"]');
     if (!slot) return null;
+    // 每次重新测量前先清掉上一轮留下的匀布状态，避免克隆页把 padding 带进基线。
+    slot.removeAttribute('data-sidebar-fill');
+    slot.style.removeProperty('padding-bottom');
     var measurement = measureSidebarFill(page);
     if (!measurement) return null;
-    if (measurement.distribute) slot.setAttribute('data-sidebar-fill', 'air');
-    else slot.removeAttribute('data-sidebar-fill');
+    if (measurement.distribute) {
+      slot.setAttribute('data-sidebar-fill', 'air');
+      capSidebarAirGap(slot, page, measurement.airGap);
+    }
     return measurement;
   }
 
@@ -1552,7 +1615,8 @@
           sidebarBlocks: blockPlan.sidebar.length,
           sidebarOverflowBlocks: sidebarOverflow.length,
           sidebarFillRatio: sidebarFill ? Number(sidebarFill.ratio.toFixed(3)) : null,
-          sidebarAir: Boolean(sidebarFill && sidebarFill.distribute)
+          sidebarAir: Boolean(sidebarFill && sidebarFill.distribute),
+          sidebarAirGap: sidebarFill && sidebarFill.airGap ? Number(sidebarFill.airGap.toFixed(2)) : null
         }
       };
     } finally {

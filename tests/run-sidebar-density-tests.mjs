@@ -304,6 +304,38 @@ try {
       scaleMatrix[id][0].air === scaleMatrix[id][2].air),
     Object.keys(scaleMatrix).map((id) => id + ':' + scaleMatrix[id].map((item) => item.air ? 'air' : 'normal').join('/')).join(' '));
 
+  // 2d. 低字号下空格不能继续吃满整列：间距应按 100% 基线等比缩小，
+  // 否则荣誉/证书的每条都会像被拆到整页高度上一样拉开。
+  const lowScaleAir = await evaluate(`(async function () {
+    var ids = ['1', '3', '7', '8', '12', '13'];
+    var out = {};
+    for (var i = 0; i < ids.length; i += 1) {
+      var id = ids[i];
+      var base = await window.__sd.render(window.__sd.sparse, id);
+      var baseGeom = window.__sd.geom(base.pages[0].cloneNode(true));
+      var small = await window.__sd.render(Object.assign({}, window.__sd.sparse, {
+        style: { fontScale: 0.5 }
+      }), id);
+      var smallGeom = window.__sd.geom(small.pages[0].cloneNode(true));
+      out[id] = {
+        air: small.stats.sidebarAir,
+        baseMax: baseGeom && baseGeom.gaps.length ? Math.max.apply(null, baseGeom.gaps) : 0,
+        smallMax: smallGeom && smallGeom.gaps.length ? Math.max.apply(null, smallGeom.gaps) : 0,
+        smallScroll: smallGeom ? smallGeom.scrollH : 0,
+        smallSlot: smallGeom ? smallGeom.slotH : 0
+      };
+    }
+    return out;
+  })()`, true);
+  record('低字号下侧栏间距按 100% 基线等比收缩',
+    Object.keys(lowScaleAir).every((id) => lowScaleAir[id].air === true &&
+      lowScaleAir[id].smallMax <= lowScaleAir[id].baseMax * 0.5 + 2.5),
+    Object.keys(lowScaleAir).map((id) => id + ':base=' + lowScaleAir[id].baseMax +
+      '/50%=' + lowScaleAir[id].smallMax).join(' '));
+  record('低字号侧栏收缩间距后不溢出',
+    Object.keys(lowScaleAir).every((id) => lowScaleAir[id].smallScroll <= lowScaleAir[id].smallSlot + 1),
+    Object.keys(lowScaleAir).map((id) => id + ':' + lowScaleAir[id].smallScroll + '/' + lowScaleAir[id].smallSlot).join(' '));
+
   // 3. 侧栏内容够满时不介入
   const dense13 = await evaluate(`(async function () {
     var result = await window.__sd.render(window.__sd.dense, '13');
