@@ -1197,7 +1197,13 @@
     host.setAttribute('aria-hidden', 'true');
     host.style.cssText = 'position:fixed;left:-20000px;top:0;width:' + PAGE_WIDTH +
       'px;visibility:hidden;pointer-events:none;z-index:-1;';
-    host.appendChild(page.cloneNode(true));
+    // 密度必须在 100% 字号下判定：直接量当前页面时，缩小字号会让内容矩形变小，
+    // 把本来不算空的侧栏误判成「偏空」并触发匀布，表现为荣誉/证书之间突然拉大间距。
+    var clone = page.cloneNode(true);
+    clone.style.zoom = '';
+    clone.style.width = PAGE_WIDTH + 'px';
+    clone.style.height = PAGE_HEIGHT + 'px';
+    host.appendChild(clone);
     document.body.appendChild(host);
     try {
       var slot = host.querySelector('[data-slot="sidebar"]');
@@ -1205,7 +1211,7 @@
       var blocks = Array.prototype.slice.call(slot.children).filter(function(node) {
         return node.classList && node.classList.contains('resume-block');
       });
-      var available = slot.clientHeight;
+      var available = slot.getBoundingClientRect().height;
       if (!available) return null;
       if (blocks.length < SIDEBAR_AIR_MIN_BLOCKS) {
         return { ratio: 1, available: available, blocks: blocks.length, distribute: false };

@@ -3,13 +3,14 @@
 // 覆盖：稀疏侧栏命中匀布、几何（贴底 / 间距均匀 / 不重叠 / 不溢出）、
 //       横排侧栏跳过、内容够满时不介入、中英文一致、重复渲染稳定。
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const testsDir = dirname(fileURLToPath(import.meta.url));
 const projectRoot = resolve(testsDir, '..');
+const fixturePath = join(projectRoot, 'test-img', '工作台测试稿', 'ResumeCraft-模板测试稿-28份.json');
 const chromePath = process.env.CHROME_PATH || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
 const profileDir = mkdtempSync(join(tmpdir(), 'resume-sidebar-density-'));
 const port = 10000 + Math.floor(Math.random() * 50000);
@@ -21,6 +22,17 @@ if (!existsSync(chromePath)) {
   console.error(`找不到 Chrome：${chromePath}；可通过 CHROME_PATH 指定可执行文件`);
   process.exit(1);
 }
+if (!existsSync(fixturePath)) {
+  console.error(`找不到测试稿：${fixturePath}`);
+  process.exit(1);
+}
+const fixture = JSON.parse(readFileSync(fixturePath, 'utf8'));
+const template4ShortManuscript = fixture.manuscripts.filter((item) => item.id === 'test-short-4')[0];
+if (!template4ShortManuscript) {
+  console.error('测试稿里找不到 test-short-4（墨金商务单页）');
+  process.exit(1);
+}
+const template4Short = template4ShortManuscript.data;
 
 const chrome = spawn(chromePath, [
   '--headless=new',
@@ -115,6 +127,7 @@ try {
       certificates: '大学英语六级 (CET-6)',
       selfIntro: '做事踏实，习惯把问题拆到最小再逐项落实。'
     },
+    template4: ${JSON.stringify(template4Short)},
     dense: null,
     geom: function (page) {
       var host = document.createElement('div');
@@ -223,6 +236,67 @@ try {
   record('色带 / 横排侧栏（模板 2 / 5 / 9 / 10 / 11 / 14）不介入', ['2', '5', '9', '10', '11', '14'].every((id) =>
     perTemplate[id] && perTemplate[id].air === null),
     ['2', '5', '9', '10', '11', '14'].map((id) => id + ':' + (perTemplate[id] && perTemplate[id].air)).join(' '));
+
+  // 2b. 字号缩放不能改变密度判定：模板 4 在 100% 时填充率 0.721（刚好不匀布），
+  // 以前缩小字号后内容矩形变小、填充率跌到 0.72 以下，会误触匀布把 14 个侧栏块拉开。
+  const template4Scales = await evaluate(`(async function () {
+    var out = {};
+    var scales = [1, 0.95, 0.9, 1.04, 1.1];
+    for (var i = 0; i < scales.length; i += 1) {
+      var scale = scales[i];
+      var data = Object.assign({}, window.__sd.template4, { style: { fontScale: scale } });
+      var result = await window.__sd.render(data, '4');
+      var geom = window.__sd.geom(result.pages[0].cloneNode(true));
+      out[String(scale)] = {
+        fill: result.stats.sidebarFillRatio,
+        air: result.stats.sidebarAir,
+        attr: geom ? geom.air : null,
+        justify: geom ? geom.justify : '',
+        gaps: geom ? geom.gaps : [],
+        maxGap: geom && geom.gaps.length ? Math.max.apply(null, geom.gaps) : 0,
+        pages: result.pages.length
+      };
+    }
+    return out;
+  })()`, true);
+  const scaleKeys = ['1', '0.95', '0.9', '1.04', '1.1'];
+  const baseFill = template4Scales['1'].fill;
+  record('模板 4 在 90–110 字号下侧栏密度判定一致且按 100% 基线算填充率',
+    scaleKeys.every((key) => template4Scales[key].air === false && template4Scales[key].attr === null) &&
+    scaleKeys.every((key) => Math.abs(template4Scales[key].fill - baseFill) < 0.002),
+    scaleKeys.map((key) => key + ':fill=' + template4Scales[key].fill + '/air=' + template4Scales[key].attr).join(' '));
+  record('模板 4 缩到 90% 时荣誉 / 证书间距不被拉宽',
+    template4Scales['0.9'].justify !== 'space-between' &&
+    template4Scales['0.9'].gaps.length >= 10 &&
+    template4Scales['0.9'].maxGap <= 20,
+    'justify=' + template4Scales['0.9'].justify + ' gaps=' + template4Scales['0.9'].gaps.join('/') +
+    ' max=' + template4Scales['0.9'].maxGap);
+
+  // 2c. 全模板口径：填充率必须按 100% 基线测量，不能随字号缩放漂移
+  const scaleMatrix = await evaluate(`(async function () {
+    var ids = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13', '14'];
+    var scales = [1, 0.9, 1.1];
+    var out = {};
+    for (var i = 0; i < ids.length; i += 1) {
+      out[ids[i]] = [];
+      for (var j = 0; j < scales.length; j += 1) {
+        var data = Object.assign({}, window.__sd.sparse, { style: { fontScale: scales[j] } });
+        var result = await window.__sd.render(data, ids[i]);
+        out[ids[i]].push({ fill: result.stats.sidebarFillRatio, air: result.stats.sidebarAir });
+      }
+    }
+    return out;
+  })()`, true);
+  record('14 套模板的侧栏填充率不随字号缩放漂移',
+    Object.keys(scaleMatrix).every((id) => {
+      var values = scaleMatrix[id].map((item) => item.fill);
+      return Math.max.apply(null, values) - Math.min.apply(null, values) < 0.002;
+    }),
+    Object.keys(scaleMatrix).map((id) => id + ':' + scaleMatrix[id].map((item) => item.fill).join('/')).join(' '));
+  record('14 套模板在 90 / 100 / 110 字号下密度判定一致',
+    Object.keys(scaleMatrix).every((id) => scaleMatrix[id][0].air === scaleMatrix[id][1].air &&
+      scaleMatrix[id][0].air === scaleMatrix[id][2].air),
+    Object.keys(scaleMatrix).map((id) => id + ':' + scaleMatrix[id].map((item) => item.air ? 'air' : 'normal').join('/')).join(' '));
 
   // 3. 侧栏内容够满时不介入
   const dense13 = await evaluate(`(async function () {
