@@ -21,6 +21,14 @@
     'education', 'skills', 'experience', 'projects', 'campus', 'papers',
     'patents', 'copyrights', 'honors', 'certificates', 'selfIntro'
   ];
+  // 投递显示：低频内容按整块隐藏；论文 / 专利 / 著作权共用「学术成果」开关
+  var DISPLAY_SECTION_KEYS = [
+    { key: 'qualifications', id: 'display-section-qualifications' },
+    { key: 'academic', id: 'display-section-academic' },
+    { key: 'campus', id: 'display-section-campus' },
+    { key: 'honors', id: 'display-section-honors' },
+    { key: 'selfIntro', id: 'display-section-self-intro' }
+  ];
   var TEMPLATE_SAMPLE_KEYS = { '11': 'academic', '12': 'executive', '13': 'skilled', '14': 'portfolio' };
   var PROJECT_IMAGE_LIMIT = 4;
   var PROJECT_IMAGE_MAX_EDGE = 1100;
@@ -406,7 +414,12 @@
   }
   function blankResume() {
     return {
-      display: { avatar: true, age: true, politicalStatus: true },
+      display: {
+        avatar: true,
+        age: true,
+        politicalStatus: true,
+        sections: { qualifications: true, academic: true, campus: true, honors: true, selfIntro: true }
+      },
       sectionOrder: [],
       fullname: '', age: '', politicalStatus: '', phone: '', email: '', jobIntention: '',
       address: '', website: '', avatar: null, education: [], experience: [], projects: [],
@@ -924,18 +937,29 @@
   }
 
   function readDisplaySettings() {
+    var sections = {};
+    DISPLAY_SECTION_KEYS.forEach(function(item) {
+      var box = $(item.id);
+      sections[item.key] = box ? box.checked : true;
+    });
     return {
       avatar: $('display-avatar') ? $('display-avatar').checked : true,
       age: $('display-age') ? $('display-age').checked : true,
-      politicalStatus: $('display-political') ? $('display-political').checked : true
+      politicalStatus: $('display-political') ? $('display-political').checked : true,
+      sections: sections
     };
   }
 
   function applyDisplaySettings(display) {
     var source = display || {};
+    var sections = source.sections && typeof source.sections === 'object' ? source.sections : {};
     if ($('display-avatar')) $('display-avatar').checked = source.avatar !== false;
     if ($('display-age')) $('display-age').checked = source.age !== false;
     if ($('display-political')) $('display-political').checked = source.politicalStatus !== false;
+    DISPLAY_SECTION_KEYS.forEach(function(item) {
+      var box = $(item.id);
+      if (box) box.checked = sections[item.key] !== false;
+    });
     updateDisplaySummary();
   }
 
@@ -945,6 +969,9 @@
     if (!settings.avatar) hidden += 1;
     if (!settings.age) hidden += 1;
     if (!settings.politicalStatus) hidden += 1;
+    DISPLAY_SECTION_KEYS.forEach(function(item) {
+      if (!settings.sections[item.key]) hidden += 1;
+    });
     var summary = $('display-summary');
     if (summary) {
       summary.textContent = hidden

@@ -83,9 +83,15 @@
     '全部显示': 'All shown',
     '照片': 'Photo',
     '调整': 'Adjust',
-    '照片、年龄、政治面貌可随投递场景隐藏，仅影响这份稿件':
-      'Photo, age and political affiliation can be hidden per application — this manuscript only',
-    '国际投递：全部隐藏': 'International: hide all',
+    '个人信息': 'Personal info',
+    '可选板块': 'Optional sections',
+    '只影响这份简历，内容仍保留': 'Only affects this résumé; content stays saved',
+    '执业资质': 'Professional licenses',
+    '学术成果': 'Academic output',
+    '荣誉奖项': 'Honors',
+    '照片、年龄、政治面貌和低频板块可随投递场景隐藏，仅影响这份稿件':
+      'Photo, age, political affiliation and optional sections can be hidden per application — this manuscript only',
+    '国际投递：隐藏个人信息': 'International: hide personal info',
     '外企或海外申请通常不附照片、年龄、政治面貌；国内岗位可按需保留。':
       'International employers usually expect no photo, age or political affiliation; keep them when a local posting asks.',
     '栏目顺序': 'Section order',

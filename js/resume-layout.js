@@ -239,11 +239,32 @@
 
   function normalizeDisplay(input) {
     var source = input && typeof input === 'object' ? input : {};
+    var sections = source.sections && typeof source.sections === 'object' ? source.sections : {};
     return {
       avatar: source.avatar === false ? false : true,
       age: source.age === false ? false : true,
-      politicalStatus: source.politicalStatus === false ? false : true
+      politicalStatus: source.politicalStatus === false ? false : true,
+      sections: {
+        qualifications: sections.qualifications === false ? false : true,
+        academic: sections.academic === false ? false : true,
+        campus: sections.campus === false ? false : true,
+        honors: sections.honors === false ? false : true,
+        selfIntro: sections.selfIntro === false ? false : true
+      }
     };
+  }
+
+  // 投递显示：整块隐藏只影响输出，不删除表单数据。
+  // 论文 / 专利 / 著作权合成一个「学术成果」开关，避免面板过长。
+  function sectionVisible(sectionId, display) {
+    var sections = (display && display.sections) || {};
+    if (sectionId === 'papers' || sectionId === 'patents' || sectionId === 'copyrights') {
+      return sections.academic !== false;
+    }
+    if (sectionId === 'campus') return sections.campus !== false;
+    if (sectionId === 'honors') return sections.honors !== false;
+    if (sectionId === 'selfIntro') return sections.selfIntro !== false;
+    return true;
   }
 
   // C10 样式自定义：只接受 #RRGGBB 强调色与 0.5–1.5 的字号缩放；
@@ -503,7 +524,7 @@
     return blocks;
   }
 
-  function buildSection(sectionId, data, template, features) {
+  function buildSection(sectionId, data, template, features, display) {
     var blocks = [];
     var records;
     var T = langText(activeLang);
@@ -725,7 +746,8 @@
 
     if (sectionId === 'certificates') {
       var certificateItems = splitLines(data.certificates);
-      var qualificationItems = data.qualifications || [];
+      var showQualifications = !display || !display.sections || display.sections.qualifications !== false;
+      var qualificationItems = showQualifications ? (data.qualifications || []) : [];
       if (!certificateItems.length && !qualificationItems.length) return blocks;
       blocks.push(sectionBlock(sectionId, 'main'));
       qualificationItems.forEach(function(record, index) {
@@ -754,7 +776,7 @@
     return blocks;
   }
 
-  function buildSidebarSection(sectionId, data) {
+  function buildSidebarSection(sectionId, data, display) {
     var items = [];
     var T = langText(activeLang);
     if (sectionId === 'education') {
@@ -806,7 +828,8 @@
     }
     if (sectionId === 'certificates') {
       var certificateItems = splitLines(data.certificates);
-      var qualificationItems = data.qualifications || [];
+      var showQualifications = !display || !display.sections || display.sections.qualifications !== false;
+      var qualificationItems = showQualifications ? (data.qualifications || []) : [];
       if (!certificateItems.length && !qualificationItems.length) return [];
       var certificateBlocks = [sectionBlock(sectionId, 'sidebar')];
       qualificationItems.forEach(function(record, index) {
@@ -855,6 +878,7 @@
     var sidebar = [];
     var main = [];
     var variants = features || { skillStyle: '', dateStyle: '', experienceLayout: '' };
+    var display = data.display || normalizeDisplay({});
     // 日期格式是全局格式化函数读取的，整份排版期间保持同一取值
     activeDateStyle = variants.dateStyle || '';
 
@@ -884,11 +908,13 @@
     }
 
     orderSections(layout.sidebar || [], data.sectionOrder).forEach(function(sectionId) {
-      sidebar = sidebar.concat(buildSidebarSection(sectionId, data));
+      if (!sectionVisible(sectionId, display)) return;
+      sidebar = sidebar.concat(buildSidebarSection(sectionId, data, display));
     });
 
     orderSections(layout.main || DEFAULT_LAYOUT.main, data.sectionOrder).forEach(function(sectionId) {
-      main = main.concat(buildSection(sectionId, data, template, variants));
+      if (!sectionVisible(sectionId, display)) return;
+      main = main.concat(buildSection(sectionId, data, template, variants, display));
     });
 
     // 章节序号按最终视觉顺序重新编号（作品集模板的 01/02/…）；

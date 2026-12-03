@@ -607,7 +607,7 @@
             <span class="text-sm font-semibold text-gray-800">投递显示</span>
             <span id="display-summary" class="text-xs text-gray-500" data-i18n-skip>全部显示</span>
           </div>
-          <p class="text-[11px] leading-4 text-gray-400 mt-0.5">照片、年龄、政治面貌可随投递场景隐藏，仅影响这份稿件</p>
+          <p class="text-[11px] leading-4 text-gray-400 mt-0.5">照片、年龄、政治面貌和低频板块可随投递场景隐藏，仅影响这份稿件</p>
         </div>
         <button type="button" id="display-settings-btn" class="flex-none text-xs px-3 py-1.5 rounded-lg border border-gray-200 text-gray-600 hover:border-primary hover:text-primary transition-colors" aria-expanded="false" aria-controls="display-popover">
           调整 <i class="fa fa-chevron-down text-[10px] ml-1"></i>
@@ -615,24 +615,57 @@
       </div>
 
       <div id="display-popover" class="hidden bg-white rounded-xl shadow-sm border border-gray-100 px-5 py-4 mb-4 -mt-2">
-        <div class="flex flex-wrap items-center gap-x-6 gap-y-2">
-          <label class="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
-            <input type="checkbox" id="display-avatar" class="display-check" checked>
-            <span>照片</span>
-          </label>
-          <label class="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
-            <input type="checkbox" id="display-age" class="display-check" checked>
-            <span>年龄</span>
-          </label>
-          <label class="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
-            <input type="checkbox" id="display-political" class="display-check" checked>
-            <span>政治面貌</span>
-          </label>
-          <button type="button" id="display-intl-btn" class="ml-auto text-xs px-3 py-1.5 rounded-lg bg-slate-900 text-white hover:bg-slate-800 transition-colors">
-            国际投递：全部隐藏
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div class="min-w-0">
+            <div class="text-[11px] font-semibold tracking-wide text-gray-500">个人信息</div>
+            <div class="flex flex-wrap items-center gap-x-6 gap-y-2 mt-2">
+              <label class="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
+                <input type="checkbox" id="display-avatar" class="display-check" checked>
+                <span>照片</span>
+              </label>
+              <label class="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
+                <input type="checkbox" id="display-age" class="display-check" checked>
+                <span>年龄</span>
+              </label>
+              <label class="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
+                <input type="checkbox" id="display-political" class="display-check" checked>
+                <span>政治面貌</span>
+              </label>
+            </div>
+          </div>
+          <button type="button" id="display-intl-btn" class="flex-none text-xs px-3 py-1.5 rounded-lg bg-slate-900 text-white hover:bg-slate-800 transition-colors">
+            国际投递：隐藏个人信息
           </button>
         </div>
-        <p class="text-[11px] leading-4 text-gray-400 mt-2">外企或海外申请通常不附照片、年龄、政治面貌；国内岗位可按需保留。</p>
+        <div class="mt-3 pt-3 border-t border-gray-100">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="text-[11px] font-semibold tracking-wide text-gray-500">可选板块</div>
+            <div class="text-[10px] text-gray-400">只影响这份简历，内容仍保留</div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 mt-2">
+            <label class="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
+              <input type="checkbox" id="display-section-qualifications" class="display-check" checked>
+              <span>执业资质</span>
+            </label>
+            <label class="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
+              <input type="checkbox" id="display-section-academic" class="display-check" checked>
+              <span>学术成果</span>
+            </label>
+            <label class="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
+              <input type="checkbox" id="display-section-campus" class="display-check" checked>
+              <span>校园经历</span>
+            </label>
+            <label class="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
+              <input type="checkbox" id="display-section-honors" class="display-check" checked>
+              <span>荣誉奖项</span>
+            </label>
+            <label class="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
+              <input type="checkbox" id="display-section-self-intro" class="display-check" checked>
+              <span>自我评价</span>
+            </label>
+          </div>
+        </div>
+        <p class="text-[11px] leading-4 text-gray-400 mt-3">外企或海外申请通常不附照片、年龄、政治面貌；国内岗位可按需保留。</p>
       </div>
 
       <div class="order-bar bg-white rounded-xl shadow-sm px-5 py-3 mb-4 flex items-center justify-between gap-3">
