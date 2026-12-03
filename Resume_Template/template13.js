@@ -292,7 +292,7 @@
     colors: { main: '#F97316', accent: '#1F2937', light: '#FFF7ED', dark: '#111827' },
     features: { variants: { skillStyle: ['inline'] } },
     layout: {
-      main: ['experience', 'education', 'projects', 'campus', 'papers', 'patents', 'copyrights', 'selfIntro'],
+      main: ['experience', 'education', 'projects', 'research', 'campus', 'papers', 'patents', 'copyrights', 'selfIntro'],
       sidebar: ['certificates', 'skills', 'honors']
     },
     renderPage: renderPage

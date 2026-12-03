@@ -315,7 +315,7 @@
     colors: { main: '#123B32', accent: '#C9A227', light: '#F7F3E6', dark: '#0B2A23' },
     features: { variants: { skillStyle: ['inline'], dateStyle: ['dot', 'month'] } },
     layout: {
-      main: ['selfIntro', 'experience', 'projects', 'skills', 'campus', 'papers', 'patents', 'copyrights'],
+      main: ['selfIntro', 'experience', 'projects', 'research', 'skills', 'campus', 'papers', 'patents', 'copyrights'],
       sidebar: ['education', 'certificates', 'honors']
     },
     renderPage: renderPage

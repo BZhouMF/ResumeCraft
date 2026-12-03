@@ -240,7 +240,7 @@
     description: '深红色带页眉与红色章节条，正式大气',
     colors: { main: '#B02A30', accent: '#D96C6C', light: '#FBF3F3', dark: '#7E161B' },
     layout: {
-      main: ['education', 'skills', 'experience', 'projects', 'campus', 'papers', 'patents', 'copyrights', 'honors', 'certificates', 'selfIntro'],
+      main: ['education', 'skills', 'experience', 'projects', 'research', 'campus', 'papers', 'patents', 'copyrights', 'honors', 'certificates', 'selfIntro'],
       sidebar: []
     },
     renderPage: renderPage

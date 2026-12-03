@@ -1,7 +1,7 @@
 // 生成「模板测试稿 28 份」并同步定位夹具里的同名 28 份。
 // 短稿 = js/sample-data.js 的展示样稿（按模板版式选侧栏/单栏变体，与新建/切换弹窗封面同源）；
 // 长稿 = 同一个人物的加厚版，用于覆盖多页分页、续页与补充信息。
-// 每份稿件补 display.sections 默认全显示，导入后投递显示的五项可选板块均勾选。
+// 每份稿件补 display.sections 默认全显示，导入后投递显示的六项可选板块均勾选。
 // 头像统一用样稿里的证件照内嵌 data URL，避免 file:// 下 canvas 污染。
 // 运行：node tests/build-template-fixture.mjs
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -413,6 +413,7 @@ function defaultDisplay() {
     sections: {
       qualifications: true,
       academic: true,
+      research: true,
       campus: true,
       honors: true,
       selfIntro: true

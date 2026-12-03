@@ -12,19 +12,20 @@
   var DRAFT_KEYS = [
     'display', 'sectionOrder', 'style', 'features', 'fullname', 'age', 'politicalStatus', 'phone', 'email', 'jobIntention',
     'address', 'website', 'avatar', 'education', 'experience', 'projects',
-    'campus', 'papers', 'patents', 'copyrights', 'qualifications', 'skills', 'honors',
+    'campus', 'research', 'papers', 'patents', 'copyrights', 'qualifications', 'skills', 'honors',
     'certificates', 'selfIntro'
   ];
   var SIDEBAR_TEMPLATE_IDS = { '1': true, '3': true, '4': true, '7': true, '8': true, '12': true, '13': true };
   // 可调整先后顺序的内容板块（基本信息与联系方式固定在最前，不参与排序）
   var SECTION_ORDER_KEYS = [
-    'education', 'skills', 'experience', 'projects', 'campus', 'papers',
+    'education', 'skills', 'experience', 'projects', 'research', 'campus', 'papers',
     'patents', 'copyrights', 'honors', 'certificates', 'selfIntro'
   ];
   // 投递显示：低频内容按整块隐藏；论文 / 专利 / 著作权共用「学术成果」开关
   var DISPLAY_SECTION_KEYS = [
     { key: 'qualifications', id: 'display-section-qualifications' },
     { key: 'academic', id: 'display-section-academic' },
+    { key: 'research', id: 'display-section-research' },
     { key: 'campus', id: 'display-section-campus' },
     { key: 'honors', id: 'display-section-honors' },
     { key: 'selfIntro', id: 'display-section-self-intro' }
@@ -52,6 +53,7 @@
     { section: 'experience', selector: '.experience-item', container: 'experience-container' },
     { section: 'projects', selector: '.project-item', container: 'project-container' },
     { section: 'campus', selector: '.campus-item', container: 'campus-container' },
+    { section: 'research', selector: '.research-item', container: 'research-container' },
     { section: 'papers', selector: '.paper-item', container: 'paper-container' },
     { section: 'patents', selector: '.patent-item', container: 'patent-container' },
     { section: 'copyrights', selector: '.copyright-item', container: 'copyright-container' },
@@ -88,6 +90,14 @@
       fields: [
         ['.campus-name', 'name'], ['.campus-start', 'start'], ['.campus-end', 'end'],
         ['.campus-role', 'role'], ['.campus-description', 'description']
+      ]
+    },
+    research: {
+      container: 'research-container', itemClass: 'research-item', addButton: 'add-research-grant',
+      fields: [
+        ['.research-kind', 'kind'], ['.research-name', 'name'], ['.research-role', 'role'],
+        ['.research-organization', 'organization'], ['.research-start', 'start'],
+        ['.research-end', 'end'], ['.research-description', 'description']
       ]
     },
     papers: {
@@ -418,12 +428,12 @@
         avatar: true,
         age: true,
         politicalStatus: true,
-        sections: { qualifications: true, academic: true, campus: true, honors: true, selfIntro: true }
+        sections: { qualifications: true, academic: true, research: true, campus: true, honors: true, selfIntro: true }
       },
       sectionOrder: [],
       fullname: '', age: '', politicalStatus: '', phone: '', email: '', jobIntention: '',
       address: '', website: '', avatar: null, education: [], experience: [], projects: [],
-      campus: [], papers: [], patents: [], copyrights: [], qualifications: [], skills: '', honors: '',
+      campus: [], research: [], papers: [], patents: [], copyrights: [], qualifications: [], skills: '', honors: '',
       certificates: '', selfIntro: ''
     };
   }
@@ -448,6 +458,8 @@
     prototypes.experience = document.querySelector('.experience-item').cloneNode(true);
     prototypes.projects = document.querySelector('.project-item').cloneNode(true);
     prototypes.campus = document.querySelector('.campus-item').cloneNode(true);
+    var researchItem = document.querySelector('.research-item');
+    if (researchItem) prototypes.research = researchItem.cloneNode(true);
     prototypes.papers = document.querySelector('.paper-item').cloneNode(true);
     prototypes.patents = document.querySelector('.patent-item').cloneNode(true);
     prototypes.copyrights = document.querySelector('.copyright-item').cloneNode(true);
@@ -458,9 +470,11 @@
     if (qualificationItem) prototypes.qualifications = qualificationItem.cloneNode(true);
     var qualificationPrototype = $('qualification-prototype');
     if (qualificationPrototype) qualificationPrototype.remove();
+    var researchPrototype = $('research-prototype');
+    if (researchPrototype) researchPrototype.remove();
   }
 
-  function newEntry(kind) {
+  function newEntry(kind, variant) {
     var config = ENTRY_CONFIGS[kind];
     var item = prototypes[kind].cloneNode(true);
     item.querySelectorAll('input, textarea').forEach(function(el) {
@@ -468,6 +482,10 @@
       else el.value = '';
     });
     item.querySelectorAll('select').forEach(function(el) { el.selectedIndex = 0; });
+    if (kind === 'research') {
+      var typeSelect = item.querySelector('.research-kind');
+      if (typeSelect) typeSelect.value = variant === 'conference' ? 'conference' : 'grant';
+    }
     bindEntryRemove(item, kind);
     if (kind === 'projects') bindProjectExtras(item);
     if (kind === 'qualifications') bindQualificationExtras(item);
@@ -481,7 +499,7 @@
     button.addEventListener('click', function() {
       if (!confirm(t('form.deleteEntry'))) return;
       item.remove();
-      if (kind !== 'qualifications') ensureEntryPlaceholder(kind);
+      if (kind !== 'qualifications' && kind !== 'research') ensureEntryPlaceholder(kind);
       onFormMutation();
     });
   }
@@ -677,6 +695,19 @@
       });
       return;
     }
+    if (kind === 'research') {
+      list.forEach(function(record) {
+        var item = newEntry(kind, record && record.kind);
+        config.fields.forEach(function(pair) {
+          var input = item.querySelector(pair[0]);
+          if (!input) return;
+          var value = record && record[pair[1]];
+          input.value = value === undefined || value === null ? '' : String(value);
+        });
+        container.appendChild(item);
+      });
+      return;
+    }
     if (!list.length) {
       container.appendChild(newEntry(kind));
       return;
@@ -705,7 +736,7 @@
         var input = item.querySelector(pair[0]);
         var value = input ? String(input.value || '').trim() : '';
         record[pair[1]] = value;
-        if (value) hasValue = true;
+        if (pair[1] !== 'kind' && value) hasValue = true;
       });
       if (kind === 'projects') {
         record.images = readProjectImages(item);
@@ -800,6 +831,13 @@
         onFormMutation();
       });
     });
+    var conferenceButton = $('add-research-conference');
+    if (conferenceButton) {
+      conferenceButton.addEventListener('click', function() {
+        $('research-container').appendChild(newEntry('research', 'conference'));
+        onFormMutation();
+      });
+    }
   }
 
   // ---------- 技能 / 荣誉 / 证书 ----------
@@ -1426,6 +1464,7 @@
       experience: readEntries('experience'),
       projects: readEntries('projects'),
       campus: readEntries('campus'),
+      research: readEntries('research'),
       papers: readEntries('papers'),
       patents: readEntries('patents'),
       copyrights: readEntries('copyrights'),
@@ -1621,6 +1660,7 @@
     fillEntries('experience', data.experience);
     fillEntries('projects', data.projects);
     fillEntries('campus', data.campus);
+    fillEntries('research', data.research);
     fillEntries('papers', data.papers);
     fillEntries('patents', data.patents);
     fillEntries('copyrights', data.copyrights);

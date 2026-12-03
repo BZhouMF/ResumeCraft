@@ -234,7 +234,7 @@
     description: '纯炭黑灰阶层次，细线分隔，安静高级',
     colors: { main: '#A1A1AA', accent: '#E4E4E7', light: '#26262A', dark: '#121214' },
     layout: {
-      main: ['education', 'skills', 'experience', 'projects', 'campus', 'papers', 'patents', 'copyrights'],
+      main: ['education', 'skills', 'experience', 'projects', 'research', 'campus', 'papers', 'patents', 'copyrights'],
       sidebar: ['honors', 'certificates', 'selfIntro']
     },
     renderPage: renderPage

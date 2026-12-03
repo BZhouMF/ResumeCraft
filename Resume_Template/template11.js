@@ -17,6 +17,7 @@
     education: ['教育背景', 'Education'],
     experience: ['研究经历', 'Research Experience'],
     projects: ['研究项目', 'Research Projects'],
+    research: ['科研基金与会议', 'Research Funding & Conferences'],
     campus: ['教学与服务', 'Teaching & Service'],
     papers: ['论文发表', 'Publications'],
     patents: ['专利', 'Patents'],
@@ -236,7 +237,7 @@
     colors: { main: '#1F3A5F', accent: '#4B5563', light: '#F3F4F6', dark: '#111827' },
     features: { variants: { dateStyle: ['dot', 'month'] } },
     layout: {
-      main: ['education', 'experience', 'projects', 'campus', 'papers', 'patents', 'copyrights', 'honors', 'certificates', 'skills', 'selfIntro'],
+      main: ['education', 'experience', 'projects', 'research', 'campus', 'papers', 'patents', 'copyrights', 'honors', 'certificates', 'skills', 'selfIntro'],
       sidebar: []
     },
     renderPage: renderPage

@@ -255,7 +255,7 @@
     colors: { main: '#E4572E', accent: '#857C70', light: '#F7F4EF', dark: '#171614' },
     features: { projectGallery: true },
     layout: {
-      main: ['selfIntro', 'projects', 'experience', 'education', 'skills', 'honors', 'certificates', 'campus', 'papers', 'patents', 'copyrights'],
+      main: ['selfIntro', 'projects', 'research', 'experience', 'education', 'skills', 'honors', 'certificates', 'campus', 'papers', 'patents', 'copyrights'],
       sidebar: []
     },
     renderPage: renderPage

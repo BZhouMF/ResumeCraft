@@ -12,6 +12,7 @@
     skills: '专业技能',
     experience: '实习工作经历',
     projects: '项目经历',
+    research: '科研基金与会议',
     campus: '校园经历',
     papers: '论文',
     patents: '专利',
@@ -28,6 +29,7 @@
     skills: 'Skills',
     experience: 'Experience',
     projects: 'Projects',
+    research: 'Research Funding & Conferences',
     campus: 'Campus Experience',
     papers: 'Publications',
     patents: 'Patents',
@@ -49,6 +51,10 @@
       revenueLabel: '营收',
       educationFallback: '教育经历',
       projectFallback: '项目经历',
+      researchGrantPrefix: '科研基金｜',
+      researchConferencePrefix: '学术会议｜',
+      researchGrantFallback: '科研基金',
+      researchConferenceFallback: '学术会议',
       campusFallback: '校园经历',
       paperFallback: '论文',
       patentFallback: '专利',
@@ -76,6 +82,10 @@
       revenueLabel: 'Revenue',
       educationFallback: 'Education',
       projectFallback: 'Project',
+      researchGrantPrefix: 'Grant | ',
+      researchConferencePrefix: 'Conference | ',
+      researchGrantFallback: 'Research grant',
+      researchConferenceFallback: 'Academic conference',
       campusFallback: 'Campus Experience',
       paperFallback: 'Publication',
       patentFallback: 'Patent',
@@ -151,7 +161,7 @@
   }
 
   var DEFAULT_LAYOUT = {
-    main: ['education', 'skills', 'experience', 'projects', 'campus', 'papers', 'patents', 'copyrights'],
+    main: ['education', 'skills', 'experience', 'projects', 'research', 'campus', 'papers', 'patents', 'copyrights'],
     sidebar: ['honors', 'certificates', 'selfIntro']
   };
 
@@ -175,6 +185,29 @@
       })
       .filter(function(record) {
         return fields.some(function(field) { return hasText(record[field]); });
+      });
+  }
+
+  // D6 科研基金 / 学术会议：两类共用一个数组，kind 只允许 grant / conference；
+  // 空记录不进入排版，旧稿没有 research 时按空数组处理。
+  function normalizeResearch(input) {
+    if (!Array.isArray(input)) return [];
+    return input
+      .map(function(record) {
+        var source = record && typeof record === 'object' ? record : {};
+        return {
+          kind: text(source.kind) === 'conference' ? 'conference' : 'grant',
+          name: text(source.name),
+          role: text(source.role),
+          organization: text(source.organization),
+          start: text(source.start),
+          end: text(source.end),
+          description: text(source.description)
+        };
+      })
+      .filter(function(record) {
+        return ['name', 'role', 'organization', 'start', 'end', 'description']
+          .some(function(field) { return hasText(record[field]); });
       });
   }
 
@@ -247,6 +280,7 @@
       sections: {
         qualifications: sections.qualifications === false ? false : true,
         academic: sections.academic === false ? false : true,
+        research: sections.research === false ? false : true,
         campus: sections.campus === false ? false : true,
         honors: sections.honors === false ? false : true,
         selfIntro: sections.selfIntro === false ? false : true
@@ -261,6 +295,7 @@
     if (sectionId === 'papers' || sectionId === 'patents' || sectionId === 'copyrights') {
       return sections.academic !== false;
     }
+    if (sectionId === 'research') return sections.research !== false;
     if (sectionId === 'campus') return sections.campus !== false;
     if (sectionId === 'honors') return sections.honors !== false;
     if (sectionId === 'selfIntro') return sections.selfIntro !== false;
@@ -392,6 +427,7 @@
       experience: normalizeList(source.experience, ['start', 'end', 'company', 'position', 'description', 'teamSize', 'reportsTo', 'budget', 'revenue']),
       projects: normalizeProjects(source.projects),
       campus: normalizeList(source.campus, ['name', 'start', 'end', 'role', 'description']),
+      research: normalizeResearch(source.research),
       papers: normalizeList(source.papers, ['title', 'journal', 'date', 'authorOrder', 'indexType', 'doi']),
       patents: normalizeList(source.patents, ['name', 'number', 'date', 'type', 'status', 'inventorOrder']),
       copyrights: normalizeList(source.copyrights, ['name', 'number', 'date']),
@@ -649,6 +685,28 @@
             splittable: true
           }));
         });
+      });
+      return blocks;
+    }
+
+    if (sectionId === 'research') {
+      records = data.research;
+      if (!records.length) return blocks;
+      blocks.push(sectionBlock(sectionId, 'main'));
+      records.forEach(function(record, index) {
+        var id = sectionId + ':' + index;
+        var isConference = record.kind === 'conference';
+        var prefix = isConference ? T.researchConferencePrefix : T.researchGrantPrefix;
+        var fallback = isConference ? T.researchConferenceFallback : T.researchGrantFallback;
+        var meta = [record.organization, record.role].filter(Boolean).join(' · ');
+        blocks.push(block(id + ':header', 'entry', 'main', {
+          groupId: id,
+          title: prefix + (record.name || fallback),
+          subtitle: meta,
+          date: dateRange(record.start, record.end),
+          keepWithNext: Boolean(record.description)
+        }));
+        blocks = blocks.concat(bodyBlocks(id, record.description, record.name));
       });
       return blocks;
     }

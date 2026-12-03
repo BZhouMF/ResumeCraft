@@ -258,7 +258,7 @@
     description: '浅绿茶绿侧栏与图标方块章节，清爽自然',
     colors: { main: '#2F7A55', accent: '#7FB894', light: '#EAF4EC', dark: '#1F3D2B' },
     layout: {
-      main: ['education', 'skills', 'experience', 'projects', 'campus', 'papers', 'patents', 'copyrights'],
+      main: ['education', 'skills', 'experience', 'projects', 'research', 'campus', 'papers', 'patents', 'copyrights'],
       sidebar: ['honors', 'certificates', 'selfIntro']
     },
     renderPage: renderPage

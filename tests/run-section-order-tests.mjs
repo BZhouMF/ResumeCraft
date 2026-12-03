@@ -260,7 +260,7 @@ try {
   })`, false);
   record('表单顶部有「栏目顺序」入口', initial.hasBar && initial.hasButton, '');
   record('默认收起且摘要为「默认顺序」', initial.popoverHidden && initial.summary === '默认顺序', initial.summary);
-  record('列表覆盖 11 个内容板块且序号连续', initial.items.length === 11 &&
+  record('列表覆盖 12 个内容板块且序号连续', initial.items.length === 12 &&
     initial.items.every((item, i) => item.index === String(i + 1)), initial.items.map((i) => i.key).join(','));
   record('旧稿缺少 sectionOrder 时为空数组（沿用模板顺序）',
     Array.isArray(initial.defaults) && initial.defaults.length === 0, JSON.stringify(initial.defaults));
@@ -307,7 +307,7 @@ try {
   })`, false);
   record('拖动事件被接住并把板块移到首位', dragged && afterDrag.items[0].key === movingKey,
     afterDrag.items.map((i) => i.key).join(','));
-  record('拖动后序号重排为 1..11',
+  record('拖动后序号重排为 1..12',
     afterDrag.items.every((item, i) => item.index === String(i + 1)), '');
   record('摘要变为「已自定义」', afterDrag.summary === '已自定义', afterDrag.summary);
   // profile / contact 是模板固定的头部信息块，不参与排序，比较时先剔掉
@@ -323,7 +323,7 @@ try {
   record('导出 JSON 保存当前稿的 sectionOrder', Boolean(entryAfterDrag) &&
     Array.isArray(entryAfterDrag.data.sectionOrder) &&
     entryAfterDrag.data.sectionOrder[0] === movingKey &&
-    entryAfterDrag.data.sectionOrder.length === 11,
+    entryAfterDrag.data.sectionOrder.length === 12,
     JSON.stringify(entryAfterDrag && entryAfterDrag.data.sectionOrder));
 
   // 6. 不串稿
