@@ -1166,6 +1166,62 @@
               </button>
             </div>
           </div>
+          <!-- 执业资质 -->
+          <div class="md:col-span-2">
+            <div class="flex items-start justify-between gap-3 mb-1">
+              <div>
+                <label class="block text-sm font-medium text-gray-700">执业资质（可选）</label>
+                <p class="text-xs text-gray-500 mt-1">医生、律师、教师等执业资格；填写后并入简历的证书板块。</p>
+              </div>
+              <button id="add-qualification" class="text-primary text-sm flex items-center flex-shrink-0 hover:text-primary/80 transition-colors">
+                <i class="fa fa-plus-circle mr-1"></i> 添加执业资质
+              </button>
+            </div>
+            <div id="qualification-container"></div>
+            <div id="qualification-prototype" class="hidden">
+              <div class="qualification-item border border-gray-200 rounded-lg p-4 mb-3">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">资质名称</label>
+                    <input type="text" class="qualification-name w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="例如：医师执业证书">
+                  </div>
+                  <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">职称/级别</label>
+                    <input type="text" class="qualification-title w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="例如：主治医师">
+                  </div>
+                  <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">证书编号</label>
+                    <input type="text" class="qualification-number w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="例如：1101XXXXXXXXXX">
+                  </div>
+                  <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">发证机构</label>
+                    <input type="text" class="qualification-issuer w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="例如：成都市卫生健康委员会">
+                  </div>
+                  <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">取得时间</label>
+                    <input type="text" class="qualification-valid-from w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="例如：2021-07">
+                  </div>
+                  <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">有效期至</label>
+                    <input type="text" class="qualification-valid-until w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="例如：2026-07">
+                    <label class="inline-flex items-center gap-2 mt-2 text-xs text-gray-600 cursor-pointer">
+                      <input type="checkbox" class="qualification-permanent rounded border-gray-300">
+                      <span>长期有效</span>
+                    </label>
+                  </div>
+                  <div class="md:col-span-2">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">执业范围</label>
+                    <textarea class="qualification-scope w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" rows="2" placeholder="例如：内科专业 / 全科医学"></textarea>
+                  </div>
+                  <div class="md:col-span-2 flex justify-end">
+                    <button class="remove-item text-red-500 text-sm flex items-center hover:text-red-700 transition-colors">
+                      <i class="fa fa-trash-o mr-1"></i> 删除
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
 

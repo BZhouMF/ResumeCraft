@@ -1,6 +1,6 @@
 # ResumeCraft 测试
 
-十五个入口都使用本机无头 Chrome，不依赖开发服务器：
+十六个入口都使用本机无头 Chrome，不依赖开发服务器：
 
 ```powershell
 node tests/run-layout-tests.mjs
@@ -18,9 +18,12 @@ node tests/run-style-tests.mjs
 node tests/run-template-variants-tests.mjs
 node tests/run-education-fields-tests.mjs
 node tests/run-management-scope-tests.mjs
+node tests/run-qualification-tests.mjs
 ```
 
 `run-management-scope-tests.mjs` 覆盖 D4「工作经历管理幅度」（10 项）：构造带 `teamSize` / `reportsTo` / `budget` / `revenue` 的经历，逐套渲染 14 套模板并断言都出现「管理幅度：团队 20 人 · 汇报 CTO · 预算 500 万 · 营收 1.2 亿」；未填时不产生空行，只填团队人数时只输出团队一项；工作区表单默认折叠、点开后展开四个输入框，录入后预览同步；收起后显示一行摘要「团队 20 人 · 汇报 CTO · 预算 500 万 · 营收 1.2 亿」；导出 JSON 保存四个字段；英文界面变 `Scope: Team … · Reports to … · Budget … · Revenue …`，表单标签同步翻译。
+
+`run-qualification-tests.mjs` 覆盖 D5「执业资质结构化字段」（13 项）：构造带 `name` / `title` / `number` / `issuer` / `validFrom` / `validUntil` / `permanent` / `scope` 的资质，逐套渲染 14 套模板并断言「医师执业证书」「主治医师」「证书编号」「发证机构」「有效期」「执业范围」都出现；空字段不产生空行，勾选「长期有效」后日期位显示「长期有效」且有效期输入禁用；表单默认无空白条目，点击「添加执业资质」后出现完整 2×2 条目，录入后预览同步；预览标题和执业范围分别点回 `qualification-name` / `qualification-scope`；删除最后一条后回到空状态；导出 JSON 保存全部资质字段；英文界面显示 `Certificates & Licenses` / `License no.` / `Scope`，表单标签同步翻译；旧稿或空数组不产生空板块；0 个 JS 异常。脚本会留两张验收截图：`test-img/执业资质/01-表单与预览.png` 与 `02-预览100.png`。
 
 `run-education-fields-tests.mjs` 覆盖 D1「教育经历 GPA / 排名 / 课程成绩」（8 项）：构造带 `gpa` / `rank` / `courseGrades` 的教育条目，逐套渲染 14 套模板并断言都出现 `GPA 3.8/4.0`、`排名 5/120` 与 `课程成绩：…`；模板 1 副标题按「专业 · GPA · 排名」拼接；侧栏教育模板 12 同样显示；旧稿缺新字段时不出现 GPA / 排名 / 课程成绩残留；在工作区表单录入后预览即时同步；导出 JSON 保存三个字段；切英文后标签变 `Rank` 与 `Course grades`。
 
@@ -50,9 +53,9 @@ node tests/run-management-scope-tests.mjs
 
 测试用 Node 直接读 ZIP 中央目录（应用写的是 store 模式）校验文件名与页数。**该脚本故意不传 `--allow-file-access-from-files`**：带上这个参数会关闭 canvas 污染检查，从而漏掉「本地路径图片让 `toDataURL` 抛 `SecurityError`」的回归。
 
-`run-pdf-alignment-tests.mjs` 是「PDF 页面图与预览纵向一致」的专项回归（30 项），盯用户两次反馈的「下载后文字整体偏下 / 像靠下居中」：
+`run-pdf-alignment-tests.mjs` 是「PDF 页面图与预览纵向一致」的专项回归（32 项），盯用户两次反馈的「下载后文字整体偏下 / 像靠下居中」：
 
-- 覆盖 5 份稿 7 页：模板 1（侧栏，单/多页）、模板 6（杂志衬线，多页）、模板 9（朱砂单页，红色渐变页头）、模板 2（极简单页）。从 28 份测试稿中选中这 5 份后一次打包导出，逐页断言：分开版本 7 个 PDF、合并版本 5 份、页数正确、每页图片矩阵 `595.28×841.89 @0,0`。
+- 覆盖 5 份稿 8 页：模板 1（侧栏，单/多页）、模板 6（杂志衬线，执业资质样例使其自然分页到 3 页）、模板 9（朱砂单页，红色渐变页头）、模板 2（极简单页）。从 28 份测试稿中选中这 5 份后一次打包导出，逐页断言：分开版本 8 个 PDF、合并版本 5 份、页数正确、每页图片矩阵 `595.28×841.89 @0,0`。
 - 每页取「第一个有文本的块的首行」和「最后一个有文本的块的末行」，用 Range 的真实文本行矩形（**不是块盒**）与 PDF 内层 JPEG 的同 x 区间最近墨迹带比较，两个方向偏差都 ≤0.0055（约 1.6mm）。
 - 判定口径的坑写在脚本头部，也在这里留档：块盒带 padding，直接比块顶会凭空差 2.3–4.3 个百分点；整页行数分位数不可用（DOM 82 行 vs PDF 42 带，会造出 0.15 的假偏移）；深色侧栏与彩色页眉要用「行内横向颜色梯度」找文字边，不能用暗像素或行主色（模板 9 的渐变红头整段会被误判成一条高带而被过滤）；PDF 图右侧有约 40px 白边，只能比纵向；等 `document.fonts.ready` + 两帧 rAF 再量。
 
@@ -60,7 +63,7 @@ node tests/run-management-scope-tests.mjs
 
 `tests/fixtures/locator-workspace.json` 是定位测试夹具，共 29 份稿件：
 
-- 28 份模板长短稿与 `test-img/工作台测试稿/ResumeCraft-模板测试稿-28份.json` 完全一致（覆盖 14 套模板）：每套模板一份「单页」和一份「多页」。前 10 套人物是周明远，11–14 分别是陈知远（学术）、林致远（高管）、王建国（技能）、沈知夏（作品集）；短稿取 `js/sample-data.js` 对应展示样稿（单栏再精简到刚好 1 页），长稿是同一人物的加厚版，14 套都稳定 2 页；作品集长稿带 4 个项目、7 张配图；头像都是证件照内嵌 data URL。这 28 份由 `node tests/build-template-fixture.mjs` 生成，并同时写回定位夹具。
+- 28 份模板长短稿与 `test-img/工作台测试稿/ResumeCraft-模板测试稿-28份.json` 完全一致（覆盖 14 套模板）：每套模板一份「单页」和一份「多页」。前 10 套人物是周明远，11–14 分别是陈知远（学术）、林致远（高管）、王建国（技能）、沈知夏（作品集）；短稿取 `js/sample-data.js` 对应展示样稿（单栏再精简到刚好 1 页），长稿是同一人物的加厚版；短稿均 1 页，长稿多数 2 页，其中 2 份因新增的执业资质样例自然增至 3 页，合计 44 页；作品集长稿带 4 个项目、7 张配图；头像都是证件照内嵌 data URL。这 28 份由 `node tests/build-template-fixture.mjs` 生成，并同时写回定位夹具。
 - 1 份「定位全字段 · 陈叙 · 专业侧栏」在模板 1 长稿基础上补了 2 篇论文、2 项专利、24 条荣誉和 16 条证书，渲染为 3 页；第 2 页有项目续段、校园、论文、专利、软著和补充荣誉，第 3 页有证书和自我评价。
 
 另有 4 份行为回归夹具：
@@ -70,4 +73,4 @@ node tests/run-management-scope-tests.mjs
 - `pdf-path-avatar.json`：1 份头像仍指向本地文件（`text.png`）的稿件，验证 PDF 导出时 canvas 污染被兜底、仍能出图。
 - `pdf-bundle.json`：1 份单页 + 1 份双页（头像为内嵌 data URL），验证「分开版本=每页一个 PDF / 合并版本=每稿自己合并」与头像真正写进 PDF。
 
-夹具是测试基线，改动模板或数据模型后应同步更新，并保持第 2、3 页的上述定位场景。28 份模板稿与定位夹具里的同名 28 份不要手改：改完 `js/sample-data.js` 或模板清单后跑 `node tests/build-template-fixture.mjs` 重新生成即可；生成后用 `node tests/run-locator-tests.mjs` 复核，页数口径应为「短稿 1 页 / 长稿 2 页」（14 套模板都算，总 42 页 + 定位稿 3 页 = 45 页），当前 45 页 / 1177 块。
+夹具是测试基线，改动模板或数据模型后应同步更新，并保持第 2、3 页的上述定位场景。28 份模板稿与定位夹具里的同名 28 份不要手改：改完 `js/sample-data.js` 或模板清单后跑 `node tests/build-template-fixture.mjs` 重新生成即可；生成后用 `node tests/run-locator-tests.mjs` 复核，页数口径应为「短稿 1 页 / 长稿 2 或 3 页」（14 套合计 44 页 + 定位稿 3 页 = 47 页），当前 47 页 / 1219 块。

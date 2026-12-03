@@ -12,7 +12,7 @@
   var DRAFT_KEYS = [
     'display', 'sectionOrder', 'style', 'features', 'fullname', 'age', 'politicalStatus', 'phone', 'email', 'jobIntention',
     'address', 'website', 'avatar', 'education', 'experience', 'projects',
-    'campus', 'papers', 'patents', 'copyrights', 'skills', 'honors',
+    'campus', 'papers', 'patents', 'copyrights', 'qualifications', 'skills', 'honors',
     'certificates', 'selfIntro'
   ];
   var SIDEBAR_TEMPLATE_IDS = { '1': true, '3': true, '4': true, '7': true, '8': true, '12': true, '13': true };
@@ -46,7 +46,8 @@
     { section: 'campus', selector: '.campus-item', container: 'campus-container' },
     { section: 'papers', selector: '.paper-item', container: 'paper-container' },
     { section: 'patents', selector: '.patent-item', container: 'patent-container' },
-    { section: 'copyrights', selector: '.copyright-item', container: 'copyright-container' }
+    { section: 'copyrights', selector: '.copyright-item', container: 'copyright-container' },
+    { section: 'qualifications', selector: '.qualification-item', container: 'qualification-container' }
   ];
 
   var ENTRY_CONFIGS = {
@@ -99,6 +100,15 @@
       container: 'copyright-container', itemClass: 'copyright-item', addButton: 'add-copyright',
       fields: [
         ['.copyright-name', 'name'], ['.copyright-number', 'number'], ['.copyright-date', 'date']
+      ]
+    },
+    qualifications: {
+      container: 'qualification-container', itemClass: 'qualification-item', addButton: 'add-qualification',
+      fields: [
+        ['.qualification-name', 'name'], ['.qualification-title', 'title'],
+        ['.qualification-number', 'number'], ['.qualification-issuer', 'issuer'],
+        ['.qualification-valid-from', 'validFrom'], ['.qualification-valid-until', 'validUntil'],
+        ['.qualification-scope', 'scope']
       ]
     }
   };
@@ -400,7 +410,7 @@
       sectionOrder: [],
       fullname: '', age: '', politicalStatus: '', phone: '', email: '', jobIntention: '',
       address: '', website: '', avatar: null, education: [], experience: [], projects: [],
-      campus: [], papers: [], patents: [], copyrights: [], skills: '', honors: '',
+      campus: [], papers: [], patents: [], copyrights: [], qualifications: [], skills: '', honors: '',
       certificates: '', selfIntro: ''
     };
   }
@@ -431,15 +441,23 @@
     prototypes.skills = document.querySelector('.skill-item').cloneNode(true);
     prototypes.honors = document.querySelector('.honor-item').cloneNode(true);
     prototypes.certificates = document.querySelector('.cert-item').cloneNode(true);
+    var qualificationItem = document.querySelector('.qualification-item');
+    if (qualificationItem) prototypes.qualifications = qualificationItem.cloneNode(true);
+    var qualificationPrototype = $('qualification-prototype');
+    if (qualificationPrototype) qualificationPrototype.remove();
   }
 
   function newEntry(kind) {
     var config = ENTRY_CONFIGS[kind];
     var item = prototypes[kind].cloneNode(true);
-    item.querySelectorAll('input, textarea').forEach(function(el) { el.value = ''; });
+    item.querySelectorAll('input, textarea').forEach(function(el) {
+      if (el.type === 'checkbox') el.checked = false;
+      else el.value = '';
+    });
     item.querySelectorAll('select').forEach(function(el) { el.selectedIndex = 0; });
     bindEntryRemove(item, kind);
     if (kind === 'projects') bindProjectExtras(item);
+    if (kind === 'qualifications') bindQualificationExtras(item);
     localize(item);
     return item;
   }
@@ -450,7 +468,7 @@
     button.addEventListener('click', function() {
       if (!confirm(t('form.deleteEntry'))) return;
       item.remove();
-      ensureEntryPlaceholder(kind);
+      if (kind !== 'qualifications') ensureEntryPlaceholder(kind);
       onFormMutation();
     });
   }
@@ -630,6 +648,22 @@
     if (!container) return;
     container.innerHTML = '';
     var list = Array.isArray(records) ? records : [];
+    if (kind === 'qualifications') {
+      list.forEach(function(record) {
+        var item = newEntry(kind);
+        config.fields.forEach(function(pair) {
+          var input = item.querySelector(pair[0]);
+          if (!input) return;
+          var value = record && record[pair[1]];
+          input.value = value === undefined || value === null ? '' : String(value);
+        });
+        var permanent = item.querySelector('.qualification-permanent');
+        if (permanent) permanent.checked = Boolean(record && record.permanent);
+        syncQualificationPermanent(item);
+        container.appendChild(item);
+      });
+      return;
+    }
     if (!list.length) {
       container.appendChild(newEntry(kind));
       return;
@@ -664,6 +698,11 @@
         record.images = readProjectImages(item);
         record.links = readProjectLinks(item);
         if (record.images.length || record.links.length) hasValue = true;
+      }
+      if (kind === 'qualifications') {
+        var permanent = item.querySelector('.qualification-permanent');
+        record.permanent = Boolean(permanent && permanent.checked);
+        if (record.permanent) record.validUntil = '';
       }
       if (hasValue) list.push(record);
     });
@@ -721,6 +760,22 @@
       var item = event.target.closest('.experience-item');
       if (item && event.target.closest('.management-fields')) updateManagementSummary(item);
     });
+  }
+
+  // ---------- 执业资质 ----------
+  function syncQualificationPermanent(item) {
+    var permanent = item.querySelector('.qualification-permanent');
+    var until = item.querySelector('.qualification-valid-until');
+    if (!permanent || !until) return;
+    until.disabled = Boolean(permanent.checked);
+    until.classList.toggle('bg-gray-100', Boolean(permanent.checked));
+  }
+
+  function bindQualificationExtras(item) {
+    var permanent = item.querySelector('.qualification-permanent');
+    if (!permanent) return;
+    syncQualificationPermanent(item);
+    permanent.addEventListener('change', function() { syncQualificationPermanent(item); });
   }
 
   function bindEntryButtons() {
@@ -1347,6 +1402,7 @@
       papers: readEntries('papers'),
       patents: readEntries('patents'),
       copyrights: readEntries('copyrights'),
+      qualifications: readEntries('qualifications'),
       skills: readChipValues('skills').join(', '),
       honors: readChipValues('honors').join('\n'),
       certificates: readChipValues('certificates').join('\n'),
@@ -1541,6 +1597,7 @@
     fillEntries('papers', data.papers);
     fillEntries('patents', data.patents);
     fillEntries('copyrights', data.copyrights);
+    fillEntries('qualifications', data.qualifications);
     fillChips('skills', data.skills, /[,，、;；\n]/);
     fillChips('honors', data.honors, /\r?\n/);
     fillChips('certificates', data.certificates, /\r?\n/);
@@ -2500,6 +2557,11 @@
     if (element.closest('#avatar-preview-container') || id === 'avatar-upload') {
       return formContext('profile', 'profile', element);
     }
+    var qualificationItem = element.closest('.qualification-item');
+    if (qualificationItem) {
+      var qualificationIndex = formItemIndex('qualifications', qualificationItem);
+      return formContext('certificates', 'qualifications:' + Math.max(0, qualificationIndex), element);
+    }
     for (var i = 0; i < FORM_ITEM_SECTIONS.length; i += 1) {
       var config = FORM_ITEM_SECTIONS[i];
       var item = element.closest(config.selector);
@@ -2527,6 +2589,11 @@
     if (section === 'honors') {
       return Array.prototype.slice.call(document.querySelectorAll('#form-panel .honor-input'));
     }
+    if (section === 'certificates' && /^qualifications:/.test(String(group || ''))) {
+      var qualificationIndex = groupIndex(group);
+      var qualification = formItemForSection('qualifications', qualificationIndex >= 0 ? qualificationIndex : 0);
+      return formControls(qualification);
+    }
     if (section === 'certificates') {
       return Array.prototype.slice.call(document.querySelectorAll('#form-panel .cert-input'));
     }
@@ -2545,10 +2612,30 @@
     return String(value == null ? '' : value).replace(/\s+/g, '').toLowerCase();
   }
 
+  function fieldByClass(fields, className) {
+    for (var i = 0; i < fields.length; i += 1) {
+      if (fields[i].classList && fields[i].classList.contains(className)) return fields[i];
+    }
+    return null;
+  }
+
   function chooseFieldForBlock(fields, clickedText, blockId) {
     if (!fields.length) return null;
-    // 荣誉/证书块 id 携带条目索引：同值文本也能定位到正确的输入框
+    var qualificationKind = '';
+    // 执业资质一条记录会生成 header/meta/scope 三个块，块 id 的数字是条目索引，
+    // 不能像荣誉/证书那样直接拿来当字段索引；先按块类型锁定字段。
     if (blockId) {
+      var qualificationMatch = String(blockId).match(/(?:^|:)qualifications:(\d+):(header|meta|scope)(?::|$)/);
+      if (qualificationMatch) {
+        qualificationKind = qualificationMatch[2];
+        if (qualificationKind === 'header') {
+          return fieldByClass(fields, 'qualification-name') || fields[0];
+        }
+        if (qualificationKind === 'scope') {
+          return fieldByClass(fields, 'qualification-scope') || fields[fields.length - 1];
+        }
+      }
+      // 荣誉/证书块 id 携带条目索引：同值文本也能定位到正确的输入框
       var indexedMatch = String(blockId).match(/(?:^|:)(honors|certificates):(\d+)(?::|$)/);
       if (indexedMatch) {
         var indexed = fields[Number(indexedMatch[2])];
@@ -2556,7 +2643,11 @@
       }
     }
     var target = normalizeLocatorText(clickedText);
-    if (!target) return fields[0];
+    if (!target) {
+      return qualificationKind === 'meta'
+        ? (fieldByClass(fields, 'qualification-number') || fields[0])
+        : fields[0];
+    }
     var best = null;
     var bestScore = -1;
     fields.forEach(function(field) {
@@ -2571,7 +2662,10 @@
         best = field;
       }
     });
-    return best || fields[0];
+    if (best) return best;
+    return qualificationKind === 'meta'
+      ? (fieldByClass(fields, 'qualification-number') || fields[0])
+      : fields[0];
   }
 
   function pagesForContext(context) {
@@ -2583,7 +2677,7 @@
         var block = blocks[i];
         if (context.itemKey) {
           var id = block.getAttribute('data-resume-block') || '';
-          var match = id.match(/(?:^|:)(honors|certificates):(\d+)(?::|$)/);
+          var match = id.match(/(?:^|:)(honors|certificates|qualifications):(\d+)(?::|$)/);
           if (match && match[1] + ':' + match[2] === context.itemKey) {
             pages.push(pageIndex);
             break;

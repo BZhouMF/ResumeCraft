@@ -168,12 +168,34 @@ const LONG = {
     '普通话二级甲等',
     '阿里云 ACA 云计算认证（2024）'
   ].join('\n'),
+  qualifications: [
+    {
+      name: '软件设计师（软考中级）',
+      title: '中级',
+      number: '2024RJ003812',
+      issuer: '工信部教育与考试中心',
+      validFrom: '2024-06',
+      validUntil: '',
+      permanent: true,
+      scope: 'Web 前端开发与软件设计'
+    }
+  ],
   selfIntro: '喜欢把界面打磨到顺手：写组件先想清楚边界状态，做性能优化会先用 Lighthouse 和 Performance 面板定位再动手。习惯把常用封装沉淀成自己的小工具库，也愿意写文档把踩过的坑讲清楚。团队协作时优先保证代码可读和可维护，遇到方案分歧先把数据和约束摆出来再决定。'
 };
 
 // 学术 / 高管 / 技能三套新模板的长稿：在对应样稿上加厚，保持人物与场景一致
 const LONG_BY_TEMPLATE = {};
 LONG_BY_TEMPLATE['11'] = JSON.parse(JSON.stringify(samples.academic));
+LONG_BY_TEMPLATE['11'].qualifications = [{
+  name: '高校教师资格证',
+  title: '讲师',
+  number: '2023JS00871',
+  issuer: '教育部',
+  validFrom: '2023-09',
+  validUntil: '',
+  permanent: true,
+  scope: '高等教育（计算机）'
+}];
 LONG_BY_TEMPLATE['11'].papers.push(
   {
     title: 'Uncertainty-Guided Annotation for 3D Medical Segmentation',
@@ -216,6 +238,16 @@ LONG_BY_TEMPLATE['11'].campus.push({
 });
 
 LONG_BY_TEMPLATE['12'] = JSON.parse(JSON.stringify(samples.executive));
+LONG_BY_TEMPLATE['12'].qualifications = [{
+  name: '高级经济师',
+  title: '高级',
+  number: '2021JJ00452',
+  issuer: '上海市人社局',
+  validFrom: '2021-12',
+  validUntil: '',
+  permanent: true,
+  scope: '工商管理'
+}];
 LONG_BY_TEMPLATE['12'].experience.push({
   start: '2006-07',
   end: '2008-06',
@@ -261,6 +293,16 @@ LONG_BY_TEMPLATE['12'].projects.push({
 LONG_BY_TEMPLATE['12'].honors += '\n上海市商业联合会 运营管理先进个人（2018）';
 
 LONG_BY_TEMPLATE['13'] = JSON.parse(JSON.stringify(samples.skilled));
+LONG_BY_TEMPLATE['13'].qualifications = [{
+  name: '特种作业操作证（低压电工作业）',
+  title: '高级技师',
+  number: 'T510100202300118',
+  issuer: '成都市应急管理局',
+  validFrom: '2023-04',
+  validUntil: '2029-04',
+  permanent: false,
+  scope: '低压电气维修与设备调试'
+}];
 LONG_BY_TEMPLATE['13'].experience[1].end = '2012-02';
 LONG_BY_TEMPLATE['13'].experience.push({
   start: '2012-03',
@@ -302,6 +344,16 @@ LONG_BY_TEMPLATE['13'].certificates += '\n建（构）筑物消防员（初级�
 LONG_BY_TEMPLATE['13'].honors += '\n成都市龙泉驿区 首席技师（2024）';
 
 LONG_BY_TEMPLATE['14'] = JSON.parse(JSON.stringify(samples.portfolio));
+LONG_BY_TEMPLATE['14'].qualifications = [{
+  name: 'Adobe Certified Professional',
+  title: '视觉设计',
+  number: 'ACP-2021-00872',
+  issuer: 'Adobe',
+  validFrom: '2021-06',
+  validUntil: '',
+  permanent: true,
+  scope: '视觉设计与品牌物料'
+}];
 LONG_BY_TEMPLATE['14'].experience.push({
   start: '2019-07',
   end: '2022-03',
@@ -413,9 +465,9 @@ function longData(templateId) {
 
   const data = clone(LONG);
   if (!SIDEBAR_IDS.has(id)) {
-    // 单栏版式没有侧栏分流，荣誉/证书/自评都占正文；收一档让长稿稳定 2 页
+    // 单栏版式没有侧栏分流，荣誉/证书/自评都占正文；收一档让长稿保持精简
     data.projects = data.projects.slice(0, 3);
-    // 杂志衬线（模板 6）刊头占位大，单栏长稿去掉校园经历才能稳定 2 页；侧栏长稿仍保留
+    // 杂志衬线（模板 6）刊头占位大，单栏长稿去掉校园经历控制页数；加入执业资质后自然到 3 页
     data.campus = [];
     data.honors = data.honors.split('\n').slice(0, 3).join('\n');
     data.certificates = data.certificates.split('\n').slice(0, 2).join('\n');

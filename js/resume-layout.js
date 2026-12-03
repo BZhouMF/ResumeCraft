@@ -17,7 +17,7 @@
     patents: '专利',
     copyrights: '著作权',
     honors: '荣誉证书',
-    certificates: '技能证书',
+    certificates: '证书与资质',
     selfIntro: '自我评价'
   };
 
@@ -33,7 +33,7 @@
     patents: 'Patents',
     copyrights: 'Copyrights',
     honors: 'Honors',
-    certificates: 'Certificates',
+    certificates: 'Certificates & Licenses',
     selfIntro: 'Summary'
   };
 
@@ -53,6 +53,11 @@
       paperFallback: '论文',
       patentFallback: '专利',
       copyrightFallback: '著作权',
+      qualificationFallback: '执业资质',
+      qualificationNumberPrefix: '证书编号：',
+      qualificationIssuerPrefix: '发证机构：',
+      qualificationScopePrefix: '执业范围：',
+      qualificationPermanent: '长期有效',
       supplement: '补充信息',
       phone: '电话',
       email: '邮箱',
@@ -75,6 +80,11 @@
       paperFallback: 'Publication',
       patentFallback: 'Patent',
       copyrightFallback: 'Copyright',
+      qualificationFallback: 'Professional License',
+      qualificationNumberPrefix: 'License no.: ',
+      qualificationIssuerPrefix: 'Issued by: ',
+      qualificationScopePrefix: 'Scope: ',
+      qualificationPermanent: 'No expiry',
       supplement: 'Additional Information',
       phone: 'Phone',
       email: 'Email',
@@ -165,6 +175,30 @@
       })
       .filter(function(record) {
         return fields.some(function(field) { return hasText(record[field]); });
+      });
+  }
+
+  // D5 执业资质：每条记录包含证号、有效期、执业范围与职称；
+  // 旧稿没有该数组时按空处理，未知字段不进入排版。
+  function normalizeQualifications(input) {
+    if (!Array.isArray(input)) return [];
+    return input
+      .map(function(record) {
+        var source = record && typeof record === 'object' ? record : {};
+        return {
+          name: text(source.name),
+          title: text(source.title),
+          number: text(source.number),
+          issuer: text(source.issuer),
+          validFrom: text(source.validFrom),
+          validUntil: text(source.validUntil),
+          permanent: source.permanent === true || source.permanent === 'true',
+          scope: text(source.scope)
+        };
+      })
+      .filter(function(record) {
+        return ['name', 'title', 'number', 'issuer', 'validFrom', 'validUntil', 'scope']
+          .some(function(field) { return hasText(record[field]); });
       });
   }
 
@@ -340,6 +374,7 @@
       papers: normalizeList(source.papers, ['title', 'journal', 'date', 'authorOrder', 'indexType', 'doi']),
       patents: normalizeList(source.patents, ['name', 'number', 'date', 'type', 'status', 'inventorOrder']),
       copyrights: normalizeList(source.copyrights, ['name', 'number', 'date']),
+      qualifications: normalizeQualifications(source.qualifications),
       skills: text(source.skills),
       honors: text(source.honors),
       certificates: text(source.certificates),
@@ -420,6 +455,52 @@
     if (record.budget) parts.push(T.budgetLabel + ' ' + record.budget);
     if (record.revenue) parts.push(T.revenueLabel + ' ' + record.revenue);
     return parts.length ? T.managementPrefix + parts.join(' · ') : '';
+  }
+
+  // 执业资质：证书名称作标题，职称作副标题，有效期放日期位，
+  // 证号/发证机构与执业范围各占一行；任一空字段自动省略。
+  function qualificationValidity(record, T) {
+    if (record.permanent) return T.qualificationPermanent;
+    return dateRange(record.validFrom, record.validUntil);
+  }
+
+  function qualificationBlocks(record, index, slot) {
+    var T = langText(activeLang);
+    var id = 'qualifications:' + index;
+    var title = record.name || T.qualificationFallback;
+    var meta = [];
+    if (record.number) meta.push(T.qualificationNumberPrefix + record.number);
+    if (record.issuer) meta.push(T.qualificationIssuerPrefix + record.issuer);
+    var blocks = [block(id + ':header', 'entry', slot, {
+      groupId: id,
+      sectionId: 'certificates',
+      title: title,
+      subtitle: record.title || '',
+      date: qualificationValidity(record, T),
+      keepWithNext: Boolean(meta.length || record.scope)
+    })];
+    if (meta.length) {
+      blocks.push(block(id + ':meta', 'paragraph', slot, {
+        groupId: id,
+        sectionId: 'certificates',
+        text: meta.join(' · '),
+        contextLabel: title,
+        muted: true,
+        splittable: true,
+        keepWithNext: Boolean(record.scope)
+      }));
+    }
+    if (record.scope) {
+      blocks.push(block(id + ':scope', 'paragraph', slot, {
+        groupId: id,
+        sectionId: 'certificates',
+        text: T.qualificationScopePrefix + record.scope,
+        contextLabel: title,
+        muted: true,
+        splittable: true
+      }));
+    }
+    return blocks;
   }
 
   function buildSection(sectionId, data, template, features) {
@@ -644,8 +725,12 @@
 
     if (sectionId === 'certificates') {
       var certificateItems = splitLines(data.certificates);
-      if (!certificateItems.length) return blocks;
+      var qualificationItems = data.qualifications || [];
+      if (!certificateItems.length && !qualificationItems.length) return blocks;
       blocks.push(sectionBlock(sectionId, 'main'));
+      qualificationItems.forEach(function(record, index) {
+        blocks = blocks.concat(qualificationBlocks(record, index, 'main'));
+      });
       certificateItems.forEach(function(item, index) {
         blocks.push(block('certificates:' + index, 'line', 'main', {
           groupId: 'certificates',
@@ -719,8 +804,24 @@
         })
       ];
     }
+    if (sectionId === 'certificates') {
+      var certificateItems = splitLines(data.certificates);
+      var qualificationItems = data.qualifications || [];
+      if (!certificateItems.length && !qualificationItems.length) return [];
+      var certificateBlocks = [sectionBlock(sectionId, 'sidebar')];
+      qualificationItems.forEach(function(record, index) {
+        certificateBlocks = certificateBlocks.concat(qualificationBlocks(record, index, 'sidebar'));
+      });
+      certificateItems.forEach(function(item, index) {
+        certificateBlocks.push(block('certificates:' + index, 'line', 'sidebar', {
+          groupId: 'certificates',
+          text: item,
+          splittable: true
+        }));
+      });
+      return certificateBlocks;
+    }
     if (sectionId === 'honors') items = splitLines(data.honors);
-    if (sectionId === 'certificates') items = splitLines(data.certificates);
 
     if (items.length) {
       var blocks = [sectionBlock(sectionId, 'sidebar')];
