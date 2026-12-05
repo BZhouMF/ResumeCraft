@@ -51,6 +51,11 @@
     '未命名稿件': 'Untitled manuscript',
     '版式': 'Template',
     '仅本次会话': 'This session only',
+    '编辑历史': 'Edit history',
+    '撤销': 'Undo',
+    '重做': 'Redo',
+    '撤销 (Ctrl+Z)': 'Undo (Ctrl+Z)',
+    '重做 (Ctrl+Shift+Z)': 'Redo (Ctrl+Shift+Z)',
 
     // 表单：基本信息
     '基本信息': 'Basics',
@@ -444,6 +449,8 @@
     'order.custom': { zh: '已自定义', en: 'Custom order' },
     'order.notRendered': { zh: '该模板不显示', en: 'Hidden here' },
     'entry.moved': { zh: '已移到第 {n} 位', en: 'Moved to position {n}' },
+    'history.undone': { zh: '已撤销', en: 'Undone' },
+    'history.redone': { zh: '已重做', en: 'Redone' },
 
     'rail.empty': {
       zh: '还没有稿件<br>点击右上角 + 新建',

@@ -1,6 +1,6 @@
 # ResumeCraft 测试
 
-二十个入口都使用本机无头 Chrome，不依赖开发服务器：
+二十一个入口都使用本机无头 Chrome，不依赖开发服务器：
 
 ```powershell
 node tests/run-layout-tests.mjs
@@ -23,7 +23,10 @@ node tests/run-research-tests.mjs
 node tests/run-page-plan-tests.mjs
 node tests/run-validation-tests.mjs
 node tests/run-entry-order-tests.mjs
+node tests/run-history-tests.mjs
 ```
+
+`run-history-tests.mjs` 覆盖 E7「撤销/重做」（18 项）：新稿件初始撤销/重做都禁用；输入后撤销可用、重做仍禁用且预览同步，按钮撤销和重做能恢复姓名与预览；添加教育条目、撤销添加、重做恢复字段、删除条目、撤销删除均正确；添加 B 后单独移动 A，撤销排序恢复原顺序；Ctrl+Z 与 Ctrl+Shift+Z 能连续撤销/重做；技能 chip 的添加可撤销、重做恢复内容；投递显示开关可撤销/重做；新稿件不继承上一份稿件的历史；切回原稿仍保留自己的撤销栈且不串稿；0 个 JS 异常。脚本会留两张验收截图：`test-img/撤销重做/01-撤销后条目.png`、`02-重做后表单.png`。
 
 `run-management-scope-tests.mjs` 覆盖 D4「工作经历管理幅度」（10 项）：构造带 `teamSize` / `reportsTo` / `budget` / `revenue` 的经历，逐套渲染 14 套模板并断言都出现「管理幅度：团队 20 人 · 汇报 CTO · 预算 500 万 · 营收 1.2 亿」；未填时不产生空行，只填团队人数时只输出团队一项；工作区表单默认折叠、点开后展开四个输入框，录入后预览同步；收起后显示一行摘要「团队 20 人 · 汇报 CTO · 预算 500 万 · 营收 1.2 亿」；导出 JSON 保存四个字段；英文界面变 `Scope: Team … · Reports to … · Budget … · Revenue …`，表单标签同步翻译。
 

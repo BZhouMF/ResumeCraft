@@ -92,6 +92,12 @@
     .template-chip .dot { width: 6px; height: 6px; border-radius: 99px; background: #165DFF; }
     .save-state { font-size: 11.5px; color: #98A1AF; white-space: nowrap; }
     .save-state.is-saved { color: #15803D; }
+    .history-actions { display: flex; align-items: center; gap: 1px; }
+    .history-btn { width: 26px; height: 26px; display: inline-flex; align-items: center; justify-content: center; border-radius: 6px; color: #64748B; transition: background .16s ease, color .16s ease, opacity .16s ease; }
+    .history-btn:hover:not(:disabled) { background: #EFF6FF; color: #165DFF; }
+    .history-btn:focus-visible { outline: 2px solid #165DFF; outline-offset: 1px; }
+    .history-btn:disabled { opacity: .28; cursor: default; }
+    .history-btn i { font-size: 12px; }
     #form-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 0 0 8px; }
     #form-panel { max-width: 780px; margin: 0 auto; padding: 16px 16px 42px; }
 
@@ -649,6 +655,10 @@
             <h2 id="editor-manuscript-name" class="pane-title" data-i18n-skip>未命名稿件</h2>
           </div>
           <div class="flex items-center gap-2.5 flex-none">
+            <div class="history-actions" role="group" aria-label="编辑历史">
+              <button id="undo-btn" class="history-btn" type="button" title="撤销 (Ctrl+Z)" aria-label="撤销" disabled><i class="fa fa-undo" aria-hidden="true"></i></button>
+              <button id="redo-btn" class="history-btn" type="button" title="重做 (Ctrl+Shift+Z)" aria-label="重做" disabled><i class="fa fa-repeat" aria-hidden="true"></i></button>
+            </div>
             <span id="editor-template-chip" class="template-chip" role="button" tabindex="0" title="切换模板"><span class="dot"></span><span id="editor-template-name" data-i18n-skip>版式</span></span>
             <span id="save-state" class="save-state" data-i18n-skip>仅本次会话</span>
           </div>

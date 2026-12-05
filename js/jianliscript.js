@@ -261,6 +261,12 @@
   var chipDragState = null;
   var chipAutoScrollTimer = null;
   var chipDragLastY = 0;
+  var historyByManuscript = {};
+  var historyRecordTimer = null;
+  var historyRecordId = '';
+  var historyPending = false;
+  var historyApplying = false;
+  var HISTORY_LIMIT = 30;
   var prototypes = {};
   var resizeFrame = null;
   var I18N = window.ResumeI18n || null;
@@ -508,6 +514,7 @@
       sectionOrder: [],
       style: { accent: null, fontScale: 1 },
       pagePlan: { mode: 'auto', fitScale: null },
+      features: { skillStyle: '', dateStyle: '', experienceLayout: '' },
       fullname: '', age: '', politicalStatus: '', phone: '', email: '', jobIntention: '',
       address: '', website: '', avatar: null, education: [], experience: [], projects: [],
       campus: [], research: [], papers: [], patents: [], copyrights: [], qualifications: [], skills: '', honors: '',
@@ -2487,7 +2494,8 @@
     if (!manuscript) return null;
     var next = collectFormData();
     var fingerprint = dataFingerprint(next);
-    if (manuscript.fingerprint !== fingerprint) {
+    var changed = manuscript.fingerprint !== fingerprint;
+    if (changed) {
       manuscript.data = next;
       manuscript.fingerprint = fingerprint;
       manuscript.renderVersion = (manuscript.renderVersion || 0) + 1;
@@ -2495,6 +2503,7 @@
     manuscript.updatedAt = nowIso();
     updateActiveMeta(manuscript);
     if (autoSave) scheduleSnapshot();
+    if (changed) scheduleHistoryRecord();
     if (!silent) setSaveState(autoSave ? t('save.saving') : t('save.sessionOnly'));
     return manuscript;
   }
@@ -2518,6 +2527,157 @@
       });
     }
     return JSON.stringify(copy);
+  }
+
+  function historyEntryFor(manuscript) {
+    var data = clone((manuscript && manuscript.data) || {});
+    return { data: data, fingerprint: dataFingerprint(data) };
+  }
+
+  function needsHistoryNormalization(data) {
+    if (!data) return true;
+    if (data.features == null || data.pagePlan == null || data.style == null || data.display == null) return true;
+    if (!Array.isArray(data.sectionOrder)) return true;
+    return ['education', 'experience', 'projects', 'campus', 'research', 'papers', 'patents', 'copyrights', 'qualifications'].some(function(key) {
+      return !Array.isArray(data[key]);
+    });
+  }
+
+  function historyState(manuscript) {
+    var state = historyByManuscript[manuscript.id];
+    if (!state || !state.entries || !state.entries.length) {
+      state = { entries: [historyEntryFor(manuscript)], index: 0 };
+      historyByManuscript[manuscript.id] = state;
+    }
+    return state;
+  }
+
+  function ensureHistory(manuscript) {
+    var state = historyState(manuscript);
+    var entry = historyEntryFor(manuscript);
+    var current = state.entries[state.index];
+    if (!current || current.fingerprint !== entry.fingerprint) {
+      state.entries = [entry];
+      state.index = 0;
+    }
+    historyPending = false;
+    updateHistoryButtons();
+    return state;
+  }
+
+  function scheduleHistoryRecord() {
+    if (historyApplying || !activeManuscript()) return;
+    historyRecordId = activeId;
+    historyPending = true;
+    if (historyRecordTimer) clearTimeout(historyRecordTimer);
+    historyRecordTimer = setTimeout(function() {
+      var id = historyRecordId;
+      historyRecordTimer = null;
+      historyRecordId = '';
+      recordHistoryNow(id);
+    }, 360);
+    updateHistoryButtons();
+  }
+
+  function recordHistoryNow(id) {
+    if (historyApplying) return;
+    var manuscript = findManuscript(id || activeId);
+    if (!manuscript) return;
+    var state = historyState(manuscript);
+    var entry = historyEntryFor(manuscript);
+    var current = state.entries[state.index];
+    if (!current || current.fingerprint !== entry.fingerprint) {
+      state.entries = state.entries.slice(0, state.index + 1);
+      state.entries.push(entry);
+      if (state.entries.length > HISTORY_LIMIT) state.entries.shift();
+      state.index = state.entries.length - 1;
+    }
+    if (manuscript.id === activeId) historyPending = false;
+    updateHistoryButtons();
+  }
+
+  function flushHistoryRecord() {
+    var id = historyRecordId || activeId;
+    if (historyRecordTimer) {
+      clearTimeout(historyRecordTimer);
+      historyRecordTimer = null;
+      historyRecordId = '';
+    }
+    if (historyPending) recordHistoryNow(id);
+  }
+
+  function updateHistoryButtons() {
+    var undoBtn = $('undo-btn');
+    var redoBtn = $('redo-btn');
+    if (!undoBtn && !redoBtn) return;
+    var state = activeId ? historyByManuscript[activeId] : null;
+    var canUndo = Boolean(state && state.index > 0);
+    var canRedo = Boolean(state && state.index < state.entries.length - 1 && !historyPending);
+    if (state && historyPending && historyRecordId === activeId) canUndo = true;
+    if (undoBtn) undoBtn.disabled = historyApplying || !canUndo;
+    if (redoBtn) redoBtn.disabled = historyApplying || !canRedo;
+  }
+
+  function restoreHistoryEntry(entry) {
+    var manuscript = activeManuscript();
+    if (!manuscript || !entry) return;
+    var scroller = $('form-scroll');
+    var scrollTop = scroller ? scroller.scrollTop : 0;
+    var page = previewPageIndex;
+    historyApplying = true;
+    manuscript.data = clone(entry.data);
+    manuscript.fingerprint = entry.fingerprint;
+    manuscript.renderVersion = (manuscript.renderVersion || 0) + 1;
+    manuscript.updatedAt = nowIso();
+    applyManuscript(manuscript);
+    if (scroller) scroller.scrollTop = scrollTop;
+    previewPageIndex = page;
+    previewResetScrollPending = false;
+    historyApplying = false;
+    historyPending = false;
+    if (autoSave) scheduleSnapshot();
+    setSaveState(autoSave ? t('save.autosave') : t('save.sessionOnly'));
+    updateActiveMeta(manuscript);
+    updateHistoryButtons();
+    schedulePreview(true);
+  }
+
+  function undo() {
+    if (historyApplying || !activeManuscript()) return false;
+    if (formDebounce) {
+      clearTimeout(formDebounce);
+      formDebounce = null;
+    }
+    commitActive(true);
+    flushHistoryRecord();
+    var state = ensureHistory(activeManuscript());
+    if (state.index <= 0) {
+      updateHistoryButtons();
+      return false;
+    }
+    state.index -= 1;
+    restoreHistoryEntry(state.entries[state.index]);
+    showToast(t('history.undone'));
+    return true;
+  }
+
+  function redo() {
+    if (historyApplying || !activeManuscript()) return false;
+    if (formDebounce) {
+      clearTimeout(formDebounce);
+      formDebounce = null;
+    }
+    commitActive(true);
+    flushHistoryRecord();
+    var state = ensureHistory(activeManuscript());
+    if (state.index >= state.entries.length - 1) {
+      updateHistoryButtons();
+      return false;
+    }
+    state.index += 1;
+    restoreHistoryEntry(state.entries[state.index]);
+    showToast(t('history.redone'));
+    return true;
   }
 
   function resetValidation() {
@@ -2789,6 +2949,14 @@
     previewResetScrollPending = true;
     $('form-scroll').scrollTop = 0;
     updateHeader(manuscript);
+    // 首次进入某份旧稿且缺少 features / pagePlan / 数组字段时，用表单状态归一化 data；
+    // 字段齐全的稿件不重复扫描整张表单，避免拖慢切换。
+    if (!historyByManuscript[manuscript.id] && needsHistoryNormalization(manuscript.data)) {
+      var normalized = collectFormData();
+      manuscript.data = normalized;
+      manuscript.fingerprint = dataFingerprint(normalized);
+    }
+    ensureHistory(manuscript);
     setSaveState(autoSave ? t('save.autosave') : t('save.sessionOnly'));
     // 切换稿件期间把旧预览压暗，等重排完成后由 renderPreviewNow 恢复
     setPreviewRendering(true);
@@ -2866,6 +3034,7 @@
     cancelChipDrag();
     var previousId = activeId;
     commitActive(true);
+    flushHistoryRecord();
     activeId = id;
     closeManuscriptMenu();
     var manuscript = activeManuscript();
@@ -2953,6 +3122,7 @@
     var manuscript = findManuscript(id);
     if (!manuscript) return;
     commitActive(true);
+    flushHistoryRecord();
     var copy = createManuscript(uniqueCopyName(manuscript.name), manuscript.templateId, manuscript.data);
     var index = manuscripts.indexOf(manuscript);
     manuscripts.splice(index + 1, 0, copy);
@@ -2975,7 +3145,12 @@
       onConfirm: function() {
         var index = manuscripts.indexOf(manuscript);
         var wasActive = activeId === manuscript.id;
+        if (wasActive) {
+          flushHistoryRecord();
+          historyPending = false;
+        }
         manuscripts.splice(index, 1);
+        delete historyByManuscript[manuscript.id];
         try { localStorage.removeItem(AVATAR_KEY_PREFIX + manuscript.id); } catch (error) {}
         if (!manuscripts.length) {
           activeId = null;
@@ -3468,6 +3643,7 @@
     }
     var manuscript = createManuscript(name, selectedCreateTemplate, blankResume());
     manuscripts.push(manuscript);
+    flushHistoryRecord();
     activeId = manuscript.id;
     hideModal('create-modal');
     enterWorkspace();
@@ -4344,6 +4520,10 @@
       ? (document.querySelector('input[name="import-mode"]:checked') || {}).value || 'append'
       : 'overwrite';
     var items = pendingImport.items;
+    flushHistoryRecord();
+    historyByManuscript = {};
+    historyPending = false;
+    historyRecordId = '';
     var activeIndex = typeof pendingImport.activeIndex === 'number'
       ? Math.min(Math.max(pendingImport.activeIndex, 0), Math.max(items.length - 1, 0))
       : 0;
@@ -4786,6 +4966,24 @@
     toastTimer = setTimeout(function() { toast.classList.remove('show'); }, 2600);
   }
 
+  function bindHistoryEvents() {
+    var undoBtn = $('undo-btn');
+    var redoBtn = $('redo-btn');
+    if (undoBtn) undoBtn.addEventListener('click', undo);
+    if (redoBtn) redoBtn.addEventListener('click', redo);
+    document.addEventListener('keydown', function(event) {
+      if (!(event.ctrlKey || event.metaKey) || event.altKey || event.isComposing) return;
+      if ($('app-shell').classList.contains('hidden')) return;
+      if (document.querySelector('.modal-backdrop:not(.hidden)')) return;
+      var key = String(event.key || '').toLowerCase();
+      if (key !== 'z' && key !== 'y') return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (key === 'y' || event.shiftKey) redo();
+      else undo();
+    });
+  }
+
   // ---------- 初始化 ----------
   function bindStaticEvents() {
     $('welcome-create-btn').addEventListener('click', function() { openCreateModal('welcome'); });
@@ -4996,6 +5194,7 @@
     bindChipOrdering();
     bindDatePickerEvents();
     bindStaticEvents();
+    bindHistoryEvents();
     bindLanguageSwitches();
     updateLanguageSwitches();
     // 语言已合并为一份偏好，清掉历史上单独的简历语言键，避免两套语言打架
