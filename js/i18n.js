@@ -345,8 +345,8 @@
     '查看': 'Review',
     '至今': 'Present',
     '点击选择年月（可留空）': 'Click to choose a month (optional)',
-    '日期均可不填；点击输入框选择年月，结束时间可勾选「至今」。':
-      'All dates are optional. Click a date field to choose a month; tick Present for an end date that is ongoing.'
+    '日期均可不填；点击输入框选择年月，结束时间可选「至今」。':
+      'All dates are optional. Click a date field to choose a month; choose Present for an end date that is ongoing.'
   };
 
   var PHRASES = {

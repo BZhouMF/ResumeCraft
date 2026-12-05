@@ -155,11 +155,13 @@ try {
       readonly: input.readOnly,
       visible: !popover.classList.contains('hidden'),
       hasYear: document.getElementById('date-popover-year').options.length > 20,
-      hasMonth: document.getElementById('date-popover-month').options.length === 13
+      hasMonth: document.getElementById('date-popover-month').options.length === 13,
+      presentHidden: document.getElementById('date-popover-present').classList.contains('hidden')
     };
   })()`, false);
   record('点击开始年月打开年月选择框，输入框不可手输',
-    opened.readonly && opened.visible && opened.hasYear && opened.hasMonth, JSON.stringify(opened));
+    opened.readonly && opened.visible && opened.hasYear && opened.hasMonth && opened.presentHidden,
+    JSON.stringify(opened));
   await screenshot('00-年月选择器.png');
 
   async function setDate(selector, year, month) {
@@ -214,29 +216,42 @@ try {
         document.getElementById('form-validation-summary').classList.contains('hidden');
     })()`, false));
 
-  // 5. 至今 checkbox
+  // 5. 至今按钮位于年月选择框内
+  const presentOpen = await evaluate(`(function () {
+    var input = document.querySelector('#education-container .education-end');
+    input.click();
+    var button = document.getElementById('date-popover-present');
+    return {
+      visible: !button.classList.contains('hidden'),
+      label: button.textContent.trim()
+    };
+  })()`, false);
+  await screenshot('04-至今按钮.png');
   const presentState = await evaluate(`(function () {
     var input = document.querySelector('#education-container .education-end');
-    var checkbox = input.parentElement.querySelector('.date-present-checkbox');
-    checkbox.click();
+    var button = document.getElementById('date-popover-present');
+    button.click();
     return {
-      checked: checkbox.checked,
+      visible: !button.classList.contains('hidden'),
+      active: button.classList.contains('is-active'),
       value: input.value,
-      label: checkbox.parentElement.textContent.replace(/\\s+/g, ' ').trim()
+      popoverHidden: document.getElementById('date-popover').classList.contains('hidden')
     };
   })()`, false);
   await sleep(260);
-  record('结束日期可勾选「至今」，值写回至今',
-    presentState.checked && presentState.value === '至今' && presentState.label.includes('至今'),
-    JSON.stringify(presentState));
+  record('结束日期在年月选择框内可点「至今」，值写回至今',
+    presentOpen.visible && presentOpen.label.includes('至今') &&
+      presentState.active && presentState.value === '至今' && presentState.popoverHidden,
+    JSON.stringify({ open: presentOpen, result: presentState }));
 
   await evaluate(`(function () {
     var input = document.querySelector('#education-container .education-end');
-    input.parentElement.querySelector('.date-present-checkbox').click();
+    input.click();
+    document.getElementById('date-popover-present').click();
     return true;
   })()`, false);
   await sleep(200);
-  record('取消「至今」后清空日期，不强制填写',
+  record('再次点击「至今」取消并清空日期，不强制填写',
     await evaluate(`document.querySelector('#education-container .education-end').value === ''`, false));
 
   // 6. 重复条目 + 时间重叠
@@ -343,8 +358,13 @@ try {
     return {
       text: warning ? warning.textContent : '',
       summary: document.getElementById('form-validation-text').textContent,
-      present: document.querySelector('#education-container .education-item:nth-child(1) .date-present-toggle')
-        ? document.querySelector('#education-container .education-item:nth-child(1) .date-present-toggle').textContent.trim() : ''
+      present: (function () {
+        var input = document.querySelector('#education-container .education-item:nth-child(1) .education-end');
+        input.click();
+        var text = document.getElementById('date-popover-present').textContent.trim();
+        document.getElementById('date-popover-close').click();
+        return text;
+      })()
     };
   })()`, false);
   const englishPicker = await evaluate(`(function () {

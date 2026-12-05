@@ -118,8 +118,6 @@
     #form-panel .entry-warning { margin: 5px 0 0; padding: 6px 8px; border-radius: 7px; background: #FFFBEB; border: 1px solid #FDE68A; }
     #form-panel .date-input { cursor: pointer; background-image: linear-gradient(45deg, transparent 50%, #94A3B8 50%), linear-gradient(135deg, #94A3B8 50%, transparent 50%); background-position: calc(100% - 14px) 50%, calc(100% - 9px) 50%; background-size: 5px 5px, 5px 5px; background-repeat: no-repeat; padding-right: 28px; }
     #form-panel .date-input.is-present { color: #64748B; background-color: #F8FAFC; }
-    #form-panel .date-present-toggle { display: inline-flex; align-items: center; gap: 5px; margin-top: 5px; font-size: 11px; line-height: 16px; color: #64748B; cursor: pointer; }
-    #form-panel .date-present-toggle input { width: 13px; height: 13px; margin: 0; accent-color: #165DFF; }
     .validation-summary { display: flex; align-items: center; gap: 8px; padding: 9px 12px; margin-bottom: 12px; border: 1px solid #FDE68A; border-radius: 9px; background: #FFFBEB; color: #92400E; font-size: 12px; line-height: 17px; }
     .validation-summary.hidden { display: none; }
     .validation-summary i { color: #D97706; }
@@ -138,6 +136,9 @@
     .date-popover-actions button { height: 27px; padding: 0 9px; border-radius: 6px; font-size: 11.5px; }
     .date-popover-clear { color: #64748B; border: 1px solid #E2E8F0; background: #fff; }
     .date-popover-clear:hover { background: #F8FAFC; }
+    .date-popover-present { margin-right: auto; color: #165DFF; border: 1px solid #BFD3FF; background: #F2F6FF; }
+    .date-popover-present:hover { background: #E8F1FF; }
+    .date-popover-present.is-active { color: #fff; border-color: #165DFF; background: #165DFF; }
     .date-popover-apply { color: #fff; background: #165DFF; }
     .date-popover-apply:hover { background: #0F4BD8; }
     #form-panel .grid { gap: 10px; }
@@ -730,7 +731,7 @@
         <span id="form-validation-text"></span>
         <button type="button" id="form-validation-jump">查看</button>
       </div>
-      <p class="text-xs text-gray-500 mb-3">日期均可不填；点击输入框选择年月，结束时间可勾选「至今」。</p>
+      <p class="text-xs text-gray-500 mb-3">日期均可不填；点击输入框选择年月，结束时间可选「至今」。</p>
 
       <div class="bg-white rounded-xl shadow-sm p-6 mb-6">
         <h2 class="text-xl font-semibold mb-4 flex items-center">
@@ -1712,6 +1713,7 @@
       <select id="date-popover-month" aria-label="月份"></select>
     </div>
     <div class="date-popover-actions">
+      <button type="button" id="date-popover-present" class="date-popover-present hidden" aria-pressed="false">至今</button>
       <button type="button" id="date-popover-clear" class="date-popover-clear">清空</button>
       <button type="button" id="date-popover-apply" class="date-popover-apply">确定</button>
     </div>

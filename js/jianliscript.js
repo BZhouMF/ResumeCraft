@@ -545,19 +545,20 @@
   }
 
   // ---------- 日期选择器（E3） ----------
-  function presentCheckboxFor(input) {
-    return input && input.parentElement ? input.parentElement.querySelector('.date-present-checkbox') : null;
-  }
-
   function isPresentValue(value) {
     return Boolean(window.ResumeValidation && window.ResumeValidation.isPresent(value));
   }
 
+  function isEndDateInput(input) {
+    if (!input) return false;
+    return Object.keys(DATE_END_SELECTORS).some(function(selector) {
+      return input.matches(selector);
+    });
+  }
+
   function syncDateInput(input) {
     if (!input || !input.matches('[data-date-input]')) return;
-    var checkbox = presentCheckboxFor(input);
     var present = isPresentValue(input.value);
-    if (checkbox) checkbox.checked = present;
     input.classList.toggle('is-present', present);
     input.setAttribute('aria-expanded', activeDateInput === input ? 'true' : 'false');
   }
@@ -584,13 +585,6 @@
         var warning = document.createElement('p');
         warning.className = 'form-warning date-warning hidden';
         input.insertAdjacentElement('afterend', warning);
-
-        if (DATE_END_SELECTORS[selector]) {
-          var toggle = document.createElement('label');
-          toggle.className = 'date-present-toggle';
-          toggle.innerHTML = '<input type="checkbox" class="date-present-checkbox"> <span>' + t('date.present') + '</span>';
-          warning.insertAdjacentElement('beforebegin', toggle);
-        }
         syncDateInput(input);
       });
     });
@@ -599,9 +593,8 @@
   function setDateInputValue(input, value, notify) {
     if (!input) return;
     input.value = value == null ? '' : String(value);
-    var checkbox = presentCheckboxFor(input);
-    if (checkbox) checkbox.checked = isPresentValue(input.value);
-    input.classList.toggle('is-present', isPresentValue(input.value));
+    var present = isPresentValue(input.value);
+    input.classList.toggle('is-present', present);
     if (notify) {
       input.dispatchEvent(new Event('input', { bubbles: true }));
       input.dispatchEvent(new Event('change', { bubbles: true }));
@@ -664,6 +657,15 @@
     yearSelect.value = parsed && parsed.year ? String(parsed.year) : '';
     monthSelect.value = parsed && parsed.month ? (parsed.month < 10 ? '0' + parsed.month : String(parsed.month)) : '';
     monthSelect.disabled = !yearSelect.value;
+    var presentButton = $('date-popover-present');
+    if (presentButton) {
+      var canPresent = isEndDateInput(input);
+      var isPresent = canPresent && isPresentValue(input.value);
+      presentButton.classList.toggle('hidden', !canPresent);
+      presentButton.disabled = !canPresent;
+      presentButton.classList.toggle('is-active', isPresent);
+      presentButton.setAttribute('aria-pressed', isPresent ? 'true' : 'false');
+    }
     popover.classList.remove('hidden');
     positionDatePopover(input);
     yearSelect.focus();
@@ -694,21 +696,6 @@
           openDatePopover(input);
         }
       });
-      formPanel.addEventListener('change', function(event) {
-        var checkbox = event.target.closest ? event.target.closest('.date-present-checkbox') : null;
-        if (!checkbox) return;
-        var holder = checkbox.closest('.date-present-toggle');
-        var input = (holder ? holder.parentElement : checkbox.parentElement).querySelector('[data-date-input]');
-        if (!input) return;
-        if (checkbox.checked) {
-          input.value = '至今';
-          input.classList.add('is-present');
-        } else if (isPresentValue(input.value)) {
-          input.value = '';
-          input.classList.remove('is-present');
-        }
-        input.dispatchEvent(new Event('input', { bubbles: true }));
-      });
     }
 
     var yearSelect = $('date-popover-year');
@@ -716,6 +703,16 @@
     var apply = $('date-popover-apply');
     var clear = $('date-popover-clear');
     var close = $('date-popover-close');
+    var present = $('date-popover-present');
+    if (present) {
+      present.addEventListener('click', function() {
+        if (!activeDateInput || !isEndDateInput(activeDateInput)) return;
+        setDateInputValue(activeDateInput, isPresentValue(activeDateInput.value) ? '' : '至今', true);
+        present.classList.toggle('is-active', isPresentValue(activeDateInput.value));
+        present.setAttribute('aria-pressed', isPresentValue(activeDateInput.value) ? 'true' : 'false');
+        closeDatePopover();
+      });
+    }
     if (apply) {
       apply.addEventListener('click', function() {
         if (!activeDateInput) return;
