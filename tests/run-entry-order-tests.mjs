@@ -1,7 +1,7 @@
-// E6 端到端回归：可重复条目的手柄拖拽、上移/下移、键盘排序
+// E6 端到端回归：可重复条目和技能/荣誉/证书 chip 的拖拽、上移/下移、键盘排序
 // 运行：node tests/run-entry-order-tests.mjs
-// 覆盖：工具条、上移/下移、拖拽、取消拖拽、键盘、日期/项目链接保真、
-//       导出顺序、英文提示、无 JS 异常。
+// 覆盖：卡片工具条、上移/下移、拖拽、取消拖拽、键盘、日期/项目链接保真、
+//       chip 行排序、导出顺序、英文提示、无 JS 异常。
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -430,6 +430,187 @@ try {
       nativeLog.some((event) => event.startsWith('dragstart:')) &&
       nativeLog.some((event) => event.startsWith('dragend:')),
     JSON.stringify({ before: dragPoints.before, after: nativeOrder, midDrag: midDrag, events: nativeLog }));
+
+  // ---------- 技能 / 荣誉 / 证书 chip 行 ----------
+  record('空白稿没有技能/荣誉/证书排序工具条',
+    await evaluate(`document.querySelectorAll('.chip-tools').length === 0 &&
+      document.querySelectorAll('#skills-container .skill-item').length === 0 &&
+      document.querySelectorAll('#honors-container .honor-item').length === 0 &&
+      document.querySelectorAll('#certificates-container .cert-item').length === 0`, false));
+
+  await evaluate(`(function () {
+    document.getElementById('add-skill').click();
+    document.getElementById('add-skill').click();
+    var inputs = document.querySelectorAll('#skills-container .skill-input');
+    inputs[0].value = 'JavaScript';
+    inputs[1].value = 'TypeScript';
+    inputs.forEach(function(input) { input.dispatchEvent(new Event('input', { bubbles: true })); });
+    return true;
+  })()`, false);
+  await sleep(700);
+
+  const skillTools = await evaluate(`(function () {
+    var items = document.querySelectorAll('#skills-container .skill-item');
+    return {
+      count: items.length,
+      tools: Array.from(items).map(function(item) { return item.querySelectorAll('.chip-tools').length; }),
+      handles: Array.from(items).map(function(item) { return item.querySelectorAll('.chip-drag-handle').length; }),
+      draggable: items[0].querySelector('.chip-drag-handle').getAttribute('draggable'),
+      ordinals: Array.from(items).map(function(item) { return item.querySelector('.chip-ordinal').textContent; }),
+      firstUp: items[0].querySelector('.chip-move-up').disabled,
+      firstDown: items[0].querySelector('.chip-move-down').disabled,
+      secondUp: items[1].querySelector('.chip-move-up').disabled,
+      secondDown: items[1].querySelector('.chip-move-down').disabled,
+      handleEnabled: !items[0].querySelector('.chip-drag-handle').disabled
+    };
+  })()`, false);
+  record('技能 chip 行有独立工具条、序号和拖拽手柄',
+    skillTools.count === 2 && skillTools.tools.join(',') === '1,1' && skillTools.handles.join(',') === '1,1' &&
+      skillTools.draggable === 'true' && skillTools.ordinals.join(',') === '1,2' &&
+      skillTools.firstUp && !skillTools.firstDown && !skillTools.secondUp && skillTools.secondDown && skillTools.handleEnabled,
+    JSON.stringify(skillTools));
+
+  await evaluate(`document.querySelectorAll('#skills-container .chip-move-up')[1].click(); true`, false);
+  await sleep(700);
+  const skillAfterUp = await evaluate(`(function () {
+    var values = Array.from(document.querySelectorAll('#skills-container .skill-input')).map(function(input) { return input.value; });
+    var text = document.getElementById('preview-canvas').textContent;
+    return {
+      values: values,
+      preview: text.indexOf('TypeScript') !== -1 && text.indexOf('JavaScript') !== -1 &&
+        text.indexOf('TypeScript') < text.indexOf('JavaScript'),
+      live: document.getElementById('entry-order-live').textContent
+    };
+  })()`, false);
+  record('技能上移后表单和预览顺序同步',
+    skillAfterUp.values.join(',') === 'TypeScript,JavaScript' && skillAfterUp.preview &&
+      skillAfterUp.live === '已移到第 1 位',
+    JSON.stringify(skillAfterUp));
+  await evaluate(`document.getElementById('skills-container').scrollIntoView({ block: 'center' }); true`, false);
+  await sleep(150);
+  await screenshot('04-技能排序控件.png');
+
+  const skillDrag = await evaluate(`(function () {
+    var items = document.querySelectorAll('#skills-container .skill-item');
+    var first = items[0];
+    var second = items[1];
+    var handle = first.querySelector('.chip-drag-handle');
+    var dt = new DataTransfer();
+    var rect = second.getBoundingClientRect();
+    var y = rect.bottom - 2;
+    handle.dispatchEvent(new DragEvent('dragstart', { bubbles: true, cancelable: true, dataTransfer: dt, clientY: rect.top + 2 }));
+    document.getElementById('form-panel').dispatchEvent(new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: dt, clientY: y }));
+    document.getElementById('form-panel').dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt, clientY: y }));
+    handle.dispatchEvent(new DragEvent('dragend', { bubbles: true, dataTransfer: dt }));
+    return {
+      values: Array.from(document.querySelectorAll('#skills-container .skill-input')).map(function(input) { return input.value; }),
+      lines: document.querySelectorAll('#form-panel .chip-drop-line').length,
+      dragging: document.querySelectorAll('#form-panel .chip-item.is-dragging').length
+    };
+  })()`, false);
+  await sleep(700);
+  record('技能 chip 拖拽后顺序改变且无残留指示线',
+    skillDrag.values.join(',') === 'JavaScript,TypeScript' && skillDrag.lines === 0 && skillDrag.dragging === 0,
+    JSON.stringify(skillDrag));
+
+  await evaluate(`(function () {
+    var handle = document.querySelector('#skills-container .chip-drag-handle');
+    handle.focus();
+    handle.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }));
+    return true;
+  })()`, false);
+  await sleep(700);
+  const skillAfterKey = await evaluate(`Array.from(document.querySelectorAll('#skills-container .skill-input')).map(function(input) { return input.value; }).join(',')`, false);
+  record('技能 chip 手柄方向键可下移',
+    skillAfterKey === 'TypeScript,JavaScript', skillAfterKey);
+
+  await evaluate(`(function () {
+    document.getElementById('add-honor').click();
+    document.getElementById('add-honor').click();
+    document.getElementById('add-cert').click();
+    document.getElementById('add-cert').click();
+    var honors = document.querySelectorAll('#honors-container .honor-input');
+    honors[0].value = 'H1';
+    honors[1].value = 'H2';
+    var certs = document.querySelectorAll('#certificates-container .cert-input');
+    certs[0].value = 'C1';
+    certs[1].value = 'C2';
+    document.querySelectorAll('#honors-container .honor-input, #certificates-container .cert-input').forEach(function(input) {
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    return true;
+  })()`, false);
+  await sleep(700);
+  await evaluate(`(function () {
+    document.querySelectorAll('#honors-container .chip-move-up')[1].click();
+    document.querySelectorAll('#certificates-container .chip-move-up')[1].click();
+    return true;
+  })()`, false);
+  await sleep(700);
+  const chipFamilies = await evaluate(`(function () {
+    return {
+      honors: Array.from(document.querySelectorAll('#honors-container .honor-input')).map(function(input) { return input.value; }),
+      certs: Array.from(document.querySelectorAll('#certificates-container .cert-input')).map(function(input) { return input.value; }),
+      honorTools: document.querySelectorAll('#honors-container .chip-tools').length,
+      certTools: document.querySelectorAll('#certificates-container .chip-tools').length,
+      honorOrdinals: Array.from(document.querySelectorAll('#honors-container .chip-ordinal')).map(function(node) { return node.textContent; }),
+      certOrdinals: Array.from(document.querySelectorAll('#certificates-container .chip-ordinal')).map(function(node) { return node.textContent; })
+    };
+  })()`, false);
+  record('荣誉和技能证书各自独立排序并重排序号',
+    chipFamilies.honors.join(',') === 'H2,H1' && chipFamilies.certs.join(',') === 'C2,C1' &&
+      chipFamilies.honorTools === 2 && chipFamilies.certTools === 2 &&
+      chipFamilies.honorOrdinals.join(',') === '1,2' && chipFamilies.certOrdinals.join(',') === '1,2',
+    JSON.stringify(chipFamilies));
+
+  const chipExported = await evaluate(`(function () {
+    return new Promise(function (resolve) {
+      var original = URL.createObjectURL;
+      URL.createObjectURL = function (blob) {
+        if (blob && blob.type === 'application/json') blob.text().then(function (text) { resolve(text); });
+        return original.call(URL, blob);
+      };
+      document.getElementById('save-draft-btn').click();
+      setTimeout(function () { resolve(''); }, 6000);
+    });
+  })()`, true);
+  let chipDraft = {};
+  try { chipDraft = JSON.parse(chipExported || '{}'); } catch {}
+  const chipActiveName = await evaluate(`document.getElementById('editor-manuscript-name').textContent.trim()`, false);
+  const chipActiveDraft = (chipDraft.manuscripts || []).filter((item) => item.name === chipActiveName)[0];
+  const chipData = chipActiveDraft && chipActiveDraft.data;
+  record('导出 JSON 保留技能/荣誉/证书排序',
+    Boolean(chipData) && chipData.skills === 'TypeScript, JavaScript' &&
+      chipData.honors === 'H2\nH1' && chipData.certificates === 'C2\nC1',
+    JSON.stringify(chipData && { skills: chipData.skills, honors: chipData.honors, certificates: chipData.certificates }));
+
+  await evaluate(`document.querySelector('.lang-option[data-lang="en"]').click(); true`, false);
+  await sleep(600);
+  const chipEnglish = await evaluate(`(function () {
+    var tools = document.querySelector('#skills-container .chip-tools');
+    return {
+      drag: tools.querySelector('.chip-drag-handle').getAttribute('title'),
+      up: tools.querySelector('.chip-move-up').getAttribute('title'),
+      down: tools.querySelector('.chip-move-down').getAttribute('title')
+    };
+  })()`, false);
+  await evaluate(`document.querySelector('.lang-option[data-lang="zh"]').click(); true`, false);
+  await sleep(500);
+  const inputChipDrag = await evaluate(`(function () {
+    var input = document.querySelector('#skills-container .skill-input');
+    var dt = new DataTransfer();
+    input.dispatchEvent(new DragEvent('dragstart', { bubbles: true, cancelable: true, dataTransfer: dt }));
+    return {
+      lines: document.querySelectorAll('#form-panel .chip-drop-line').length,
+      dragging: document.querySelectorAll('#form-panel .chip-item.is-dragging').length
+    };
+  })()`, false);
+  record('英文界面翻译 chip 工具条且输入框不触发拖拽',
+    chipEnglish.drag === 'Drag to reorder' && chipEnglish.up === 'Move up' && chipEnglish.down === 'Move down' &&
+      inputChipDrag.lines === 0 && inputChipDrag.dragging === 0,
+    JSON.stringify({ en: chipEnglish, input: inputChipDrag }));
+
+  await screenshot('05-技能排序后.png');
 
   record('运行期间无 JavaScript 异常', consoleErrors.length === 0, consoleErrors.join(' | '));
 

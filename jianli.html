@@ -162,6 +162,19 @@
     #form-panel .entry-drag-handle:disabled, #form-panel .entry-drag-handle.is-disabled { opacity: .28; cursor: default; }
     #form-panel .entry-move-up:disabled, #form-panel .entry-move-down:disabled { opacity: .28; cursor: default; }
     #form-panel .entry-ordinal { min-width: 18px; text-align: center; font-size: 10.5px; line-height: 16px; font-weight: 700; color: #94A3B8; }
+    #form-panel .chip-tools { display: flex; align-items: center; flex: none; gap: 0; margin-right: 1px; color: #94A3B8; }
+    #form-panel .chip-tools button { display: inline-flex; align-items: center; justify-content: center; border: 0; background: transparent; color: #94A3B8; border-radius: 4px; transition: background .16s ease, color .16s ease, opacity .16s ease; }
+    #form-panel .chip-tools i { font-size: 10px; }
+    #form-panel .chip-drag-handle { width: 19px; height: 23px; cursor: grab; }
+    #form-panel .chip-drag-handle:active { cursor: grabbing; }
+    #form-panel .chip-drag-handle:hover, #form-panel .chip-move-up:hover:not(:disabled), #form-panel .chip-move-down:hover:not(:disabled) { background: #EFF6FF; color: #165DFF; }
+    #form-panel .chip-drag-handle:focus-visible, #form-panel .chip-move-up:focus-visible, #form-panel .chip-move-down:focus-visible { outline: 2px solid #165DFF; outline-offset: 1px; }
+    #form-panel .chip-move-up, #form-panel .chip-move-down { width: 17px; height: 21px; }
+    #form-panel .chip-drag-handle:disabled, #form-panel .chip-drag-handle.is-disabled { opacity: .24; cursor: default; }
+    #form-panel .chip-move-up:disabled, #form-panel .chip-move-down:disabled { opacity: .24; cursor: default; }
+    #form-panel .chip-ordinal { min-width: 12px; text-align: center; font-size: 9.5px; line-height: 14px; font-weight: 700; color: #94A3B8; font-variant-numeric: tabular-nums; }
+    #form-panel .chip-item.is-dragging { opacity: .45; }
+    #form-panel .chip-drop-line { height: 2px; margin: 2px 0 5px; border-radius: 99px; background: #165DFF; box-shadow: 0 0 0 3px rgba(22,93,255,.12); pointer-events: none; }
     #form-panel .entry-card.is-dragging { opacity: .48; border-color: #B9C9E8; }
     #form-panel .entry-drop-line { height: 2px; margin: 5px 2px 7px; border-radius: 99px; background: #165DFF; box-shadow: 0 0 0 3px rgba(22,93,255,.12); pointer-events: none; }
     #form-panel .entry-order-live { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }

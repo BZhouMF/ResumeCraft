@@ -258,6 +258,9 @@
   var entryAutoScrollTimer = null;
   var entryDragLastY = 0;
   var entryAnnounceTimer = null;
+  var chipDragState = null;
+  var chipAutoScrollTimer = null;
+  var chipDragLastY = 0;
   var prototypes = {};
   var resizeFrame = null;
   var I18N = window.ResumeI18n || null;
@@ -1395,6 +1398,239 @@
   }
 
   // ---------- 技能 / 荣誉 / 证书 ----------
+  function chipConfigForItem(item) {
+    var kind = item && item.getAttribute ? item.getAttribute('data-chip-kind') : '';
+    return kind && CHIP_CONFIGS[kind] ? CHIP_CONFIGS[kind] : null;
+  }
+
+  function chipItems(kind, container, exclude) {
+    var config = CHIP_CONFIGS[kind];
+    var scope = container || (config ? $(config.container) : null);
+    if (!config || !scope) return [];
+    return Array.prototype.filter.call(scope.children, function(child) {
+      return child !== exclude && child.nodeType === 1 && child.classList.contains(config.itemClass);
+    });
+  }
+
+  // chip 行只有一个输入框，工具条保持更紧凑；手柄支持拖动和 ArrowUp/ArrowDown。
+  function decorateChipItem(item, kind, translate) {
+    if (!item || !kind || !CHIP_CONFIGS[kind]) return;
+    item.classList.add('chip-item');
+    item.setAttribute('data-chip-kind', kind);
+    if (item.querySelector(':scope > .chip-tools')) return;
+    var tools = document.createElement('div');
+    tools.className = 'chip-tools';
+    tools.innerHTML =
+      '<button type="button" class="chip-drag-handle" draggable="true" title="拖动排序" aria-label="拖动排序" aria-keyshortcuts="ArrowUp ArrowDown"><i class="fa fa-bars" aria-hidden="true"></i></button>' +
+      '<span class="chip-ordinal" aria-hidden="true"></span>' +
+      '<button type="button" class="chip-move-up" title="上移" aria-label="上移"><i class="fa fa-chevron-up" aria-hidden="true"></i></button>' +
+      '<button type="button" class="chip-move-down" title="下移" aria-label="下移"><i class="fa fa-chevron-down" aria-hidden="true"></i></button>';
+    item.insertBefore(tools, item.firstChild);
+    if (translate !== false) localize(tools);
+  }
+
+  function syncChipTools(kind) {
+    var items = chipItems(kind);
+    items.forEach(function(item, index) {
+      var ordinal = item.querySelector('.chip-ordinal');
+      if (ordinal) ordinal.textContent = String(index + 1);
+      var up = item.querySelector('.chip-move-up');
+      var down = item.querySelector('.chip-move-down');
+      var handle = item.querySelector('.chip-drag-handle');
+      if (up) up.disabled = index === 0;
+      if (down) down.disabled = index === items.length - 1;
+      if (handle) {
+        handle.disabled = items.length < 2;
+        handle.classList.toggle('is-disabled', items.length < 2);
+      }
+    });
+  }
+
+  function commitChipOrder(item, kind) {
+    if (!activeManuscript() || !item) return;
+    syncChipTools(kind);
+    commitActive(true);
+    setPreviewRendering(true);
+    schedulePreview(true);
+    if (item.scrollIntoView) {
+      try { item.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (error) {}
+    }
+    var handle = item.querySelector('.chip-drag-handle');
+    if (handle && !handle.disabled) {
+      try { handle.focus({ preventScroll: true }); } catch (error) { handle.focus(); }
+    }
+    announceEntryOrder(chipItems(kind).indexOf(item) + 1);
+  }
+
+  function moveChip(item, kind, direction) {
+    if (!item || chipDragState || entryDragState) return false;
+    var items = chipItems(kind, item.parentElement);
+    var index = items.indexOf(item);
+    var targetIndex = index + direction;
+    if (index < 0 || targetIndex < 0 || targetIndex >= items.length) return false;
+    var reference = direction < 0 ? items[targetIndex] : (items[targetIndex + 1] || null);
+    item.parentElement.insertBefore(item, reference);
+    commitChipOrder(item, kind);
+    return true;
+  }
+
+  function updateChipDropLine(clientY) {
+    var state = chipDragState;
+    if (!state || !state.line) return;
+    var items = chipItems(state.kind, state.container, state.item);
+    var placement = null;
+    for (var i = 0; i < items.length; i += 1) {
+      var rect = items[i].getBoundingClientRect();
+      if (clientY < rect.top + rect.height / 2) {
+        placement = items[i];
+        break;
+      }
+    }
+    if (placement) state.container.insertBefore(state.line, placement);
+    else state.container.appendChild(state.line);
+    state.line.classList.remove('hidden');
+  }
+
+  function startChipAutoScroll() {
+    if (chipAutoScrollTimer) clearInterval(chipAutoScrollTimer);
+    chipAutoScrollTimer = setInterval(function() {
+      if (!chipDragState) return;
+      var scroller = $('form-scroll');
+      if (!scroller) return;
+      var rect = scroller.getBoundingClientRect();
+      var edge = Math.min(84, Math.max(42, scroller.clientHeight * 0.18));
+      var speed = 0;
+      if (chipDragLastY < rect.top + edge && chipDragLastY > rect.top - 30) {
+        speed = -Math.ceil((rect.top + edge - chipDragLastY) / edge * 14);
+      } else if (chipDragLastY > rect.bottom - edge && chipDragLastY < rect.bottom + 30) {
+        speed = Math.ceil((chipDragLastY - (rect.bottom - edge)) / edge * 14);
+      }
+      if (!speed) return;
+      var before = scroller.scrollTop;
+      scroller.scrollTop = before + speed;
+      if (scroller.scrollTop !== before && chipDragState) {
+        updateChipDropLine(chipDragLastY);
+      }
+    }, 16);
+  }
+
+  function finishChipDrag(apply, focus) {
+    var state = chipDragState;
+    if (!state) return;
+    chipDragState = null;
+    if (chipAutoScrollTimer) {
+      clearInterval(chipAutoScrollTimer);
+      chipAutoScrollTimer = null;
+    }
+    if (state.line && state.line.parentElement) state.line.remove();
+    state.item.classList.remove('is-dragging');
+    syncChipTools(state.kind);
+    if (apply) {
+      commitChipOrder(state.item, state.kind);
+    } else if (focus && state.handle && state.handle.isConnected) {
+      try { state.handle.focus({ preventScroll: true }); } catch (error) { state.handle.focus(); }
+    }
+  }
+
+  function cancelChipDrag() {
+    finishChipDrag(false, false);
+  }
+
+  function bindChipOrdering() {
+    var formPanel = $('form-panel');
+    if (!formPanel) return;
+
+    formPanel.addEventListener('click', function(event) {
+      var up = event.target.closest ? event.target.closest('.chip-move-up') : null;
+      var down = event.target.closest ? event.target.closest('.chip-move-down') : null;
+      var button = up || down;
+      if (!button || button.disabled) return;
+      var item = button.closest('.chip-item');
+      var config = item ? chipConfigForItem(item) : null;
+      if (!item || !config) return;
+      event.preventDefault();
+      moveChip(item, item.getAttribute('data-chip-kind'), up ? -1 : 1);
+    });
+
+    formPanel.addEventListener('keydown', function(event) {
+      var handle = event.target.closest ? event.target.closest('.chip-drag-handle') : null;
+      if (!handle || handle.disabled) return;
+      if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+      var item = handle.closest('.chip-item');
+      if (!item) return;
+      event.preventDefault();
+      moveChip(item, item.getAttribute('data-chip-kind'), event.key === 'ArrowUp' ? -1 : 1);
+    });
+
+    formPanel.addEventListener('dragstart', function(event) {
+      var handle = event.target.closest ? event.target.closest('.chip-drag-handle') : null;
+      if (!handle || handle.disabled || entryDragState || chipDragState) return;
+      var item = handle.closest('.chip-item');
+      var kind = item ? item.getAttribute('data-chip-kind') : '';
+      var container = item ? item.parentElement : null;
+      if (!item || !kind || !container || chipItems(kind, container).length < 2) {
+        event.preventDefault();
+        return;
+      }
+      if (formDebounce) {
+        clearTimeout(formDebounce);
+        formDebounce = null;
+      }
+      commitActive(true);
+      var line = document.createElement('div');
+      line.className = 'chip-drop-line hidden';
+      container.appendChild(line);
+      chipDragState = {
+        item: item,
+        kind: kind,
+        container: container,
+        handle: handle,
+        line: line
+      };
+      item.classList.add('is-dragging');
+      chipDragLastY = event.clientY;
+      if (event.dataTransfer) {
+        event.dataTransfer.effectAllowed = 'move';
+        try { event.dataTransfer.setData('text/plain', 'chip:' + kind); } catch (error) {}
+        try { event.dataTransfer.setDragImage(handle, 10, 11); } catch (error) {}
+      }
+      startChipAutoScroll();
+      updateChipDropLine(event.clientY);
+    });
+
+    formPanel.addEventListener('dragover', function(event) {
+      if (!chipDragState) return;
+      event.preventDefault();
+      if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
+      chipDragLastY = event.clientY;
+      updateChipDropLine(event.clientY);
+    });
+
+    formPanel.addEventListener('drop', function(event) {
+      if (!chipDragState) return;
+      event.preventDefault();
+      var state = chipDragState;
+      if (state.line && state.line.parentElement === state.container) {
+        state.container.insertBefore(state.item, state.line);
+      }
+      finishChipDrag(true, true);
+    });
+
+    formPanel.addEventListener('dragend', function() {
+      if (chipDragState) finishChipDrag(false, true);
+    });
+
+    document.addEventListener('keydown', function(event) {
+      if (event.key !== 'Escape' || !chipDragState) return;
+      event.preventDefault();
+      finishChipDrag(false, true);
+    });
+
+    window.addEventListener('blur', function() {
+      if (chipDragState) finishChipDrag(false, false);
+    });
+  }
+
   function updateChipRemoveButtons(kind) {
     var config = CHIP_CONFIGS[kind];
     var items = document.querySelectorAll('.' + config.itemClass);
@@ -1405,7 +1641,7 @@
     });
   }
 
-  function addChip(kind, value) {
+  function addChip(kind, value, batch) {
     var config = CHIP_CONFIGS[kind];
     var container = $(config.container);
     var item = prototypes[kind].cloneNode(true);
@@ -1415,16 +1651,22 @@
     remove.addEventListener('click', function() {
       item.remove();
       updateChipRemoveButtons(kind);
+      syncChipTools(kind);
       onFormMutation();
     });
     container.appendChild(item);
+    decorateChipItem(item, kind, false);
     localize(item);
-    updateChipRemoveButtons(kind);
+    if (!batch) {
+      updateChipRemoveButtons(kind);
+      syncChipTools(kind);
+    }
   }
 
   function fillChips(kind, values, pattern) {
     var config = CHIP_CONFIGS[kind];
     var container = $(config.container);
+    cancelChipDrag();
     container.innerHTML = '';
     var list = [];
     if (Array.isArray(values)) {
@@ -1433,8 +1675,9 @@
       list = values.split(pattern).map(function(v) { return v.trim(); }).filter(Boolean);
     }
     if (!list.length) return;
-    list.forEach(function(value) { addChip(kind, value); });
+    list.forEach(function(value) { addChip(kind, value, true); });
     updateChipRemoveButtons(kind);
+    syncChipTools(kind);
   }
 
   function bindChipButtons() {
@@ -2509,6 +2752,7 @@
   function applyManuscript(manuscript) {
     if (!manuscript) return;
     cancelEntryDrag();
+    cancelChipDrag();
     var data = manuscript.data || {};
     applyDisplaySettings(data.display);
     applyPagePlan(data.pagePlan);
@@ -2619,6 +2863,7 @@
   function switchManuscript(id) {
     if (!id || id === activeId) return;
     cancelEntryDrag();
+    cancelChipDrag();
     var previousId = activeId;
     commitActive(true);
     activeId = id;
@@ -4748,6 +4993,7 @@
     bindChipButtons();
     bindFormEvents();
     bindEntryOrdering();
+    bindChipOrdering();
     bindDatePickerEvents();
     bindStaticEvents();
     bindLanguageSwitches();
