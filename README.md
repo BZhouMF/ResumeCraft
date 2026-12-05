@@ -69,7 +69,7 @@ python -m http.server 8080
 | `Resume_Template/template1.js` ~ `template14.js` | 14 套模板：只负责视觉与槽位 |
 | `Resume_Template/template-shared.js` | 模板公共工具：`escapeHtml`、`t`、`annotateBlock` 等 |
 | `Resume_Template/template-manifest.js` | 模板注册表 |
-| `tests/` | 23 个无头 Chrome 端到端脚本与测试夹具 |
+| `tests/` | 24 个无头 Chrome 端到端脚本与测试夹具 |
 | `test-img/` | 测试稿与验收截图 |
 | `tools/` | 批量渲染模板预览的小工具 |
 | `vendor/fontawesome/` | 本地图标字体 |
@@ -90,7 +90,7 @@ python -m http.server 8080
 
 ## 测试
 
-二十三个入口都用本机无头 Chrome 直接跑 `file://` 页面，不需要开发服务器：
+二十四个入口都用本机无头 Chrome 直接跑 `file://` 页面，不需要开发服务器：
 
 ```powershell
 node tests/run-layout-tests.mjs          # 排版、越界、安全、主应用冒烟
@@ -116,11 +116,12 @@ node tests/run-entry-order-tests.mjs     # 条目拖拽/上移下移/键盘排�
 node tests/run-history-tests.mjs         # 撤销/重做与跨稿历史隔离
 node tests/run-rail-tests.mjs            # 左栏搜索/置顶/排序/升降序与快照恢复
 node tests/run-text-stats-tests.mjs      # 字数统计、分板块明细与超长提示
+node tests/run-special-warning-tests.mjs # 特殊提示稿：日期、重复、超长、页面目标与本地头像
 ```
 
 环境要求：Node.js 22+（脚本用内置 WebSocket 连接 Chrome DevTools），本机安装 Chrome。Chrome 不在默认路径时用环境变量 `CHROME_PATH` 指定。清理逻辑用了 Windows 的 `taskkill`，其他平台需要自行调整。
 
-各脚本当前用例数：排版 139、定位 15、PDF 23、PDF 对齐 32、切换 10、模板切换 31、投递显示 36、项目 12、模板能力 17、栏目顺序 27、侧栏间距与页脚安全 23、样式 37、版式变体 23、教育字段 8、管理幅度 10、执业资质 13、科研基金与会议 12、页面目标 22、日期校验 15、条目排序 21、撤销/重做 18、左栏检索/置顶/排序/升降序 18、字数统计 11，共 573 项。切换脚本的 100ms 计时断言在高负载下会超过阈值（本次 161ms，同机 E8 基线也测到 212ms），该套其余 9 项通过；其余二十二套全部通过。
+各脚本当前用例数：排版 139、定位 15、PDF 23、PDF 对齐 32、切换 10、模板切换 31、投递显示 36、项目 12、模板能力 17、栏目顺序 27、侧栏间距与页脚安全 23、样式 37、版式变体 23、教育字段 8、管理幅度 10、执业资质 13、科研基金与会议 12、页面目标 22、日期校验 15、条目排序 21、撤销/重做 18、左栏检索/置顶/排序/升降序 18、字数统计 11、特殊提示稿 13，共 586 项。本轮二十四套全部通过；切换脚本的 100ms 计时断言在高负载下仍可能抖动（E9 复跑曾到 161ms，同机 E8 基线也测到 212ms）。
 
 ## 实现要点
 

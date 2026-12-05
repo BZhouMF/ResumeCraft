@@ -3,7 +3,7 @@
 // 覆盖：按姓名/模板搜索、无结果空态、清除搜索、菜单置顶/取消置顶、
 //       置顶优先、按名称/最近修改排序、排序偏好记忆、搜索与排序组合、英文文案。
 import { spawn } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -11,6 +11,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const testsDir = dirname(fileURLToPath(import.meta.url));
 const projectRoot = resolve(testsDir, '..');
 const fixturePath = join(projectRoot, 'test-img', '工作台测试稿', 'ResumeCraft-模板测试稿-28份.json');
+const fixtureTotal = JSON.parse(readFileSync(fixturePath, 'utf8')).manuscripts.length;
 const chromePath = process.env.CHROME_PATH || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
 const profileDir = mkdtempSync(join(tmpdir(), 'resume-rail-tests-'));
 const shotDir = join(projectRoot, 'test-img', '左栏检索排序');
@@ -174,7 +175,7 @@ try {
     countLabel: document.getElementById('manuscript-count').textContent
   })`, false);
   record('左栏出现搜索框、排序入口并保留稿件总数',
-    initial.search && initial.sort && initial.count === 28 && initial.countLabel === '28', JSON.stringify(initial));
+    initial.search && initial.sort && initial.count === fixtureTotal && initial.countLabel === String(fixtureTotal), JSON.stringify(initial));
 
   await setSearch('沈知夏');
   const byPerson = await evaluate(`({
@@ -184,7 +185,7 @@ try {
     clear: !document.getElementById('manuscript-search-clear').classList.contains('hidden')
   })`, false);
   record('按简历姓名搜索只保留两份匹配稿件且总数不变',
-    byPerson.count === 2 && byPerson.total === '28' && byPerson.clear &&
+    byPerson.count === 2 && byPerson.total === String(fixtureTotal) && byPerson.clear &&
     byPerson.names.every((name) => name.indexOf('沈知夏') !== -1), JSON.stringify(byPerson));
   await screenshot('01-按姓名搜索.png');
 
@@ -213,7 +214,7 @@ try {
     value: document.getElementById('manuscript-search').value,
     clear: document.getElementById('manuscript-search-clear').classList.contains('hidden')
   })`, false);
-  record('清除搜索恢复全部稿件', cleared.count === 28 && cleared.value === '' && cleared.clear, JSON.stringify(cleared));
+  record('清除搜索恢复全部稿件', cleared.count === fixtureTotal && cleared.value === '' && cleared.clear, JSON.stringify(cleared));
 
   // 打开自动保存，验证置顶状态真实写入本机快照
   await evaluate(`(function () {
@@ -252,7 +253,7 @@ try {
       return item ? { pinned: Boolean(item.pinned), total: data.manuscripts.length } : null;
     } catch (error) { return { error: error.message }; }
   })()`, false);
-  record('置顶状态写入自动保存快照', snapshot && snapshot.pinned === true && snapshot.total === 28, JSON.stringify(snapshot));
+  record('置顶状态写入自动保存快照', snapshot && snapshot.pinned === true && snapshot.total === fixtureTotal, JSON.stringify(snapshot));
 
   await send('Page.reload', { ignoreCache: true });
   await sleep(900);
@@ -265,7 +266,7 @@ try {
     search: document.getElementById('manuscript-search').value
   })`, false);
   record('重载后从本机快照恢复置顶顺序',
-    restoredPin.count === 28 && restoredPin.first === pinTarget && restoredPin.pinCount === 1 && restoredPin.search === '',
+    restoredPin.count === fixtureTotal && restoredPin.first === pinTarget && restoredPin.pinCount === 1 && restoredPin.search === '',
     JSON.stringify(restoredPin));
 
   await openManuscriptMenu(pinTarget);

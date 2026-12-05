@@ -198,13 +198,15 @@ try {
     const samplePath = join(projectRoot, 'test-img', '工作台测试稿', 'ResumeCraft-模板测试稿-28份.json');
     const sample = JSON.parse(readFileSync(samplePath, 'utf8'));
     expect(sample.format === 'resumecraft-workspace', '模板测试稿格式不正确');
+    expect(Array.isArray(sample.manuscripts), '模板测试稿 manuscripts 不是数组');
+    const templateDrafts = sample.manuscripts.filter((item) => /^test-(short|long)-\d+$/.test(item.id));
     expect(
-      Array.isArray(sample.manuscripts) && sample.manuscripts.length === 28,
-      `模板测试稿应为 28 份，实际 ${Array.isArray(sample.manuscripts) ? sample.manuscripts.length : '不是数组'}`
+      templateDrafts.length === 28,
+      `模板测试稿应为 28 份，实际 ${templateDrafts.length} 份`
     );
     const fixtureById = new Map(fixture.manuscripts.map((item) => [item.id, item]));
     const mismatch = [];
-    for (const draft of sample.manuscripts) {
+    for (const draft of templateDrafts) {
       const ref = fixtureById.get(draft.id);
       if (!ref) {
         mismatch.push(`夹具缺少 ${draft.id}`);
@@ -215,7 +217,7 @@ try {
       }
     }
     expect(mismatch.length === 0, mismatch.join('；'));
-    return '28 份模板稿逐字段一致';
+    return `28 份模板稿逐字段一致；另有 ${sample.manuscripts.length - templateDrafts.length} 份特殊提示稿不进定位夹具`;
   });
 
   await test('防循环与缩放保持（真实鼠标点击）', async () => {

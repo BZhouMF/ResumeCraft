@@ -1,7 +1,7 @@
 {
   "format": "resumecraft-workspace",
   "version": 2,
-  "savedAt": "2026-11-24T12:00:00+08:00",
+  "savedAt": "2026-12-05T21:30:00+08:00",
   "activeId": "test-short-1",
   "manuscripts": [
     {
@@ -3505,6 +3505,519 @@
             "honors": true,
             "selfIntro": true
           }
+        }
+      }
+    },
+    {
+      "id": "special-validation",
+      "name": "特殊提示 · 日期重复与重叠",
+      "templateId": "1",
+      "createdAt": "2026-12-05T21:30:00+08:00",
+      "updatedAt": "2026-12-05T21:30:00+08:00",
+      "data": {
+        "fullname": "许校验",
+        "age": "28",
+        "politicalStatus": "群众",
+        "phone": "138 0000 0000",
+        "email": "special@example.com",
+        "jobIntention": "日期与重复提示演示",
+        "address": "测试市特殊提示区",
+        "website": "",
+        "avatar": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/4gHYSUNDX1BST0ZJTEUAAQEAAAHIAAAAAAQwAABtbnRyUkdCIFhZWiAH4AABAAEAAAAAAABhY3NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAA9tYAAQAAAADTLQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlkZXNjAAAA8AAAACRyWFlaAAABFAAAABRnWFlaAAABKAAAABRiWFlaAAABPAAAABR3dHB0AAABUAAAABRyVFJDAAABZAAAAChnVFJDAAABZAAAAChiVFJDAAABZAAAAChjcHJ0AAABjAAAADxtbHVjAAAAAAAAAAEAAAAMZW5VUwAAAAgAAAAcAHMAUgBHAEJYWVogAAAAAAAAb6IAADj1AAADkFhZWiAAAAAAAABimQAAt4UAABjaWFlaIAAAAAAAACSgAAAPhAAAts9YWVogAAAAAAAA9tYAAQAAAADTLXBhcmEAAAAAAAQAAAACZmYAAPKnAAANWQAAE9AAAApbAAAAAAAAAABtbHVjAAAAAAAAAAEAAAAMZW5VUwAAACAAAAAcAEcAbwBvAGcAbABlACAASQBuAGMALgAgADIAMAAxADb/2wBDAAYEBAUEBAYFBQUGBgYHCQ4JCQgICRINDQoOFRIWFhUSFBQXGiEcFxgfGRQUHScdHyIjJSUlFhwpLCgkKyEkJST/2wBDAQYGBgkICREJCREkGBQYJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCT/wAARCADIAMgDASIAAhEBAxEB/8QAHAAAAQQDAQAAAAAAAAAAAAAAAgABAwYEBQcI/8QAOhAAAQMDAgQEBAQEBgMBAAAAAQACAwQFERIhBjFBUQcTYYEiMnGRFCOhsRVCUsEWYnKC0fA0Q+Lh/8QAGwEAAgMBAQEAAAAAAAAAAAAAAAECBQYEAwf/xAAqEQACAQMEAgEEAgMBAAAAAAAAAQIDBBEFEiExE0FRFCIyYZHwQoGh8f/aAAwDAQACEQMRAD8AwcYT6UZakGrZmIBa1FjKINTtblMBhyTtbnmpNONsJNHZAAhp7IsbIgiDEDIw08k5AAy4ho7laHijjah4Zb5bmfiKkjIiDgMepXMrxx9e7zK7y6g00PRkJLdvrnJXFcX1Ok8ds7rewqVlu6R12svdsoBmprYYxyzqzv7Kt1nifbaSqMTKeSojH/sicN/pnC5P5jmu1yvdk778yohVxufjkO43KramqVJfisFrT0qlH8nk6fP4rxxyB0VAXwnmHu0vH75W5tPiJZLqdGqWnf1bK0AjHuuLzRSndrmuHbO/ssYzyQHBBb6rzhqVVPL5Jz0yjJYSwej6K5UdzZrpKmKZo2Ok8uyyi1cG4a4tks1Q2VoLnMYWtbnAJJ79ArlavE+okLWTUrZgTjIkDXD74yrOjfwklu7Kutp04v7OUdGLUOnHJY9qu1JeKbzqVztjhzHDDmnsVl433C7otSWUV8ouLwwC3KEjAUqEjKkQIgD2ToiMJiEBkAoQMHCkAynDUwI9ISUunZJMi2DpyN0+E+E7QcqJMYI2pae6IN6oALTsmAwpGjbKcNHNICMDJWk4u4opuGbcXPkBqpARFGMZPqew9VuLjVRW6hmrJnhkcTC4k+i87Xy7VV8r56yoeXOe/bO+kdGj6BcF9deGOI9s77Cz88t0ukNW18lwqpJ5nebNK4uceigZIyN2zhqPVRtDI26Q9xe7mR27KRracN/MDmEjYndZ1vPLNMljhBujdIQDkk7tztqWKWsGRNE5gz8zTnH1ROmkYNBPmRZwCOYQOa57gW5zy+qiMjdLJCfheXN7qRs4laQ4899+ilZQSSD5TvuhkoJIXYLSjI8MxCAHbfCVkQF7Pja4+3RRvj+LcLNpJIRhoy0987FCFgsXDXGNbYqlkhPnQjDXscdy3/v2XZ7XdKS9UMdZRv1xPHuD2PqvPbnRGVp+U91aeAeIXWC8imneTS1ZDHb7Nd0d/wA/VWlheOEtk3wysv7JVIucFyv+nZdKRZ1R6cJcwtAZsiLc9EDhjKnIxyQuAxyTAiA2SARaT0SweeUCGISRcwUkABg4ynAOcqTCZrd0sjHA1Ims6FM0YKlaMpAMGckbWog1EGoAoHi/dRSWWC3scfMq5N8dGt3P64XF5XkuDG7hv/SumeNDg65UEQBDhEXE55gnb9iuava1uWsySMZOOazWozcq7XwanTYKNBfseJjSTz2HTfJW3tnDlxurh5ULtJ6lbvgrhCSvcyepYQ1xyMrsNosNPRta2ONufoqercbXhF5QtNyzI5jbfCWomAkq5A30W2PhS1jQIhqP+ZdfpaFpAyBlZ0FubqBwufzzZ2q1ppdHJaDww8tp/EMAPQAI6/wzjfE5zQNRG2266/NRNLdgd/RY01EBGRjYIdWY1Qp9YPOV88Oamky8DIx0CqNXa5rbIfNiOB1XqCvtzZWu1NDhyVF4l4ViqIXHywT+6nTuX7PGrZxx9pxHWx7NQ3A25KXUQwN1ZaQHNPZZfENklstTyPlv2WsjmywDPLYLvjLKyirlFxeGeg+D7h/FOHaKpMmtxjDXHOcEbFbnCqHhS5r+FGYO7ZXtP/fdXHktdQlupxb+DG3ENtWUV8gY3QkZKkznom07r1PAEtQlqMhMRhMCMg4SUmNkkxDEbIWkgqXTsm04URiAypGDZM0ZClY3KAHARBicBG0Z5oGcX8ZWPbxBA4/KacY+5VLtdIKmtjaRkEgldN8aqTDbdVdMvjJ+xVE4ZpnS3CFrASSRssvqK21pGr017qMDsNlpGQUsLWtAwByVwpIBpDueyrtvZ5cLWnmAFaKEZYASBhZuWWzWQwkbGlIaRgA/3WxyMZHNYlLG0gcsrYR0oc34XgntlekIsJNAOJ05J3+ix5XgsO2xWc+jcAMkDKhmpo49gQ7uFNxkJSRpp2MGQ3ZaO6U4AzjZWGqDG7lzQB6rRV08cgcGSNfjnpOcLx2tdok5I5f4iWuN9Dq0DnlcfqIvLkDeWeYXfOMaQ1dukDBqI3wuJ19IWzuce+FYWzzHBUXkcTydg8II8cKE75M7uY+iu+hV3w2pPw3B1Fz+PU/cdyrNpW1tltpRX6MNdPdWk/2RBuEiMKXGEzm5XscxC4Z3TEZUhaUxG/JMAC3ZJFpO+EkxDY2S2R4wNwkG7pAM0KZgwEmsUrWBIkMzB2wpQxMGdEYHRAyh+MdCZ+EhO0b087XH6Hb+6o3hvTNlrJZMfIBhdV40/D19unsbtHnVULnM18sjlg98hc48M6aSKsrYpRpfHhrh2IJCy+r1ISqNRfK7Nbo1GpCnGU1w+i7XGtqqVkUdFHrmkOx/pWNS2Xief/xpi17t8vkO3thbeVgpAKiTZreuFhO43uzaasms1sjkZSRl5dPq+PHRoHNUlN+oo0Mkmt0mSUsPGtlqBJPWiVh+Zrm5HsVa7ZfaiUgzjS888ciqRw34lX7iY1U1RbKc0lKxrpJImlhycZABc4O69QSB05K2QvbO2KoDAI5MOa4ciD1SquS/JE6G1rMWb+a6vjjDtZO3VV663a51MLo6CTRK7k4jK3txpIYreyUZcSFXa2rmoGxthiYZJ3Bseo4H1J6AdSoKbzwerSaNO3gviisJqJL08NO5a4k59srFn4cudA4vin0zNyQQc59MdlrX8a8c/wCI/wCAxxsicajRqZCHR+V/UCcnlvnOFumcR3H8Y+iudMwlhw2ohB0v9V0Sc4rk5IqEm9uRi59VSAytw4t+IevIrjXEUHk3OenaMnzMAD1K7xJTYh16cBwXJ57PJcuOJIzpbFDJ5sjnDYNG/LqpUJJNv0eVzFySS7OvWKjNDZKCmI3jgY0/ZZpCxLLcjdKV7zG9vlv0AvGC4d1n6Ft7erGrTU4dMwF1QnQqyp1O0RYQlpCkIwU2Mr2OciJTcyjITaNtkCGASTuCSkIRCdrQiDU4akSHAypmDdA0bqZgykMQbuiAx0RNZlSBgyo5Gkaq526OrqIHyMBA2zj3VItFBHb+KLyyM6mOkY5pxjYgldLeGtDXOwWtcNX+k7H9CqhdoIqS8tLWFj3tIfnrg7Y+5WR1Sk6dzJ+pcm50msq1nH5hx/f5LG2ijqqUMcwOGOqhisHkOJja3ffsQs+zyh0LepW8ijbKM4yqVJ5L1dFagsT9bWhwa0H5WDb3KnrYmsLWMxhh7deqsD4xFGSBuqzLUedWeSM/NuU5c8EkjaXCJxto36LDjphV03l6i17Rtg4Wxq4nPt7egK1dqnJq/JJOofqhrDyPsZtpm+UylwHISDKTbE1r9b2tJ/07KytjbzxlQ1R09NlJ5IMrN1YGU5AAGnoqZw/boZeKLlI9pJexgZttnG6ud9laInH0Wr4bbBFrqnMGsOcdR/mIGAB3U4cRZ4tJzWfRsLdTCmpGtAxndZGO6kZH5cbGc8AAp9IW7tKXioxh8I+cX9f6i4nV+X/4QaclMW4UmnB35JELoOQge3CAc1O7lugDdkwAxkEJI9KSYhEdk7GIsYOETRgZwkMNowjAKZgypQ3ukSE0YRgbpAbKQN2CQxCMOaQRsRgqr3+3mGNxaAfKeHA9QCMfbkrW1DWUENfTvilYCS0gO6gqu1Cy+oiscNf3BaaXqH0smpcxl/cleslXgMzuCrfST6mjcKh2gloMbuYP2VppJi1gyVi5cNm9pyyja1kpMJA7Kh1fFdqtc1MJ5Q2aRxGMHGeu/RXSSUPjxlVys4Yt9TO+T8OA55y7BOD7JJ57PbOEZ1x44oIbSNckXlxjO3Naey8RUF2/Cz0khL5JNstLSO+x3Tx8FWtkzyI3nSMta5xIB9As232SioKgTsga2XlrO59lORGLLVFNlg1c8LFrZ/hPPZAZwGBYVZKXMO4x1UM+hyK7faguZg/zH9FnWqjAZCDpPlx74HI81r5oxWXOnhd8TXPAI7jr+itIjZGNEbGsaOQaMBXelWXlaqy6i/5M3rOoOgnSiuZLv4REW+iEtUunJSLFq0YxoxyzKEtyp3YCjLcboyLBE5o5IC3ZTO9QhwCmIiDe6SkxjISTDAwbhE0bItJRMbjdJjQTBhSgbZTMbkZUgBUWyQgMbI2p9OfojY3CWQwLTyUjBvhINypWsSyNIplfELff54nABkp85n0PP9crYU82pukHcLJ4vtX4y2GtiIbPRgyA/wBTOo/TKrNuuomDHgjJ2Kxuq23iqt+nybzR7rzUEn2uGbO8Xeqt8AfT0ktUW7lseMge6rk/GN8rCGwW+SFnQNc0v/dW6KVsjC1w59Vrai0ASeZFGA7o4KuhJey7pqKeWaV/EfEsjPL/AAVS1w+ZzWta5w9Shp+Lb7CRHJbzPq2DdTQ4fqtsKe5OcWPLSzvvusyktrYPjcxoP6qcpRR6zdNrCMi3VdXPTNNXD5Mp5s1Zx7pVVWGjTq5IqiciMvGwAwFVrnc3RxuyfidyC848s5ZYijd8PMNbdpqrAMdO3SD/AJj/APmVYzjKxuHreyistMGbulYJXkjcucM/py9lm6PRbmwoeGio++z53qVz57iU/XS/0R4wlhGRhMeWy7cnAQOZk5QuxyU5GyjLRlMCEgKMDBU5ZugczfKBNAEAhJGBskmRFhOOyLZJrRq5pDRIwdFkNbkKJrQFkRtyosmhNajYzfdOGqRjVAkkIM5KRrMhIDJWJer5b+G7ZLcrnUNgpohuTzcejWjqT2SbS5ZKMW3hGBxjf6Dh+zuFa5xkrc0sEMYy+V7hjYdhnJPQLlDaia2y+Y3JjPMLX0fE1V4i8f1N1la6OmoaSX8JBnPlgjSP9xyST/wFajbRUUodgEELLatX8k1jo2Gj2/ig89m7sN2guNO0tcNbeY6qwxOhLcnGVyd8VTa5zJTvcw+nIrOZxpVxY8yME9SFU7OcoulUa7OoGSLIB04WPUSxAHSAFz08eSlmkROWJU8W11SC2NugnqeibhkfmLJxDfoaOMwscC49AqvB51dIaibYfyjsoKOimrajXK5zyTkklWYUAhpTgY2QsR6INuXZbeEuIqLiC2ujpg+OehIp6iCQYfG4DY+rXDcHqFucLhF3v9T4fcbW29wNdJDW0TG1UOceaBsfcDTj6LtVkvtv4ktsVytlQ2enkHT5mO6tcOhC2tpXU44faMFe2zpzbXTMpzUDm7bbKfAQPZldmTgaMc7KJw6qYgg8kDh1U0yIAKF25RHZCDugAMFJG4bJIEI7DKTBlIZ5I2j7oGSsGdlkR7KGJpJ5LFvPEtn4bgMt2uNPSjGQxzsvd9Gjc/Zecmkss9IRbeEbVvMbJquspbdAaitqYKaFvOSZ4Y0e5XFuJ/H+Z5fBw1QiFvIVVUA53szkPcn6Llt5v91v9Qam6V9RVykkjzHkhuew5AegXDVvYR4jyWVHTpy5nwd44i8eeHrUTFaoJrtMMjWPy4gfqRk+w91xnjPjq7cb1zai4yNZFHtFTxZEcffAPMnqSq+1u2eZQnJVfVuZ1OH0WdG0p0uUuTofgyWsvVYXdYmD21FdQoIQx09A8Na+meWgDqzm0/Yj3XHvC6rFNxJ5LjtUQOaP9QIP9iu1V0LmtgvEIyWt8qcd29D7b/dcN1S30sr0WFrU2VMP2am62vU1xDVX5bVk5c3ZdEYyOrh1DByFq5Lbh7hpBH0VUi1ZVP8ADjWs8zUC07oG2sN5DZWn+FSA6STozySfQAODQ3GeqlkMGLZ7aGtBLd1lXZpMUdJG0ulqZGxADoCdz7DJW0DGUlPnYYHNY1ohNXcJrjIPy6ZpbHn+ojc/b91KjT8k0iFaeyDZy3xxa3+I27SAA1srRjsNCqXB/Gt14LuH4u3yB0b8CanfvHKPUd+xVg8Xa0VN3pYs5McTnn/c7/5VAwrvc4yzEotqlHEj0JYPHXh26ER3OGe1SnG7vzIz/uAyPcLoFJX0lypxUUNVBVQnk+F4e37hePWbfTqtjarzcLHUiottbPSSDB1RPLdWOhHIj0K7ad/JfmslfV02L/B4PWTmqNwC41w94618BZFfqNlZHneeABkgHq35T+i6bYuL7HxPGDba+KSQjJgcdMjfq07+42VjSuIVPxZV1rWpS/JcG1LQUBACkxjZCea6DlAPZJO7YpIFgGqqaaggdUVlRDTwt5ySvDWj3KoV98bLBa9Udtilucw21N/LjB+pGT7BcZv/ABNd+Ip2yXSulqSwYaHbBv0A2WqwSqerqEnxBYL6jpcVzUeS7X7xe4qvOWMrBb4Tt5dINB93fN+qpss81Q8vmkdI47lzjklDpRhq4Z1JT5kyyp0oQWIrAIbsmI3R4Cjk8xnxMwcdD1UCZK4fCPRBjqkydsuxy13VpRHdAGz4ZrDQX6gqR/LMGn6O2P7r0nYHtmgkp5Rqa7Yg9ivLVPIWODgcOacj6r0tw5VNljpapuzZ4mvH0IBC9IHnMlYySz1xpH58p28bu47LLkOp2tp9VqeI+PeH5LxFY/jmnY7E1RHjRTOxsM9TnY9s887LbQxebTte1weOWW7gqpuaHjlmPRb21fyRw+xOkcBnTuoGtJkL34yFkmJ52wnfSuEZIC5mdZqK+eSplbTxDJccAeq3FVTNtVk8hp305OepKq974touC5o5ZqY11VqGuFr9JiYeZJwfi5YHbstrVcSUPEtoir7dMXwyu0kOGHMcObXDoQrWzo7FufbKi9rbntj0jhHHkxqOKqsZ2jayMezQf7qsubpP0WzvFQaq711QTnXUPI+mo4/RYZAeN+a932c66ImDIRDfZC4iH5jz5Acynia9x1OAaOjevuojJACOSdrnMILXEOG4ISycpbKWRFpsfiXxNYi1sdwfUwt28mq/Mbjtk7j2K6Nw/wCNVnuGmK7QPt0uN5G/mRE+24+x+q4edwn5Lpp3dSHvJy1bKlU7WH+j1bTVlLcYBUUVTDUQu5PieHA+4SXmSx8RXTh6qM9srJKZ7hh2N2uHqDsUl3Q1GGPuRWz0ueftawalzfiHqE4b1Tv+UO7FHjf0VOXoIYEtJxlGe/2SPLsgCNMBq5Ii3GdkEWQ9zSfVABOaABge6YjP0RkpjywgAG4D8LtXD9/kpvDymrozipjiNNF1/M1Fjf2z7LirfnxldX8JaL+PUUlJUvaaagnMzY87ue4DBPoMO+6lD4Iy+SPhzg2rpWSzTB3nt+JxdzIPX1VqsV7qrbWOFSwiDIDmtGW/X0V2noWvjjnjaPMYNx/UOy1Nfw1FcG+ZSuMUhGWPacH6HuvRwTWPQlNp7l2WeCGGaNssZDmvAII6ha7iKsdbqAin3qJTpjAGSD3AWv4cuVxt1Uy03UNcw5EM2MEnse6yuILubWJZHRte0DSwnnrPID2z9lWwt9lZRkuCzqV1Og5RfJzm4cOz1xfC8EzAank7kOPc91icPUMnDNNdopCRGI/xDQf6mggn9R9lfrDSSOpnVEu8sztRJWq8ToY7ZwlU1UYY2URmLJHMSYaf3Vlj2Vef8Tz6SSASdzuSkNuST9sBONxsvE9Bcz6pDb/lLlz2KGXZoA5u2TEE5MNwkUbRgIAYNz0T42T8k+Rz7IAjJ+Jxzy2SUbXfl5/qOUkgC+ZpaU7HFzAeuEkkDDPqk7b3SSQIEkYQHDXtcAOxSSQMkx1CZ26SSBEQ2eF0rwUuJg4gq6I8p4A8H1af/r9EklKHYS6O70rg6L6JjCInEtB8t53A/lPdJJeqPP0au/VdNRU4dUh0hBBi0/M4jp6fVVqGiuvEVc2tuGWxA/lQj5WA/wBz3SSTfLFnBdKOlEEbWYHwjC53461wgsFPRjnUTtBH+VoJ/fCSShLokuzhj93JwkkvM9BzucFC74pNuTR+qSSBBN5ckQSSQAtyVHUO0xnueSSSGCI5SAA0dBhJJJAH/9k=",
+        "education": [
+          {
+            "start": "2018.09",
+            "end": "2022.06",
+            "school": "提示大学",
+            "major": "重复专业",
+            "courses": "",
+            "courseGrades": ""
+          },
+          {
+            "start": "2018年9月",
+            "end": "2022-06",
+            "school": "提示大学",
+            "major": "重复专业",
+            "courses": "",
+            "courseGrades": ""
+          },
+          {
+            "start": "2025-06",
+            "end": "2024-01",
+            "school": "倒置学院",
+            "major": "时间倒置",
+            "courses": "",
+            "courseGrades": ""
+          }
+        ],
+        "experience": [
+          {
+            "start": "2020-01",
+            "end": "2020-12",
+            "company": "重复经历公司",
+            "position": "重复岗位",
+            "description": "用于触发重复条目提示。"
+          },
+          {
+            "start": "2020年1月",
+            "end": "2020.12",
+            "company": "重复经历公司",
+            "position": "重复岗位",
+            "description": "日期写法不同，归一化后相同。"
+          },
+          {
+            "start": "2024-01",
+            "end": "2024-12",
+            "company": "重叠科技",
+            "position": "前端工程师",
+            "description": "与下一条工作经历时间重叠。"
+          },
+          {
+            "start": "2024/6",
+            "end": "2024-08",
+            "company": "并行网络",
+            "position": "兼职顾问",
+            "description": "与上一条工作经历时间重叠。"
+          },
+          {
+            "start": "2023-06",
+            "end": "2022-01",
+            "company": "倒置公司",
+            "position": "实习生",
+            "description": "结束时间早于开始时间。"
+          }
+        ],
+        "projects": [
+          {
+            "name": "重复项目",
+            "start": "2023-01",
+            "end": "2023-06",
+            "role": "负责人",
+            "description": "用于触发重复条目提示。"
+          },
+          {
+            "name": "重复项目",
+            "start": "2023.01",
+            "end": "2023年6月",
+            "role": "负责人",
+            "description": "日期写法不同，归一化后相同。"
+          },
+          {
+            "name": "倒置项目",
+            "start": "2024-12",
+            "end": "2023-01",
+            "role": "成员",
+            "description": "结束时间早于开始时间。"
+          }
+        ],
+        "campus": [
+          {
+            "name": "重复社团",
+            "role": "部长",
+            "start": "2021-09",
+            "end": "2022-06",
+            "description": "用于触发重复条目提示。"
+          },
+          {
+            "name": "重复社团",
+            "role": "部长",
+            "start": "2021.09",
+            "end": "2022年6月",
+            "description": "日期写法不同，归一化后相同。"
+          },
+          {
+            "name": "倒置校园",
+            "role": "成员",
+            "start": "2024-09",
+            "end": "2023-09",
+            "description": "结束时间早于开始时间。"
+          }
+        ],
+        "papers": [
+          {
+            "title": "重复论文",
+            "journal": "测试期刊",
+            "date": "2024-01",
+            "authorOrder": "第一作者",
+            "indexType": "测试",
+            "doi": ""
+          },
+          {
+            "title": "重复论文",
+            "journal": "测试期刊",
+            "date": "2024年1月",
+            "authorOrder": "第一作者",
+            "indexType": "测试",
+            "doi": ""
+          }
+        ],
+        "patents": [
+          {
+            "name": "重复专利",
+            "number": "CN-DUP-001",
+            "date": "2023-05",
+            "type": "发明",
+            "status": "实审",
+            "inventorOrder": "第一发明人"
+          },
+          {
+            "name": "重复专利",
+            "number": "CN-DUP-001",
+            "date": "2023年5月",
+            "type": "发明",
+            "status": "实审",
+            "inventorOrder": "第一发明人"
+          }
+        ],
+        "copyrights": [
+          {
+            "name": "重复软著",
+            "number": "2023SR-DUP",
+            "date": "2023-06"
+          },
+          {
+            "name": "重复软著",
+            "number": "2023SR-DUP",
+            "date": "2023年6月"
+          }
+        ],
+        "skills": "特殊提示测试",
+        "honors": "",
+        "certificates": "",
+        "selfIntro": "本稿只用于触发日期与重复条目提示，不影响保存和导出。",
+        "research": [
+          {
+            "kind": "grant",
+            "name": "重复基金",
+            "role": "主持",
+            "organization": "重复机构",
+            "start": "2022-01",
+            "end": "2022-12",
+            "description": "用于触发重复条目提示。"
+          },
+          {
+            "kind": "grant",
+            "name": "重复基金",
+            "role": "主持",
+            "organization": "重复机构",
+            "start": "2022.01",
+            "end": "2022年12月",
+            "description": "日期写法不同，归一化后相同。"
+          },
+          {
+            "kind": "conference",
+            "name": "倒置会议",
+            "role": "报告人",
+            "organization": "倒置学会",
+            "start": "2025-06",
+            "end": "2024-06",
+            "description": "结束时间早于开始时间。"
+          }
+        ],
+        "qualifications": [
+          {
+            "name": "重复资质",
+            "title": "中级",
+            "number": "DUP-001",
+            "issuer": "测试机构",
+            "validFrom": "2020-01",
+            "validUntil": "2025-01",
+            "permanent": false,
+            "scope": "测试"
+          },
+          {
+            "name": "重复资质",
+            "title": "中级",
+            "number": "DUP-001",
+            "issuer": "测试机构",
+            "validFrom": "2020年1月",
+            "validUntil": "2025.01",
+            "permanent": false,
+            "scope": "测试"
+          },
+          {
+            "name": "倒置资质",
+            "title": "初级",
+            "number": "REV-001",
+            "issuer": "测试机构",
+            "validFrom": "2025-01",
+            "validUntil": "2024-01",
+            "permanent": false,
+            "scope": "测试"
+          }
+        ],
+        "display": {
+          "avatar": true,
+          "age": true,
+          "politicalStatus": true,
+          "sections": {
+            "qualifications": true,
+            "academic": true,
+            "research": true,
+            "campus": true,
+            "honors": true,
+            "selfIntro": true
+          }
+        },
+        "sectionOrder": [],
+        "style": {
+          "accent": null,
+          "fontScale": 1
+        },
+        "pagePlan": {
+          "mode": "auto",
+          "fitScale": null
+        },
+        "features": {
+          "skillStyle": "",
+          "dateStyle": "",
+          "experienceLayout": ""
+        }
+      }
+    },
+    {
+      "id": "special-length",
+      "name": "特殊提示 · 七类超长预警",
+      "templateId": "1",
+      "createdAt": "2026-12-05T21:30:00+08:00",
+      "updatedAt": "2026-12-05T21:30:00+08:00",
+      "data": {
+        "fullname": "林超长",
+        "age": "28",
+        "politicalStatus": "群众",
+        "phone": "138 0000 0000",
+        "email": "special@example.com",
+        "jobIntention": "七类超长提示演示",
+        "address": "测试市特殊提示区",
+        "website": "",
+        "avatar": "data:image/jpeg;base64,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",
+        "education": [
+          {
+            "start": "2018-09",
+            "end": "2022-06",
+            "school": "长度大学",
+            "major": "内容长度测试",
+            "gpa": "3.9/4.0",
+            "rank": "1/120",
+            "courses": "课程名称与知识点覆盖数据结构操作系统计算机网络数据库软件工程课程名称与知识点覆盖数据结构操作系统计算机网络数据库软件工程课程名称与知识点覆盖数据结构操作系统计算机网络数据库软件工程课程名称与知识点覆盖数据结构操作系统计算机网络数据库软件工程",
+            "courseGrades": "课程成绩数据结构95操作系统92计算机网络90数据库94软件工程96课程成绩数据结构95操作系统92计算机网络90数据库94软件工程96课程成绩数据结构95操作系统92计算机网络90数据库94软件工程96课程成绩数据结构95操作系统92计算机网络90数据库94软件工程96课程成绩数据结构95操作系统92计算机网络90数据库94软件工程96"
+          }
+        ],
+        "experience": [
+          {
+            "start": "2022-07",
+            "end": "至今",
+            "company": "长度科技",
+            "position": "内容工程师",
+            "description": "负责内容平台的编辑与发布链路，梳理模板、字段和权限边界，推动多个业务页面复用同一套组件协议，补充错误监控与性能指标。负责内容平台的编辑与发布链路，梳理模板、字段和权限边界，推动多个业务页面复用同一套组件协议，补充错误监控与性能指标。负责内容平台的编辑与发布链路，梳理模板、字段和权限边界，推动多个业务页面复用同一套组件协议，补充错误监控与性能指标。负责内容平台的编辑与发布链路，梳理模板、字段和权限边界，推动多个业务页面复用同一套组件协议，补充错误监控与性能指标。负责内容平台的编辑与发布链路，梳理模板、字段和权限边界，推动多个业务页面复用同一套组件协议，补充错误监控与性能指标。负责内容平台的编辑与发布链路，梳理模板、字段和权限边界，推动"
+          }
+        ],
+        "projects": [
+          {
+            "name": "长度项目",
+            "start": "2023-01",
+            "end": "2023-12",
+            "role": "负责人",
+            "description": "项目用于验证项目描述的建议长度提示，内容包含背景、职责、技术方案和结果，保持可读但故意超过建议值。项目用于验证项目描述的建议长度提示，内容包含背景、职责、技术方案和结果，保持可读但故意超过建议值。项目用于验证项目描述的建议长度提示，内容包含背景、职责、技术方案和结果，保持可读但故意超过建议值。项目用于验证项目描述的建议长度提示，内容包含背景、职责、技术方案和结果，保持可读但故意超过建议值。项目用于验证项目描述的建议长度提示，内容包含背景、职责、技术方案和结果，保持可读但故意超过建议值。项目用于验证项目描述的建议长度"
+          }
+        ],
+        "campus": [
+          {
+            "name": "长度校园",
+            "start": "2019-09",
+            "end": "2020-06",
+            "role": "成员",
+            "description": "校园经历用于验证校园描述的建议长度提示，包含组织活动、协作分工和最终结果，故意超过建议值。校园经历用于验证校园描述的建议长度提示，包含组织活动、协作分工和最终结果，故意超过建议值。校园经历用于验证校园描述的建议长度提示，包含组织活动、协作分工和最终结果，故意超过建议值。校园经历用于验证校园描述的建议长度提示，包含组织活动、协作分工和最终结果，故意超过建议值。校园经历用于验证校园描述的建议长度提示，包含组织活动、协作分工和最终结果，故意超"
+          }
+        ],
+        "papers": [],
+        "patents": [],
+        "copyrights": [],
+        "skills": "特殊提示测试",
+        "honors": "",
+        "certificates": "",
+        "selfIntro": "自我评价用于验证建议长度提示，说明工作习惯、协作方式和学习方向，故意超过建议值。自我评价用于验证建议长度提示，说明工作习惯、协作方式和学习方向，故意超过建议值。自我评价用于验证建议长度提示，说明工作习惯、协作方式和学习方向，故意超过建议值。自我评价用于验证建议长度提示，说明工作习惯、协作方式和学习方向，故意超过建议值。自我评价用于验证建议长度提示，说明工作习惯、协作方式和学习方向，故意超过建议值。自我评价用于验证建议长度提示，说明工作习惯、协作方式和学习方向，故意超过建议值。自我评价用于验证建议",
+        "research": [
+          {
+            "kind": "grant",
+            "name": "长度基金",
+            "role": "主持",
+            "organization": "长度学会",
+            "start": "2023-01",
+            "end": "2023-12",
+            "description": "科研说明用于验证科研基金描述的建议长度提示，包含研究问题、方法、实验过程和阶段性成果，故意超过建议值。科研说明用于验证科研基金描述的建议长度提示，包含研究问题、方法、实验过程和阶段性成果，故意超过建议值。科研说明用于验证科研基金描述的建议长度提示，包含研究问题、方法、实验过程和阶段性成果，故意超过建议值。科研说明用于验证科研基金描述的建议长度提示，包含研究问题、方法、实验过程和阶段性成果，故意超过建议值。科研说明用于验证科研基金描述的建议长度提示，包含研究问题、方法、实验过程和阶段性成果，故意超过建议值。科研说明用"
+          }
+        ],
+        "qualifications": [],
+        "display": {
+          "avatar": true,
+          "age": true,
+          "politicalStatus": true,
+          "sections": {
+            "qualifications": true,
+            "academic": true,
+            "research": true,
+            "campus": true,
+            "honors": true,
+            "selfIntro": true
+          }
+        },
+        "sectionOrder": [],
+        "style": {
+          "accent": null,
+          "fontScale": 1
+        },
+        "pagePlan": {
+          "mode": "warn",
+          "fitScale": null
+        },
+        "features": {
+          "skillStyle": "",
+          "dateStyle": "",
+          "experienceLayout": ""
+        }
+      }
+    },
+    {
+      "id": "special-format",
+      "name": "特殊提示 · 日期格式与本地头像",
+      "templateId": "2",
+      "createdAt": "2026-12-05T21:30:00+08:00",
+      "updatedAt": "2026-12-05T21:30:00+08:00",
+      "data": {
+        "fullname": "周格式",
+        "age": "28",
+        "politicalStatus": "群众",
+        "phone": "138 0000 0000",
+        "email": "special@example.com",
+        "jobIntention": "日期格式兼容演示",
+        "address": "测试市特殊提示区",
+        "website": "",
+        "avatar": "id-photo/id-photo-man.png",
+        "education": [
+          {
+            "start": "2018.09",
+            "end": "2022年6月",
+            "school": "格式大学",
+            "major": "日期格式测试",
+            "courses": "数据结构、操作系统",
+            "courseGrades": "数据结构 95"
+          }
+        ],
+        "experience": [
+          {
+            "start": "2022/07",
+            "end": "2024-08",
+            "company": "格式科技",
+            "position": "前端工程师",
+            "description": "日期使用斜杠和短横写法，验证旧稿兼容。"
+          },
+          {
+            "start": "2024-09",
+            "end": "至今",
+            "company": "格式科技",
+            "position": "高级前端工程师",
+            "description": "结束日期使用「至今」。"
+          }
+        ],
+        "projects": [
+          {
+            "name": "格式项目",
+            "start": "2023年3月",
+            "end": "2023.12",
+            "role": "负责人",
+            "description": "项目日期使用中文年月和点分写法。"
+          }
+        ],
+        "campus": [
+          {
+            "name": "格式社团",
+            "start": "2020",
+            "end": "2022",
+            "role": "成员",
+            "description": "校园日期只填年份。"
+          }
+        ],
+        "papers": [
+          {
+            "title": "格式论文",
+            "journal": "测试期刊",
+            "date": "2024.05",
+            "authorOrder": "第一作者",
+            "indexType": "测试",
+            "doi": ""
+          }
+        ],
+        "patents": [
+          {
+            "name": "格式专利",
+            "number": "CN-FMT-001",
+            "date": "2023-11",
+            "type": "发明",
+            "status": "实审",
+            "inventorOrder": "第一发明人"
+          }
+        ],
+        "copyrights": [
+          {
+            "name": "格式软著",
+            "number": "2023SR-FMT",
+            "date": "2023-06"
+          }
+        ],
+        "skills": "特殊提示测试",
+        "honors": "",
+        "certificates": "",
+        "selfIntro": "日期保留用户原写法，不自动改写；头像使用本地路径，用于验证导入提示。",
+        "research": [
+          {
+            "kind": "conference",
+            "name": "格式会议",
+            "role": "报告人",
+            "organization": "格式学会",
+            "start": "2025.01.15",
+            "end": "2025.06.30",
+            "description": "科研日期带日，排版只取年月。"
+          }
+        ],
+        "qualifications": [
+          {
+            "name": "格式资质",
+            "title": "中级",
+            "number": "FMT-001",
+            "issuer": "测试机构",
+            "validFrom": "2021-06",
+            "validUntil": "",
+            "permanent": true,
+            "scope": "日期格式测试"
+          }
+        ],
+        "display": {
+          "avatar": true,
+          "age": true,
+          "politicalStatus": true,
+          "sections": {
+            "qualifications": true,
+            "academic": true,
+            "research": true,
+            "campus": true,
+            "honors": true,
+            "selfIntro": true
+          }
+        },
+        "sectionOrder": [],
+        "style": {
+          "accent": null,
+          "fontScale": 1
+        },
+        "pagePlan": {
+          "mode": "auto",
+          "fitScale": null
+        },
+        "features": {
+          "skillStyle": "",
+          "dateStyle": "",
+          "experienceLayout": ""
         }
       }
     }

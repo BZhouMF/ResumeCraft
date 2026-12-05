@@ -19,6 +19,7 @@ const pathAvatarFixture = join(projectRoot, 'tests', 'fixtures', 'pdf-path-avata
 const bundleFixture = join(projectRoot, 'tests', 'fixtures', 'pdf-bundle.json');
 // 用例 3：作品集模板 14 带 4 张项目配图，验证新画廊不会阻断打包/分页
 const portfolioFixture = join(projectRoot, 'test-img', '工作台测试稿', 'ResumeCraft-模板测试稿-28份.json');
+const portfolioCount = JSON.parse(readFileSync(portfolioFixture, 'utf8')).manuscripts.length;
 const chromePath = process.env.CHROME_PATH || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
 const downloadDir = mkdtempSync(join(tmpdir(), 'resume-pdf-downloads-'));
 const profileDir = mkdtempSync(join(tmpdir(), 'resume-pdf-tests-'));
@@ -312,8 +313,8 @@ try {
   const portfolioBundle = await runBundle();
   const portfolioSeparate = portfolioBundle.entries.filter((entry) => entry.name.startsWith('Separate/'));
   const portfolioMerged = portfolioBundle.entries.filter((entry) => entry.name.startsWith('Merged/'));
-  record('作品集：清单含 28 份且能找到目标稿', portfolioRows === 28 && portfolioSelection.found === true,
-    `${portfolioRows} rows, found=${portfolioSelection.found}`);
+  record('作品集：清单包含全部测试稿且能找到目标稿', portfolioRows === portfolioCount && portfolioSelection.found === true,
+    `${portfolioRows} rows, expected ${portfolioCount}, found=${portfolioSelection.found}`);
   record('作品集：只选作品集 1 份', portfolioSelection.count === '1 selected'
     && portfolioSelection.count === await evaluate(`document.getElementById('download-selected-count').textContent.trim()`),
     portfolioSelection.count);

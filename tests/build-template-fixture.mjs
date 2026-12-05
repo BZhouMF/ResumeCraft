@@ -1,6 +1,8 @@
 // 生成「模板测试稿 28 份」并同步定位夹具里的同名 28 份。
 // 短稿 = js/sample-data.js 的展示样稿（按模板版式选侧栏/单栏变体，与新建/切换弹窗封面同源）；
 // 长稿 = 同一个人物的加厚版，用于覆盖多页分页、续页与补充信息。
+// 另外追加 3 份「特殊提示稿」，只写入工作台测试稿，不进入定位夹具：
+// 日期重复/倒置/重叠、七类超长文本、日期格式兼容与本地头像导入提示。
 // 每份稿件补 display.sections 默认全显示，导入后投递显示的六项可选板块均勾选。
 // 头像统一用样稿里的证件照内嵌 data URL，避免 file:// 下 canvas 污染。
 // 运行：node tests/build-template-fixture.mjs
@@ -405,6 +407,202 @@ function clone(value) {
   return JSON.parse(JSON.stringify(value));
 }
 
+// 生成固定长度的文本，用于超长提示夹具；只用于测试数据，不追求语义完整。
+function repeatTo(length, seed) {
+  let text = '';
+  while (text.length < length) text += seed;
+  return text.slice(0, length);
+}
+
+// 特殊提示稿的公共底座：清空模板样稿内容，保留头像、显示设置和语言骨架。
+function specialBase(fullname, jobIntention, templateId) {
+  const data = clone(shortData(templateId || '1'));
+  data.fullname = fullname;
+  data.jobIntention = jobIntention;
+  data.phone = '138 0000 0000';
+  data.email = 'special@example.com';
+  data.age = '28';
+  data.politicalStatus = '群众';
+  data.address = '测试市特殊提示区';
+  data.website = '';
+  data.avatar = samples.sidebar.avatar;
+  data.education = [];
+  data.experience = [];
+  data.projects = [];
+  data.campus = [];
+  data.research = [];
+  data.papers = [];
+  data.patents = [];
+  data.copyrights = [];
+  data.qualifications = [];
+  data.skills = '特殊提示测试';
+  data.honors = '';
+  data.certificates = '';
+  data.selfIntro = '';
+  data.display = defaultDisplay();
+  data.sectionOrder = [];
+  data.style = { accent: null, fontScale: 1 };
+  data.pagePlan = { mode: 'auto', fitScale: null };
+  data.features = { skillStyle: '', dateStyle: '', experienceLayout: '' };
+  return data;
+}
+
+// 覆盖 9 类条目的重复、6 类时间倒置和 1 组工作经历重叠。
+// 日期故意混用 YYYY.MM / YYYY年M月 / YYYY/MM / YYYY-MM 等写法，验证归一到同一时间键。
+function specialValidationData() {
+  const data = specialBase('许校验', '日期与重复提示演示', '1');
+  data.education = [
+    { start: '2018.09', end: '2022.06', school: '提示大学', major: '重复专业', courses: '', courseGrades: '' },
+    { start: '2018年9月', end: '2022-06', school: '提示大学', major: '重复专业', courses: '', courseGrades: '' },
+    { start: '2025-06', end: '2024-01', school: '倒置学院', major: '时间倒置', courses: '', courseGrades: '' }
+  ];
+  data.experience = [
+    { start: '2020-01', end: '2020-12', company: '重复经历公司', position: '重复岗位', description: '用于触发重复条目提示。' },
+    { start: '2020年1月', end: '2020.12', company: '重复经历公司', position: '重复岗位', description: '日期写法不同，归一化后相同。' },
+    { start: '2024-01', end: '2024-12', company: '重叠科技', position: '前端工程师', description: '与下一条工作经历时间重叠。' },
+    { start: '2024/6', end: '2024-08', company: '并行网络', position: '兼职顾问', description: '与上一条工作经历时间重叠。' },
+    { start: '2023-06', end: '2022-01', company: '倒置公司', position: '实习生', description: '结束时间早于开始时间。' }
+  ];
+  data.projects = [
+    { name: '重复项目', start: '2023-01', end: '2023-06', role: '负责人', description: '用于触发重复条目提示。' },
+    { name: '重复项目', start: '2023.01', end: '2023年6月', role: '负责人', description: '日期写法不同，归一化后相同。' },
+    { name: '倒置项目', start: '2024-12', end: '2023-01', role: '成员', description: '结束时间早于开始时间。' }
+  ];
+  data.campus = [
+    { name: '重复社团', role: '部长', start: '2021-09', end: '2022-06', description: '用于触发重复条目提示。' },
+    { name: '重复社团', role: '部长', start: '2021.09', end: '2022年6月', description: '日期写法不同，归一化后相同。' },
+    { name: '倒置校园', role: '成员', start: '2024-09', end: '2023-09', description: '结束时间早于开始时间。' }
+  ];
+  data.research = [
+    { kind: 'grant', name: '重复基金', role: '主持', organization: '重复机构', start: '2022-01', end: '2022-12', description: '用于触发重复条目提示。' },
+    { kind: 'grant', name: '重复基金', role: '主持', organization: '重复机构', start: '2022.01', end: '2022年12月', description: '日期写法不同，归一化后相同。' },
+    { kind: 'conference', name: '倒置会议', role: '报告人', organization: '倒置学会', start: '2025-06', end: '2024-06', description: '结束时间早于开始时间。' }
+  ];
+  data.qualifications = [
+    { name: '重复资质', title: '中级', number: 'DUP-001', issuer: '测试机构', validFrom: '2020-01', validUntil: '2025-01', permanent: false, scope: '测试' },
+    { name: '重复资质', title: '中级', number: 'DUP-001', issuer: '测试机构', validFrom: '2020年1月', validUntil: '2025.01', permanent: false, scope: '测试' },
+    { name: '倒置资质', title: '初级', number: 'REV-001', issuer: '测试机构', validFrom: '2025-01', validUntil: '2024-01', permanent: false, scope: '测试' }
+  ];
+  data.papers = [
+    { title: '重复论文', journal: '测试期刊', date: '2024-01', authorOrder: '第一作者', indexType: '测试', doi: '' },
+    { title: '重复论文', journal: '测试期刊', date: '2024年1月', authorOrder: '第一作者', indexType: '测试', doi: '' }
+  ];
+  data.patents = [
+    { name: '重复专利', number: 'CN-DUP-001', date: '2023-05', type: '发明', status: '实审', inventorOrder: '第一发明人' },
+    { name: '重复专利', number: 'CN-DUP-001', date: '2023年5月', type: '发明', status: '实审', inventorOrder: '第一发明人' }
+  ];
+  data.copyrights = [
+    { name: '重复软著', number: '2023SR-DUP', date: '2023-06' },
+    { name: '重复软著', number: '2023SR-DUP', date: '2023年6月' }
+  ];
+  data.selfIntro = '本稿只用于触发日期与重复条目提示，不影响保存和导出。';
+  return data;
+}
+
+// 七类建议长度全部超出；同时把页面目标设为一页提示，触发页数超出目标。
+function specialLengthData() {
+  const data = specialBase('林超长', '七类超长提示演示', '1');
+  data.education = [{
+    start: '2018-09',
+    end: '2022-06',
+    school: '长度大学',
+    major: '内容长度测试',
+    gpa: '3.9/4.0',
+    rank: '1/120',
+    courses: repeatTo(120, '课程名称与知识点覆盖数据结构操作系统计算机网络数据库软件工程'),
+    courseGrades: repeatTo(170, '课程成绩数据结构95操作系统92计算机网络90数据库94软件工程96')
+  }];
+  data.experience = [{
+    start: '2022-07',
+    end: '至今',
+    company: '长度科技',
+    position: '内容工程师',
+    description: repeatTo(320, '负责内容平台的编辑与发布链路，梳理模板、字段和权限边界，推动多个业务页面复用同一套组件协议，补充错误监控与性能指标。')
+  }];
+  data.projects = [{
+    name: '长度项目',
+    start: '2023-01',
+    end: '2023-12',
+    role: '负责人',
+    description: repeatTo(260, '项目用于验证项目描述的建议长度提示，内容包含背景、职责、技术方案和结果，保持可读但故意超过建议值。')
+  }];
+  data.campus = [{
+    name: '长度校园',
+    start: '2019-09',
+    end: '2020-06',
+    role: '成员',
+    description: repeatTo(220, '校园经历用于验证校园描述的建议长度提示，包含组织活动、协作分工和最终结果，故意超过建议值。')
+  }];
+  data.research = [{
+    kind: 'grant',
+    name: '长度基金',
+    role: '主持',
+    organization: '长度学会',
+    start: '2023-01',
+    end: '2023-12',
+    description: repeatTo(260, '科研说明用于验证科研基金描述的建议长度提示，包含研究问题、方法、实验过程和阶段性成果，故意超过建议值。')
+  }];
+  data.selfIntro = repeatTo(250, '自我评价用于验证建议长度提示，说明工作习惯、协作方式和学习方向，故意超过建议值。');
+  data.pagePlan = { mode: 'warn', fitScale: null };
+  return data;
+}
+
+// 覆盖旧日期写法兼容，并用本地头像路径触发「导入稿头像指向本地文件」提示。
+function specialFormatData() {
+  const data = specialBase('周格式', '日期格式兼容演示', '2');
+  data.avatar = 'id-photo/id-photo-man.png';
+  data.education = [{
+    start: '2018.09',
+    end: '2022年6月',
+    school: '格式大学',
+    major: '日期格式测试',
+    courses: '数据结构、操作系统',
+    courseGrades: '数据结构 95'
+  }];
+  data.experience = [
+    { start: '2022/07', end: '2024-08', company: '格式科技', position: '前端工程师', description: '日期使用斜杠和短横写法，验证旧稿兼容。' },
+    { start: '2024-09', end: '至今', company: '格式科技', position: '高级前端工程师', description: '结束日期使用「至今」。' }
+  ];
+  data.projects = [{
+    name: '格式项目',
+    start: '2023年3月',
+    end: '2023.12',
+    role: '负责人',
+    description: '项目日期使用中文年月和点分写法。'
+  }];
+  data.campus = [{
+    name: '格式社团',
+    start: '2020',
+    end: '2022',
+    role: '成员',
+    description: '校园日期只填年份。'
+  }];
+  data.research = [{
+    kind: 'conference',
+    name: '格式会议',
+    role: '报告人',
+    organization: '格式学会',
+    start: '2025.01.15',
+    end: '2025.06.30',
+    description: '科研日期带日，排版只取年月。'
+  }];
+  data.qualifications = [{
+    name: '格式资质',
+    title: '中级',
+    number: 'FMT-001',
+    issuer: '测试机构',
+    validFrom: '2021-06',
+    validUntil: '',
+    permanent: true,
+    scope: '日期格式测试'
+  }];
+  data.papers = [{ title: '格式论文', journal: '测试期刊', date: '2024.05', authorOrder: '第一作者', indexType: '测试', doi: '' }];
+  data.patents = [{ name: '格式专利', number: 'CN-FMT-001', date: '2023-11', type: '发明', status: '实审', inventorOrder: '第一发明人' }];
+  data.copyrights = [{ name: '格式软著', number: '2023SR-FMT', date: '2023-06' }];
+  data.selfIntro = '日期保留用户原写法，不自动改写；头像使用本地路径，用于验证导入提示。';
+  return data;
+}
+
 function defaultDisplay() {
   return {
     avatar: true,
@@ -505,6 +703,7 @@ try {
 } catch {}
 
 const STAMP = '2026-11-23T19:30:00+08:00';
+const SPECIAL_STAMP = '2026-12-05T21:30:00+08:00';
 const manuscripts = [];
 for (const tmpl of registry) {
   const id = String(tmpl.id);
@@ -524,12 +723,40 @@ for (const tmpl of registry) {
   }
 }
 
+// 只写入工作台测试稿，供人工导入查看提示；不进定位夹具，避免改变 29 份定位基线。
+const specialManuscripts = [
+  {
+    id: 'special-validation',
+    name: '特殊提示 · 日期重复与重叠',
+    templateId: '1',
+    createdAt: SPECIAL_STAMP,
+    updatedAt: SPECIAL_STAMP,
+    data: specialValidationData()
+  },
+  {
+    id: 'special-length',
+    name: '特殊提示 · 七类超长预警',
+    templateId: '1',
+    createdAt: SPECIAL_STAMP,
+    updatedAt: SPECIAL_STAMP,
+    data: specialLengthData()
+  },
+  {
+    id: 'special-format',
+    name: '特殊提示 · 日期格式与本地头像',
+    templateId: '2',
+    createdAt: SPECIAL_STAMP,
+    updatedAt: SPECIAL_STAMP,
+    data: specialFormatData()
+  }
+];
+
 const sample = {
   format: 'resumecraft-workspace',
   version: 2,
-  savedAt: '2026-11-24T12:00:00+08:00',
+  savedAt: '2026-12-05T21:30:00+08:00',
   activeId: 'test-short-1',
-  manuscripts
+  manuscripts: manuscripts.concat(specialManuscripts)
 };
 writeFileSync(sampleOut, JSON.stringify(sample, null, 2) + '\n', 'utf8');
 
@@ -557,5 +784,5 @@ locator.manuscripts.push(...appended.map((item) => ({
 if (locator.manuscripts.length !== 29) throw new Error(`定位夹具应为 29 份，实际 ${locator.manuscripts.length} 份`);
 writeFileSync(locatorOut, JSON.stringify(locator, null, 2) + '\n', 'utf8');
 
-console.log(`已生成 ${manuscripts.length} 份模板测试稿，并同步定位夹具 ${replaced} 份 + 追加 ${appended.length} 份`);
+console.log(`已生成 ${manuscripts.length} 份模板测试稿 + ${specialManuscripts.length} 份特殊提示稿，并同步定位夹具 ${replaced} 份 + 追加 ${appended.length} 份`);
 console.log(`短稿样稿：${samples.sidebar.fullname} / ${samples.academic.fullname} / ${samples.executive.fullname} / ${samples.skilled.fullname} / ${samples.portfolio.fullname}`);
