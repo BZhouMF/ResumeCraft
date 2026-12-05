@@ -64,6 +64,24 @@
     .rail-eyebrow { font-size: 11px; line-height: 15px; letter-spacing: .18em; text-transform: uppercase; color: #98A1AF; font-weight: 700; }
     .rail-title { display: flex; align-items: center; gap: 8px; font-size: 17px; line-height: 24px; font-weight: 700; color: #172033; margin-top: 4px; }
     .rail-count { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 20px; border-radius: 99px; background: #EDF1F7; color: #6B7480; font-size: 12px; font-weight: 600; padding: 0 7px; }
+    .rail-tools { display: flex; align-items: center; gap: 6px; margin-top: 11px; }
+    .rail-search { position: relative; flex: 1; min-width: 0; }
+    .rail-search > .fa { position: absolute; left: 9px; top: 50%; transform: translateY(-50%); font-size: 11px; color: #A0A8B4; pointer-events: none; }
+    .rail-search input { width: 100%; height: 30px; border: 1px solid #E5E8ED; border-radius: 8px; background: #fff; padding: 0 27px 0 27px; font-size: 12px; line-height: 28px; color: #334155; transition: border-color .16s ease, box-shadow .16s ease; }
+    .rail-search input::placeholder { color: #A7AFBA; }
+    .rail-search input:focus { outline: none; border-color: #165DFF; box-shadow: 0 0 0 2px rgba(22,93,255,.1); }
+    .rail-search-clear { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 22px; height: 22px; border-radius: 5px; color: #98A1AF; display: flex; align-items: center; justify-content: center; }
+    .rail-search-clear:hover { background: #EEF1F5; color: #475569; }
+    .rail-search-clear.hidden { display: none; }
+    .rail-sort-btn { width: 30px; height: 30px; flex: 0 0 30px; border-radius: 8px; border: 1px solid #E5E8ED; background: #fff; color: #7B8492; display: inline-flex; align-items: center; justify-content: center; transition: all .16s ease; }
+    .rail-sort-btn:hover, .rail-sort-btn.is-open { border-color: #CBD2DC; background: #F2F4F7; color: #334155; }
+    .rail-sort-menu { min-width: 132px; }
+    .rail-sort-check { display: inline-flex; align-items: center; justify-content: center; width: 12px; flex: 0 0 12px; color: #165DFF; font-size: 11px; line-height: 1; opacity: 0; }
+    .rail-sort-option.is-current { background: #F2F6FF; color: #165DFF; font-weight: 600; }
+    .rail-sort-option.is-current .rail-sort-check { opacity: 1; }
+    .manuscript-pin { flex: 0 0 12px; width: 12px; color: #D97706; font-size: 10px; text-align: center; }
+    .rail-empty .rail-empty-action { display: inline-flex; margin-top: 8px; color: #165DFF; font-weight: 600; }
+    .rail-empty .rail-empty-action:hover { text-decoration: underline; }
     .rail-list { flex: 1; min-height: 0; overflow-y: auto; padding: 10px 10px 14px; }
     .manuscript-item { position: relative; display: flex; align-items: center; gap: 10px; padding: 10px 8px 10px 11px; border-radius: 10px; cursor: pointer; transition: background .18s ease, box-shadow .18s ease; }
     .manuscript-item:hover { background: #F2F4F7; }
@@ -310,6 +328,8 @@
 
     .manuscript-menu { position: fixed; z-index: 70; min-width: 148px; padding: 5px; background: #fff; border: 1px solid #E5E8ED; border-radius: 10px; box-shadow: 0 16px 40px rgba(15,23,42,.18); }
     .manuscript-menu.hidden { display: none; }
+    .manuscript-menu.rail-sort-menu { z-index: 72; min-width: 140px; }
+    .manuscript-menu.rail-sort-menu .menu-action { padding-left: 7px; }
 
     /* 切换模板弹窗复用「新建稿件」的封面卡片（.create-template-grid / .create-card），这里只补当前模板标记 */
     .template-card-tag { flex: 0 0 auto; padding: 0 6px; border-radius: 99px; background: #F1F4F9; color: #6B7684; font-size: 10px; line-height: 16px; }
@@ -392,6 +412,8 @@
     .menu-action:hover { background: #F4F6F9; }
     .menu-action.danger { color: #DC2626; }
     .menu-action.danger:hover { background: #FEF2F2; }
+    .menu-action.is-pinned { color: #B45309; }
+    .menu-action.is-pinned .fa-thumb-tack { color: #D97706; }
 
     .switch-row { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 14px; border: 1px solid #E9ECF1; border-radius: 11px; background: #FCFCFD; cursor: pointer; }
     .switch-copy strong { display: block; font-size: 12.5px; line-height: 18px; color: #263042; }
@@ -634,6 +656,14 @@
             <button id="new-manuscript-btn" class="w-8 h-8 rounded-lg bg-slate-900 text-white flex items-center justify-center hover:bg-slate-800 transition-colors mt-0.5" title="新建稿件">
               <i class="fa fa-plus text-[12px]"></i>
             </button>
+          </div>
+          <div class="rail-tools">
+            <div class="rail-search">
+              <i class="fa fa-search" aria-hidden="true"></i>
+              <input id="manuscript-search" type="text" autocomplete="off" placeholder="搜索稿件" title="搜索稿件名称、姓名或模板" aria-label="搜索稿件">
+              <button id="manuscript-search-clear" type="button" class="rail-search-clear hidden" title="清除搜索" aria-label="清除搜索"><i class="fa fa-times text-[11px]"></i></button>
+            </div>
+            <button id="rail-sort-btn" type="button" class="rail-sort-btn" title="排序稿件" aria-label="排序稿件" aria-haspopup="menu" aria-expanded="false"><i class="fa fa-sort-amount-desc text-[12px]"></i></button>
           </div>
         </div>
         <div id="manuscript-list" class="rail-list scrollbar-thin" data-i18n-skip></div>
@@ -1696,10 +1726,17 @@
   </div>
 
   <div id="manuscript-menu" class="manuscript-menu hidden">
+    <button id="manuscript-menu-pin" class="menu-action" data-menu-action="pin"><i class="fa fa-thumb-tack text-[12px] text-slate-400"></i> <span>置顶稿件</span></button>
     <button class="menu-action" data-menu-action="rename"><i class="fa fa-pencil text-[12px] text-slate-400"></i> 重命名</button>
     <button class="menu-action" data-menu-action="template"><i class="fa fa-th-large text-[12px] text-slate-400"></i> 切换模板</button>
     <button class="menu-action" data-menu-action="duplicate"><i class="fa fa-copy text-[12px] text-slate-400"></i> 复制稿件</button>
     <button class="menu-action danger" data-menu-action="delete"><i class="fa fa-trash-o text-[12px]"></i> 删除稿件</button>
+  </div>
+
+  <div id="rail-sort-menu" class="manuscript-menu rail-sort-menu hidden" role="menu" aria-label="排序稿件">
+    <button class="menu-action rail-sort-option" data-rail-sort="manual" role="menuitemradio" aria-checked="true"><span class="rail-sort-check" aria-hidden="true">✓</span><span>默认顺序</span></button>
+    <button class="menu-action rail-sort-option" data-rail-sort="updated" role="menuitemradio" aria-checked="false"><span class="rail-sort-check" aria-hidden="true">✓</span><span>最近修改</span></button>
+    <button class="menu-action rail-sort-option" data-rail-sort="name" role="menuitemradio" aria-checked="false"><span class="rail-sort-check" aria-hidden="true">✓</span><span>按名称</span></button>
   </div>
 
   <!-- 切换模板：与「新建稿件」同一套封面卡片 -->

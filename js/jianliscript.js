@@ -241,6 +241,13 @@
   var confirmAction = null;
   var confirmCancelAction = null;
   var menuManuscriptId = null;
+  var railSearchQuery = '';
+  var railSort = 'manual';
+  var RAIL_SORT_KEY = 'resumecraft.railSort';
+  var RAIL_SORT_VALUES = { manual: true, updated: true, name: true };
+  function isRailSortValue(value) {
+    return Object.prototype.hasOwnProperty.call(RAIL_SORT_VALUES, value);
+  }
   var renameManuscriptId = null;
   var templateSwitchId = null;
   var templateSwitchTemplate = null;
@@ -288,6 +295,10 @@
   }
   function clone(value) { return JSON.parse(JSON.stringify(value)); }
   function nowIso() { return new Date().toISOString(); }
+  function validIso(value) {
+    var date = new Date(value);
+    return isNaN(date.getTime()) ? '' : date.toISOString();
+  }
   function uid() { return 'ms_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7); }
   function pad2(n) { return String(n).padStart(2, '0'); }
   function dateStamp() {
@@ -529,7 +540,8 @@
       data: clone(data || blankResume()),
       createdAt: nowIso(),
       updatedAt: nowIso(),
-      pageCount: null
+      pageCount: null,
+      pinned: false
     };
   }
   function isValidTemplateId(id) {
@@ -2989,23 +3001,162 @@
   }
 
   // ---------- 稿件列表 ----------
+  function readRailSort() {
+    try {
+      var saved = localStorage.getItem(RAIL_SORT_KEY);
+      if (saved && isRailSortValue(saved)) railSort = saved;
+    } catch (error) { /* 隐私模式按默认顺序 */ }
+  }
+
+  function writeRailSort() {
+    try { localStorage.setItem(RAIL_SORT_KEY, railSort); } catch (error) { /* ignore */ }
+  }
+
+  function railSortLabel(value) {
+    if (value === 'updated') return t('rail.sortUpdated');
+    if (value === 'name') return t('rail.sortName');
+    return t('rail.sortManual');
+  }
+
+  function manuscriptMatchesSearch(manuscript) {
+    var query = railSearchQuery.trim().toLowerCase();
+    if (!query) return true;
+    var fullname = manuscript.data && manuscript.data.fullname ? manuscript.data.fullname : '';
+    return [manuscript.name, fullname, templateName(manuscript.templateId)]
+      .join('\n').toLowerCase().indexOf(query) !== -1;
+  }
+
+  function railOrderedManuscripts() {
+    var list = manuscripts.filter(manuscriptMatchesSearch);
+    list.sort(function(a, b) {
+      if (Boolean(a.pinned) !== Boolean(b.pinned)) return a.pinned ? -1 : 1;
+      if (railSort === 'updated') {
+        var diff = Date.parse(b.updatedAt) - Date.parse(a.updatedAt);
+        if (diff) return diff;
+      } else if (railSort === 'name') {
+        var byName = String(a.name).localeCompare(String(b.name), 'zh-Hans-CN', { numeric: true, sensitivity: 'base' });
+        if (byName) return byName;
+      }
+      return manuscripts.indexOf(a) - manuscripts.indexOf(b);
+    });
+    return list;
+  }
+
+  function updateRailSearchClear() {
+    var clear = $('manuscript-search-clear');
+    if (clear) clear.classList.toggle('hidden', !railSearchQuery);
+  }
+
+  function setRailSearch(value) {
+    railSearchQuery = value == null ? '' : String(value);
+    updateRailSearchClear();
+    var list = $('manuscript-list');
+    if (list) list.scrollTop = 0;
+    renderRail();
+  }
+
+  function updateRailSortMenu() {
+    var menu = $('rail-sort-menu');
+    if (!menu) return;
+    var button = $('rail-sort-btn');
+    if (button) {
+      var label = t('rail.sortTitle') + ' · ' + railSortLabel(railSort);
+      button.title = label;
+      button.setAttribute('aria-label', label);
+    }
+    menu.querySelectorAll('[data-rail-sort]').forEach(function(option) {
+      var current = option.getAttribute('data-rail-sort') === railSort;
+      option.classList.toggle('is-current', current);
+      option.setAttribute('aria-checked', current ? 'true' : 'false');
+    });
+  }
+
+  function openRailSortMenu() {
+    var menu = $('rail-sort-menu');
+    var button = $('rail-sort-btn');
+    if (!menu || !button) return;
+    closeManuscriptMenu();
+    updateRailSortMenu();
+    menu.classList.remove('hidden');
+    button.classList.add('is-open');
+    button.setAttribute('aria-expanded', 'true');
+    var rect = button.getBoundingClientRect();
+    var width = menu.offsetWidth || 140;
+    var height = menu.offsetHeight || 120;
+    menu.style.left = Math.max(10, Math.min(rect.right - width, window.innerWidth - width - 10)) + 'px';
+    menu.style.top = Math.min(rect.bottom + 6, window.innerHeight - height - 10) + 'px';
+  }
+
+  function closeRailSortMenu() {
+    var menu = $('rail-sort-menu');
+    var button = $('rail-sort-btn');
+    if (menu) menu.classList.add('hidden');
+    if (button) {
+      button.classList.remove('is-open');
+      button.setAttribute('aria-expanded', 'false');
+    }
+  }
+
+  function setRailSort(value) {
+    if (!isRailSortValue(value)) return;
+    closeRailSortMenu();
+    if (railSort === value) return;
+    railSort = value;
+    writeRailSort();
+    updateRailSortMenu();
+    var list = $('manuscript-list');
+    if (list) list.scrollTop = 0;
+    renderRail();
+  }
+
+  function toggleManuscriptPin(id) {
+    var manuscript = findManuscript(id);
+    if (!manuscript) return;
+    manuscript.pinned = !manuscript.pinned;
+    renderRail();
+    if (autoSave) writeSnapshotNow();
+    showToast(t(manuscript.pinned ? 'toast.pinned' : 'toast.unpinned', { name: manuscript.name }));
+  }
+
   function renderRail() {
     closeManuscriptMenu();
+    closeRailSortMenu();
     var count = $('manuscript-count');
     count.textContent = String(manuscripts.length);
+    updateRailSearchClear();
     var list = $('manuscript-list');
+    var scrollTop = list.scrollTop;
     if (!manuscripts.length) {
       list.innerHTML = '<div class="rail-empty">' + t('rail.empty') + '</div>';
+      list.scrollTop = 0;
       return;
     }
-    list.innerHTML = manuscripts.map(function(manuscript) {
+    var visible = railOrderedManuscripts();
+    if (!visible.length) {
+      list.innerHTML = '<div class="rail-empty">' + t('rail.noResults') +
+        '<br><button type="button" class="rail-empty-action" data-rail-clear-search>' + t('rail.clearSearch') + '</button></div>';
+      list.scrollTop = 0;
+      var emptyClear = list.querySelector('[data-rail-clear-search]');
+      if (emptyClear) emptyClear.addEventListener('click', function() {
+        $('manuscript-search').value = '';
+        setRailSearch('');
+        $('manuscript-search').focus();
+      });
+      return;
+    }
+    list.innerHTML = visible.map(function(manuscript) {
       var active = manuscript.id === activeId ? ' is-active' : '';
-      return '<div class="manuscript-item' + active + '" data-ms-id="' + manuscript.id + '">' +
+      var pinned = manuscript.pinned ? ' is-pinned' : '';
+      var pin = manuscript.pinned
+        ? '<i class="fa fa-thumb-tack manuscript-pin" title="' + escapeHtml(t('rail.pinned')) + '" aria-label="' + escapeHtml(t('rail.pinned')) + '"></i>'
+        : '';
+      return '<div class="manuscript-item' + active + pinned + '" data-ms-id="' + manuscript.id + '">' +
         '<span class="manuscript-mark" style="background:' + templateColor(manuscript.templateId) + '"></span>' +
         '<div class="min-w-0 flex-1">' +
           '<div class="manuscript-name" title="' + escapeHtml(manuscript.name) + '">' + escapeHtml(manuscript.name) + '</div>' +
           '<div class="manuscript-meta">' + escapeHtml(manuscriptMeta(manuscript)) + '</div>' +
         '</div>' +
+        pin +
         '<button class="manuscript-menu-btn flex items-center justify-center" data-menu-id="' + manuscript.id + '" aria-label="' + t('rail.actions') + '">' +
           '<i class="fa fa-ellipsis-v text-[11px]"></i>' +
         '</button>' +
@@ -3026,6 +3177,7 @@
         });
       }
     });
+    list.scrollTop = scrollTop;
   }
 
   function switchManuscript(id) {
@@ -3051,6 +3203,10 @@
   // 只同步高亮与元信息，避免每次切换都重建整个稿件列表和事件监听
   function syncRailSelection(previousId) {
     closeManuscriptMenu();
+    if (railSort !== 'manual') {
+      renderRail();
+      return;
+    }
     $('manuscript-count').textContent = String(manuscripts.length);
     document.querySelectorAll('.manuscript-item').forEach(function(item) {
       item.classList.toggle('is-active', item.getAttribute('data-ms-id') === activeId);
@@ -3062,13 +3218,24 @@
 
   function openManuscriptMenu(id, button) {
     var menu = $('manuscript-menu');
+    var manuscript = findManuscript(id);
     menuManuscriptId = id;
+    closeRailSortMenu();
+    if (!manuscript) return;
+    var pinButton = $('manuscript-menu-pin');
+    if (pinButton) {
+      var pinLabel = pinButton.querySelector('span');
+      if (pinLabel) pinLabel.textContent = t(manuscript.pinned ? 'rail.unpin' : 'rail.pin');
+      pinButton.setAttribute('aria-label', t(manuscript.pinned ? 'rail.unpin' : 'rail.pin'));
+      pinButton.classList.toggle('is-pinned', Boolean(manuscript.pinned));
+    }
     menu.classList.remove('hidden');
     menu.setAttribute('data-menu-ms', id);
     var rect = button.getBoundingClientRect();
     var width = 148;
+    var height = menu.offsetHeight || 190;
     menu.style.left = Math.max(10, Math.min(rect.right - width, window.innerWidth - width - 10)) + 'px';
-    menu.style.top = Math.min(rect.bottom + 6, window.innerHeight - 92) + 'px';
+    menu.style.top = Math.max(10, Math.min(rect.bottom + 6, window.innerHeight - height - 10)) + 'px';
   }
 
   function closeManuscriptMenu() {
@@ -3446,6 +3613,7 @@
     renderStylePanel();
     refreshTemplateFilterCopy();
     renderRail();
+    updateRailSortMenu();
     var manuscript = activeManuscript();
     if (manuscript) {
       updateHeader(manuscript);
@@ -3716,6 +3884,7 @@
           templateId: manuscript.templateId,
           createdAt: manuscript.createdAt,
           updatedAt: manuscript.updatedAt,
+          pinned: Boolean(manuscript.pinned),
           data: data
         };
       })
@@ -4462,14 +4631,17 @@
     var templateId = isValidTemplateId(raw.templateId)
       ? String(raw.templateId)
       : String((registry()[0] || {}).id || '1');
+    var createdAt = validIso(raw.createdAt) || nowIso();
+    var updatedAt = validIso(raw.updatedAt) || createdAt;
     return {
       id: preserveId && text(raw.id) ? text(raw.id) : uid(),
       name: name.slice(0, 40) || t('import.fallbackName'),
       templateId: templateId,
       data: data,
-      createdAt: nowIso(),
-      updatedAt: nowIso(),
-      pageCount: null
+      createdAt: createdAt,
+      updatedAt: updatedAt,
+      pageCount: null,
+      pinned: raw.pinned === true || raw.pinned === 'true' || raw.pinned === 1 || raw.pinned === '1'
     };
   }
 
@@ -5133,18 +5305,60 @@
       if (!event.target.closest('#manuscript-menu') && !event.target.closest('.manuscript-menu-btn')) {
         closeManuscriptMenu();
       }
+      if (!event.target.closest('#rail-sort-menu') && !event.target.closest('#rail-sort-btn')) {
+        closeRailSortMenu();
+      }
     });
     $('manuscript-menu').addEventListener('click', function(event) {
       var action = event.target.closest('[data-menu-action]');
       if (!action || !menuManuscriptId) return;
       var id = menuManuscriptId;
       closeManuscriptMenu();
-      if (action.getAttribute('data-menu-action') === 'duplicate') duplicateManuscript(id);
+      if (action.getAttribute('data-menu-action') === 'pin') toggleManuscriptPin(id);
+      else if (action.getAttribute('data-menu-action') === 'duplicate') duplicateManuscript(id);
       else if (action.getAttribute('data-menu-action') === 'rename') openRenameModal(id);
       else if (action.getAttribute('data-menu-action') === 'template') openTemplateSwitchModal(id);
       else if (action.getAttribute('data-menu-action') === 'delete') deleteManuscript(id);
     });
-    $('manuscript-list').addEventListener('scroll', closeManuscriptMenu);
+    $('manuscript-list').addEventListener('scroll', function() {
+      closeManuscriptMenu();
+      closeRailSortMenu();
+    });
+
+    var manuscriptSearch = $('manuscript-search');
+    if (manuscriptSearch) {
+      manuscriptSearch.addEventListener('input', function() {
+        setRailSearch(manuscriptSearch.value);
+      });
+      manuscriptSearch.addEventListener('keydown', function(event) {
+        if (event.key !== 'Escape') return;
+        manuscriptSearch.value = '';
+        setRailSearch('');
+      });
+    }
+    var searchClear = $('manuscript-search-clear');
+    if (searchClear) {
+      searchClear.addEventListener('click', function() {
+        if (manuscriptSearch) manuscriptSearch.value = '';
+        setRailSearch('');
+        if (manuscriptSearch) manuscriptSearch.focus();
+      });
+    }
+    var sortButton = $('rail-sort-btn');
+    if (sortButton) {
+      sortButton.addEventListener('click', function(event) {
+        event.stopPropagation();
+        if ($('rail-sort-menu').classList.contains('hidden')) openRailSortMenu();
+        else closeRailSortMenu();
+      });
+    }
+    var sortMenu = $('rail-sort-menu');
+    if (sortMenu) {
+      sortMenu.addEventListener('click', function(event) {
+        var option = event.target.closest('[data-rail-sort]');
+        if (option) setRailSort(option.getAttribute('data-rail-sort'));
+      });
+    }
 
     document.addEventListener('keydown', function(event) {
       if (event.key !== 'Escape') return;
@@ -5202,6 +5416,8 @@
     document.body.dataset.appReady = '1';
 
     autoSave = readAutoSaveSetting();
+    readRailSort();
+    updateRailSortMenu();
     updateAutoSaveUI();
 
     if (autoSave) {
