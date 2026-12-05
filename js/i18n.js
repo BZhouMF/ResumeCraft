@@ -344,6 +344,9 @@
     '确定': 'Done',
     '查看': 'Review',
     '至今': 'Present',
+    '拖动排序': 'Drag to reorder',
+    '上移': 'Move up',
+    '下移': 'Move down',
     '点击选择年月（可留空）': 'Click to choose a month (optional)',
     '日期均可不填；点击输入框选择年月，结束时间可选「至今」。':
       'All dates are optional. Click a date field to choose a month; choose Present for an end date that is ongoing.'
@@ -440,6 +443,7 @@
     'order.default': { zh: '默认顺序', en: 'Template order' },
     'order.custom': { zh: '已自定义', en: 'Custom order' },
     'order.notRendered': { zh: '该模板不显示', en: 'Hidden here' },
+    'entry.moved': { zh: '已移到第 {n} 位', en: 'Moved to position {n}' },
 
     'rail.empty': {
       zh: '还没有稿件<br>点击右上角 + 新建',

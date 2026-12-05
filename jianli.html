@@ -152,6 +152,19 @@
     #form-panel .education-item, #form-panel .experience-item, #form-panel .project-item, #form-panel .campus-item, #form-panel .paper-item, #form-panel .patent-item, #form-panel .copyright-item {
       border: 1px solid #EBEEF2; border-radius: 9px; padding: 11px; margin-bottom: 9px; background: #FCFCFD;
     }
+    #form-panel .entry-tools { display: flex; align-items: center; gap: 3px; margin: -2px 0 8px; color: #94A3B8; }
+    #form-panel .entry-tools button { display: inline-flex; align-items: center; justify-content: center; border: 0; background: transparent; color: #94A3B8; border-radius: 6px; transition: background .16s ease, color .16s ease, opacity .16s ease; }
+    #form-panel .entry-drag-handle { width: 27px; height: 23px; cursor: grab; }
+    #form-panel .entry-drag-handle:active { cursor: grabbing; }
+    #form-panel .entry-drag-handle:hover, #form-panel .entry-move-up:hover:not(:disabled), #form-panel .entry-move-down:hover:not(:disabled) { background: #EFF6FF; color: #165DFF; }
+    #form-panel .entry-drag-handle:focus-visible, #form-panel .entry-move-up:focus-visible, #form-panel .entry-move-down:focus-visible { outline: 2px solid #165DFF; outline-offset: 1px; }
+    #form-panel .entry-move-up, #form-panel .entry-move-down { width: 22px; height: 21px; }
+    #form-panel .entry-drag-handle:disabled, #form-panel .entry-drag-handle.is-disabled { opacity: .28; cursor: default; }
+    #form-panel .entry-move-up:disabled, #form-panel .entry-move-down:disabled { opacity: .28; cursor: default; }
+    #form-panel .entry-ordinal { min-width: 18px; text-align: center; font-size: 10.5px; line-height: 16px; font-weight: 700; color: #94A3B8; }
+    #form-panel .entry-card.is-dragging { opacity: .48; border-color: #B9C9E8; }
+    #form-panel .entry-drop-line { height: 2px; margin: 5px 2px 7px; border-radius: 99px; background: #165DFF; box-shadow: 0 0 0 3px rgba(22,93,255,.12); pointer-events: none; }
+    #form-panel .entry-order-live { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
     #form-panel .remove-item, #form-panel .remove-skill, #form-panel .remove-honor, #form-panel .remove-cert { font-size: 11.5px; }
     #form-panel .remove-skill, #form-panel .remove-honor, #form-panel .remove-cert { color: #B7BEC8; padding: 6px; }
     #form-panel .remove-skill:hover, #form-panel .remove-honor:hover, #form-panel .remove-cert:hover { color: #DC2626; }
@@ -732,6 +745,7 @@
         <button type="button" id="form-validation-jump">查看</button>
       </div>
       <p class="text-xs text-gray-500 mb-3">日期均可不填；点击输入框选择年月，结束时间可选「至今」。</p>
+      <div id="entry-order-live" class="entry-order-live" aria-live="polite"></div>
 
       <div class="bg-white rounded-xl shadow-sm p-6 mb-6">
         <h2 class="text-xl font-semibold mb-4 flex items-center">

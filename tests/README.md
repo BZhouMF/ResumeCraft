@@ -1,6 +1,6 @@
 # ResumeCraft 测试
 
-十九个入口都使用本机无头 Chrome，不依赖开发服务器：
+二十个入口都使用本机无头 Chrome，不依赖开发服务器：
 
 ```powershell
 node tests/run-layout-tests.mjs
@@ -22,6 +22,7 @@ node tests/run-qualification-tests.mjs
 node tests/run-research-tests.mjs
 node tests/run-page-plan-tests.mjs
 node tests/run-validation-tests.mjs
+node tests/run-entry-order-tests.mjs
 ```
 
 `run-management-scope-tests.mjs` 覆盖 D4「工作经历管理幅度」（10 项）：构造带 `teamSize` / `reportsTo` / `budget` / `revenue` 的经历，逐套渲染 14 套模板并断言都出现「管理幅度：团队 20 人 · 汇报 CTO · 预算 500 万 · 营收 1.2 亿」；未填时不产生空行，只填团队人数时只输出团队一项；工作区表单默认折叠、点开后展开四个输入框，录入后预览同步；收起后显示一行摘要「团队 20 人 · 汇报 CTO · 预算 500 万 · 营收 1.2 亿」；导出 JSON 保存四个字段；英文界面变 `Scope: Team … · Reports to … · Budget … · Revenue …`，表单标签同步翻译。
@@ -29,6 +30,8 @@ node tests/run-validation-tests.mjs
 `run-qualification-tests.mjs` 覆盖 D5「执业资质结构化字段」（13 项）：构造带 `name` / `title` / `number` / `issuer` / `validFrom` / `validUntil` / `permanent` / `scope` 的资质，逐套渲染 14 套模板并断言「医师执业证书」「主治医师」「证书编号」「发证机构」「有效期」「执业范围」都出现；空字段不产生空行，勾选「长期有效」后日期位显示「长期有效」且有效期输入禁用；表单默认无空白条目，点击「添加执业资质」后出现完整 2×2 条目，录入后预览同步；预览标题和执业范围分别点回 `qualification-name` / `qualification-scope`；删除最后一条后回到空状态；导出 JSON 保存全部资质字段；英文界面显示 `Certificates & Licenses` / `License no.` / `Scope`，表单标签同步翻译；旧稿或空数组不产生空板块；0 个 JS 异常。脚本会留两张验收截图：`test-img/执业资质/01-表单与预览.png` 与 `02-预览100.png`。
 
 `run-validation-tests.mjs` 覆盖 E3「日期选择与非阻断校验」（15 项）：新建表单日期默认为空且不产生提示；点击只读日期输入打开年月选择浮层，年份范围含当前年 +10 到 1950、月份 01–12，选择后写回 `YYYY-MM` 并自动关闭；日期允许完全留空，结束日期的浮层内有「至今」按钮，点一次写回「至今」、再点一次取消；结束早于开始显示黄色提示且仍可继续填写其他字段，修正后提示与顶部汇总自动清除；同校同专业同日期显示重复提示，工作经历时间重叠显示确认提示；顶部汇总显示待确认数量，点「查看」会滚动到第一条提示；导出 JSON 保留选择结果；英文界面提示、`Present` 标签与年月占位同步翻译；0 个 JS 异常。脚本会留五张验收截图：`test-img/日期校验/00-年月选择器.png`、`01-日期选择与倒置提示.png`、`02-重复与时间重叠.png`、`03-英文校验提示.png`、`04-至今按钮.png`。
+
+`run-entry-order-tests.mjs` 覆盖 E6「可重复条目排序」（13 项）：空白稿没有排序工具条；单条时手柄与上移/下移都禁用；加两条教育经历后每条有且只有一个工具条、序号 1/2，首条上移和末条下移禁用；上移后表单顺序与预览顺序同步，`#entry-order-live` 播报「已移到第 1 位」；导出 JSON 保留新顺序；用 `DragEvent + DataTransfer` 拖到另一条下方后顺序改变、插入线与拖拽态清除；取消拖拽不改顺序；从输入框触发 dragstart 不会启动排序；手柄 ArrowUp 可上移；项目条目拖拽后链接标签/URL 仍跟随原条目；中英文界面工具条提示可切换并恢复；用 CDP 真实鼠标按住手柄能启动原生拖拽（headless 鼠标释放不产生 drop，drop 结果由合成事件用例覆盖），松手后清理临时状态；0 个 JS 异常。脚本会留三张验收截图：`test-img/条目排序/01-排序控件.png`、`02-排序后表单.png`、`03-拖动插入线.png`。
 
 `run-page-plan-tests.mjs` 覆盖 E1「页面目标策略」（22 项）：样式面板默认「自动分页」，三档按钮为「自动分页 / 一页·提示 / 一页·压缩」；旧稿缺 `pagePlan` 回落 auto，`fit` 缺合法字号回落 warn，未知模式回落 auto；单页稿点「一页·压缩」不记录无意义比例并提示无需压缩；2 页稿选「一页·提示」只改提示与徽章、正文仍 2 页，徽章显示「2 / 1 页」并转警告色；切回自动分页清除目标状态；把字号调到 150% 后点「一页·压缩」，在 85%–150% 内找到 98% 并压到 1 页，`pagePlan.fitScale=0.98` 而 `style.fontScale` 仍为 1.5；压缩后导出 PDF，分开版与合并版都只有 1 页；切到其他稿不继承目标，切回恢复压缩；手动恢复 100% 自动取消压缩并回到提示模式；85% 仍超页时回到提示模式、保留原页数并显示最低 85% 提示；中英文词条完整，0 个 JS 异常。脚本会留三张验收截图：`test-img/页面目标/01-自动分页.png`、`02-目标一页提示.png`、`03-压缩到一页.png`。
 

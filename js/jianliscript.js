@@ -254,6 +254,10 @@
   // 当前稿件的板块顺序；空数组表示沿用模板设计顺序
   var currentSectionOrder = [];
   var orderDragKey = null;
+  var entryDragState = null;
+  var entryAutoScrollTimer = null;
+  var entryDragLastY = 0;
+  var entryAnnounceTimer = null;
   var prototypes = {};
   var resizeFrame = null;
   var I18N = window.ResumeI18n || null;
@@ -749,7 +753,7 @@
     window.addEventListener('resize', closeDatePopover);
   }
 
-  function newEntry(kind, variant) {
+  function newEntry(kind, variant, decorate) {
     var config = ENTRY_CONFIGS[kind];
     var item = prototypes[kind].cloneNode(true);
     item.querySelectorAll('input, textarea').forEach(function(el) {
@@ -761,6 +765,11 @@
       var typeSelect = item.querySelector('.research-kind');
       if (typeSelect) typeSelect.value = variant === 'conference' ? 'conference' : 'grant';
     }
+    // 切换稿件会批量重建条目；先挂 data-entry-kind，工具条延后一帧注入，
+    // 避免几十张卡片在点击切换的同一帧里解析/翻译按钮，拖慢预览。
+    item.classList.add('entry-card');
+    item.setAttribute('data-entry-kind', kind);
+    if (decorate !== false) decorateEntryCard(item, kind, false);
     bindEntryRemove(item, kind);
     if (kind === 'projects') bindProjectExtras(item);
     if (kind === 'qualifications') bindQualificationExtras(item);
@@ -774,8 +783,279 @@
     if (!button) return;
     button.addEventListener('click', function() {
       if (!confirm(t('form.deleteEntry'))) return;
+      var container = item.parentElement;
       item.remove();
+      syncEntryTools(container);
       onFormMutation();
+    });
+  }
+
+  // ---------- 条目排序：拖动 / 上移下移 / 键盘 ----------
+  function entryConfigForItem(item) {
+    var kind = item && item.getAttribute ? item.getAttribute('data-entry-kind') : '';
+    return kind && ENTRY_CONFIGS[kind] ? ENTRY_CONFIGS[kind] : null;
+  }
+
+  function entryItems(container, exclude) {
+    if (!container) return [];
+    return Array.prototype.filter.call(container.children, function(child) {
+      return child !== exclude && child.nodeType === 1 && child.classList.contains('entry-card');
+    });
+  }
+
+  // 条目没有统一标题栏，排序工具条由 JS 注入；newEntry 里调用，保证科研/资质原型也覆盖。
+  function decorateEntryCard(item, kind, translate) {
+    if (!item || !kind) return;
+    item.classList.add('entry-card');
+    item.setAttribute('data-entry-kind', kind);
+    if (item.querySelector(':scope > .entry-tools')) return;
+    var tools = document.createElement('div');
+    tools.className = 'entry-tools';
+    tools.innerHTML =
+      '<button type="button" class="entry-drag-handle" draggable="true" title="拖动排序" aria-label="拖动排序" aria-keyshortcuts="ArrowUp ArrowDown"><i class="fa fa-bars" aria-hidden="true"></i></button>' +
+      '<span class="entry-ordinal" aria-hidden="true"></span>' +
+      '<button type="button" class="entry-move-up" title="上移" aria-label="上移"><i class="fa fa-chevron-up" aria-hidden="true"></i></button>' +
+      '<button type="button" class="entry-move-down" title="下移" aria-label="下移"><i class="fa fa-chevron-down" aria-hidden="true"></i></button>';
+    if (item.firstChild) item.insertBefore(tools, item.firstChild);
+    else item.appendChild(tools);
+    if (translate !== false) localize(tools);
+  }
+
+  function syncEntryTools(container) {
+    if (!container) return;
+    var items = entryItems(container);
+    items.forEach(function(item, index) {
+      var ordinal = item.querySelector('.entry-ordinal');
+      if (ordinal) ordinal.textContent = String(index + 1);
+      var up = item.querySelector('.entry-move-up');
+      var down = item.querySelector('.entry-move-down');
+      var handle = item.querySelector('.entry-drag-handle');
+      if (up) up.disabled = index === 0;
+      if (down) down.disabled = index === items.length - 1;
+      if (handle) {
+        handle.disabled = items.length < 2;
+        handle.classList.toggle('is-disabled', items.length < 2);
+      }
+    });
+  }
+
+  // 批量载入稿件时把工具条注入推迟到下一帧；只入队，避免重复 rAF。
+  var entryToolFrame = null;
+  var entryToolContainers = [];
+  function scheduleEntryTools(container) {
+    if (!container) return;
+    if (entryToolContainers.indexOf(container) === -1) entryToolContainers.push(container);
+    if (entryToolFrame) return;
+    entryToolFrame = requestAnimationFrame(function() {
+      entryToolFrame = null;
+      var containers = entryToolContainers.slice();
+      entryToolContainers.length = 0;
+      containers.forEach(function(box) {
+        if (!box || !box.isConnected) return;
+        Array.prototype.forEach.call(box.children, function(item) {
+          if (!item.classList || !item.classList.contains('entry-card')) return;
+          var kind = item.getAttribute('data-entry-kind');
+          if (kind && !item.querySelector(':scope > .entry-tools')) decorateEntryCard(item, kind, true);
+        });
+        syncEntryTools(box);
+      });
+    });
+  }
+
+  function announceEntryOrder(position) {
+    var live = $('entry-order-live');
+    if (!live || !position) return;
+    if (entryAnnounceTimer) clearTimeout(entryAnnounceTimer);
+    live.textContent = '';
+    entryAnnounceTimer = setTimeout(function() {
+      live.textContent = t('entry.moved', { n: position });
+      entryAnnounceTimer = null;
+    }, 30);
+  }
+
+  function commitEntryOrder(item) {
+    if (!activeManuscript() || !item) return;
+    var container = item.parentElement;
+    syncEntryTools(container);
+    commitActive(true);
+    setPreviewRendering(true);
+    schedulePreview(true);
+    scheduleValidation(true);
+    if (item.scrollIntoView) {
+      try { item.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (error) {}
+    }
+    var handle = item.querySelector('.entry-drag-handle');
+    if (handle && !handle.disabled) {
+      try { handle.focus({ preventScroll: true }); } catch (error) { handle.focus(); }
+    }
+    announceEntryOrder(entryItems(container).indexOf(item) + 1);
+  }
+
+  function moveEntry(item, direction) {
+    if (!item || entryDragState) return false;
+    var container = item.parentElement;
+    if (!container || !entryConfigForItem(item)) return false;
+    var items = entryItems(container);
+    var index = items.indexOf(item);
+    var targetIndex = index + direction;
+    if (index < 0 || targetIndex < 0 || targetIndex >= items.length) return false;
+    var reference = direction < 0 ? items[targetIndex] : (items[targetIndex + 1] || null);
+    container.insertBefore(item, reference);
+    commitEntryOrder(item);
+    return true;
+  }
+
+  function startEntryAutoScroll() {
+    if (entryAutoScrollTimer) clearInterval(entryAutoScrollTimer);
+    entryAutoScrollTimer = setInterval(function() {
+      if (!entryDragState) return;
+      var scroller = $('form-scroll');
+      if (!scroller) return;
+      var rect = scroller.getBoundingClientRect();
+      var edge = Math.min(84, Math.max(42, scroller.clientHeight * 0.18));
+      var speed = 0;
+      if (entryDragLastY < rect.top + edge && entryDragLastY > rect.top - 30) {
+        speed = -Math.ceil((rect.top + edge - entryDragLastY) / edge * 14);
+      } else if (entryDragLastY > rect.bottom - edge && entryDragLastY < rect.bottom + 30) {
+        speed = Math.ceil((entryDragLastY - (rect.bottom - edge)) / edge * 14);
+      }
+      if (!speed) return;
+      var before = scroller.scrollTop;
+      scroller.scrollTop = before + speed;
+      if (scroller.scrollTop !== before && entryDragState) {
+        updateEntryDropLine(entryDragLastY);
+      }
+    }, 16);
+  }
+
+  function updateEntryDropLine(clientY) {
+    var state = entryDragState;
+    if (!state || !state.line) return;
+    var items = entryItems(state.container, state.item);
+    var placement = null;
+    for (var i = 0; i < items.length; i += 1) {
+      var rect = items[i].getBoundingClientRect();
+      if (clientY < rect.top + rect.height / 2) {
+        placement = items[i];
+        break;
+      }
+    }
+    if (placement) state.container.insertBefore(state.line, placement);
+    else state.container.appendChild(state.line);
+    state.line.classList.remove('hidden');
+  }
+
+  function finishEntryDrag(apply, focus) {
+    var state = entryDragState;
+    if (!state) return;
+    entryDragState = null;
+    if (entryAutoScrollTimer) {
+      clearInterval(entryAutoScrollTimer);
+      entryAutoScrollTimer = null;
+    }
+    if (state.line && state.line.parentElement) state.line.remove();
+    state.item.classList.remove('is-dragging');
+    syncEntryTools(state.container);
+    if (apply) {
+      commitEntryOrder(state.item);
+    } else if (focus && state.handle && state.handle.isConnected) {
+      try { state.handle.focus({ preventScroll: true }); } catch (error) { state.handle.focus(); }
+    }
+  }
+
+  function cancelEntryDrag() {
+    finishEntryDrag(false, false);
+  }
+
+  function bindEntryOrdering() {
+    var formPanel = $('form-panel');
+    if (!formPanel) return;
+
+    formPanel.addEventListener('click', function(event) {
+      var up = event.target.closest ? event.target.closest('.entry-move-up') : null;
+      var down = event.target.closest ? event.target.closest('.entry-move-down') : null;
+      var button = up || down;
+      if (!button || button.disabled) return;
+      var item = button.closest('.entry-card');
+      if (!item) return;
+      event.preventDefault();
+      moveEntry(item, up ? -1 : 1);
+    });
+
+    formPanel.addEventListener('keydown', function(event) {
+      var handle = event.target.closest ? event.target.closest('.entry-drag-handle') : null;
+      if (!handle || handle.disabled) return;
+      if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+      event.preventDefault();
+      moveEntry(handle.closest('.entry-card'), event.key === 'ArrowUp' ? -1 : 1);
+    });
+
+    formPanel.addEventListener('dragstart', function(event) {
+      var handle = event.target.closest ? event.target.closest('.entry-drag-handle') : null;
+      if (!handle || handle.disabled) return;
+      var item = handle.closest('.entry-card');
+      var container = item ? item.parentElement : null;
+      if (!item || !container || !entryConfigForItem(item) || entryItems(container).length < 2) {
+        event.preventDefault();
+        return;
+      }
+      // 先把正在输入的内容落库，避免 260ms 防抖在拖拽中提交中间顺序。
+      if (formDebounce) {
+        clearTimeout(formDebounce);
+        formDebounce = null;
+      }
+      closeDatePopover();
+      commitActive(true);
+      var line = document.createElement('div');
+      line.className = 'entry-drop-line hidden';
+      container.appendChild(line);
+      entryDragState = {
+        item: item,
+        container: container,
+        handle: handle,
+        line: line
+      };
+      item.classList.add('is-dragging');
+      entryDragLastY = event.clientY;
+      if (event.dataTransfer) {
+        event.dataTransfer.effectAllowed = 'move';
+        try { event.dataTransfer.setData('text/plain', item.getAttribute('data-entry-kind') || 'entry'); } catch (error) {}
+        try { event.dataTransfer.setDragImage(handle, 13, 11); } catch (error) {}
+      }
+      startEntryAutoScroll();
+      updateEntryDropLine(event.clientY);
+    });
+
+    formPanel.addEventListener('dragover', function(event) {
+      if (!entryDragState) return;
+      event.preventDefault();
+      if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
+      entryDragLastY = event.clientY;
+      updateEntryDropLine(event.clientY);
+    });
+
+    formPanel.addEventListener('drop', function(event) {
+      if (!entryDragState) return;
+      event.preventDefault();
+      var state = entryDragState;
+      if (state.line && state.line.parentElement === state.container) {
+        state.container.insertBefore(state.item, state.line);
+      }
+      finishEntryDrag(true, true);
+    });
+
+    formPanel.addEventListener('dragend', function() {
+      if (entryDragState) finishEntryDrag(false, true);
+    });
+
+    document.addEventListener('keydown', function(event) {
+      if (event.key !== 'Escape' || !entryDragState) return;
+      event.preventDefault();
+      finishEntryDrag(false, true);
+    });
+
+    window.addEventListener('blur', function() {
+      if (entryDragState) finishEntryDrag(false, false);
     });
   }
 
@@ -948,7 +1228,7 @@
     var list = Array.isArray(records) ? records : [];
     if (kind === 'qualifications') {
       list.forEach(function(record) {
-        var item = newEntry(kind);
+        var item = newEntry(kind, undefined, false);
         config.fields.forEach(function(pair) {
           var input = item.querySelector(pair[0]);
           if (!input) return;
@@ -961,11 +1241,12 @@
         syncDateInputs(item);
         container.appendChild(item);
       });
+      scheduleEntryTools(container);
       return;
     }
     if (kind === 'research') {
       list.forEach(function(record) {
-        var item = newEntry(kind, record && record.kind);
+        var item = newEntry(kind, record && record.kind, false);
         config.fields.forEach(function(pair) {
           var input = item.querySelector(pair[0]);
           if (!input) return;
@@ -975,11 +1256,12 @@
         syncDateInputs(item);
         container.appendChild(item);
       });
+      scheduleEntryTools(container);
       return;
     }
     if (!list.length) return;
     list.forEach(function(record) {
-      var item = newEntry(kind);
+      var item = newEntry(kind, undefined, false);
       config.fields.forEach(function(pair) {
         var input = item.querySelector(pair[0]);
         if (!input) return;
@@ -991,6 +1273,7 @@
       container.appendChild(item);
     });
     if (kind === 'experience') updateAllManagementSummaries();
+    scheduleEntryTools(container);
   }
 
   function readEntries(kind) {
@@ -1094,14 +1377,18 @@
       var button = $(ENTRY_CONFIGS[kind].addButton);
       if (!button) return;
       button.addEventListener('click', function() {
-        $(ENTRY_CONFIGS[kind].container).appendChild(newEntry(kind));
+        var container = $(ENTRY_CONFIGS[kind].container);
+        container.appendChild(newEntry(kind));
+        syncEntryTools(container);
         onFormMutation();
       });
     });
     var conferenceButton = $('add-research-conference');
     if (conferenceButton) {
       conferenceButton.addEventListener('click', function() {
-        $('research-container').appendChild(newEntry('research', 'conference'));
+        var container = $('research-container');
+        container.appendChild(newEntry('research', 'conference'));
+        syncEntryTools(container);
         onFormMutation();
       });
     }
@@ -2221,6 +2508,7 @@
 
   function applyManuscript(manuscript) {
     if (!manuscript) return;
+    cancelEntryDrag();
     var data = manuscript.data || {};
     applyDisplaySettings(data.display);
     applyPagePlan(data.pagePlan);
@@ -2330,6 +2618,7 @@
 
   function switchManuscript(id) {
     if (!id || id === activeId) return;
+    cancelEntryDrag();
     var previousId = activeId;
     commitActive(true);
     activeId = id;
@@ -4458,6 +4747,7 @@
     bindManagementToggles();
     bindChipButtons();
     bindFormEvents();
+    bindEntryOrdering();
     bindDatePickerEvents();
     bindStaticEvents();
     bindLanguageSwitches();
