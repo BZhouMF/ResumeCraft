@@ -137,6 +137,72 @@
     certificates: { container: 'certificates-container', itemClass: 'cert-item', inputClass: 'cert-input', removeClass: 'remove-cert' }
   };
 
+  // E3 日期控件：所有日期仍写回原字段字符串，旧草稿、导出和排版层不需要迁移。
+  var DATE_INPUT_SELECTORS = [
+    '.education-start', '.education-end',
+    '.experience-start', '.experience-end',
+    '.project-start', '.project-end',
+    '.campus-start', '.campus-end',
+    '.research-start', '.research-end',
+    '.qualification-valid-from', '.qualification-valid-until',
+    '.paper-date', '.patent-date', '.copyright-date'
+  ];
+  var DATE_END_SELECTORS = {
+    '.education-end': true,
+    '.experience-end': true,
+    '.project-end': true,
+    '.campus-end': true,
+    '.research-end': true
+  };
+  var VALIDATION_SECTIONS = [
+    {
+      selector: '.education-item',
+      fields: { start: '.education-start', end: '.education-end', school: '.education-school', major: '.education-major' },
+      identity: ['school', 'major'], range: ['start', 'end'], duplicateField: 'school'
+    },
+    {
+      selector: '.experience-item',
+      fields: { start: '.experience-start', end: '.experience-end', company: '.experience-company', position: '.experience-position' },
+      identity: ['company', 'position'], range: ['start', 'end'], duplicateField: 'company', overlap: true
+    },
+    {
+      selector: '.project-item',
+      fields: { start: '.project-start', end: '.project-end', name: '.project-name', role: '.project-role' },
+      identity: ['name'], range: ['start', 'end'], duplicateField: 'name'
+    },
+    {
+      selector: '.campus-item',
+      fields: { start: '.campus-start', end: '.campus-end', name: '.campus-name', role: '.campus-role' },
+      identity: ['name', 'role'], range: ['start', 'end'], duplicateField: 'name'
+    },
+    {
+      selector: '.research-item',
+      fields: { start: '.research-start', end: '.research-end', name: '.research-name', kind: '.research-kind', organization: '.research-organization' },
+      identity: ['kind', 'name', 'organization'], range: ['start', 'end'], duplicateField: 'name'
+    },
+    {
+      selector: '.qualification-item',
+      fields: { validFrom: '.qualification-valid-from', validUntil: '.qualification-valid-until', name: '.qualification-name', number: '.qualification-number', permanent: '.qualification-permanent' },
+      identity: ['name', 'number'], range: ['validFrom', 'validUntil'], duplicateField: 'name', permanentField: 'permanent'
+    },
+    {
+      selector: '.paper-item',
+      fields: { title: '.paper-title', date: '.paper-date' },
+      identity: ['title'], date: 'date', duplicateField: 'title'
+    },
+    {
+      selector: '.patent-item',
+      fields: { name: '.patent-name', number: '.patent-number', date: '.patent-date' },
+      identity: ['name', 'number'], date: 'date', duplicateField: 'name'
+    },
+    {
+      selector: '.copyright-item',
+      fields: { name: '.copyright-name', number: '.copyright-number', date: '.copyright-date' },
+      identity: ['name', 'number'], date: 'date', duplicateField: 'name'
+    }
+  ];
+
+
   var manuscripts = [];
   var activeId = null;
   var selectedCreateTemplate = null;
@@ -164,6 +230,8 @@
   ];
   var PREVIEW_MAX_ZOOM = PREVIEW_ZOOM_STEPS[PREVIEW_ZOOM_STEPS.length - 1];
   var formDebounce = null;
+  var validationTimer = null;
+  var activeDateInput = null;
   var snapshotTimer = null;
   var toastTimer = null;
   var downloadSelection = new Set();
@@ -476,6 +544,214 @@
     if (researchPrototype) researchPrototype.remove();
   }
 
+  // ---------- 日期选择器（E3） ----------
+  function presentCheckboxFor(input) {
+    return input && input.parentElement ? input.parentElement.querySelector('.date-present-checkbox') : null;
+  }
+
+  function isPresentValue(value) {
+    return Boolean(window.ResumeValidation && window.ResumeValidation.isPresent(value));
+  }
+
+  function syncDateInput(input) {
+    if (!input || !input.matches('[data-date-input]')) return;
+    var checkbox = presentCheckboxFor(input);
+    var present = isPresentValue(input.value);
+    if (checkbox) checkbox.checked = present;
+    input.classList.toggle('is-present', present);
+    input.setAttribute('aria-expanded', activeDateInput === input ? 'true' : 'false');
+  }
+
+  function syncDateInputs(root) {
+    var scope = root || document;
+    scope.querySelectorAll('[data-date-input]').forEach(syncDateInput);
+  }
+
+  function enhanceDateInputs(root) {
+    var scope = root || document;
+    DATE_INPUT_SELECTORS.forEach(function(selector) {
+      scope.querySelectorAll(selector).forEach(function(input) {
+        if (input.getAttribute('data-date-input') === '1') return;
+        input.setAttribute('data-date-input', '1');
+        input.readOnly = true;
+        input.setAttribute('autocomplete', 'off');
+        input.setAttribute('inputmode', 'none');
+        input.setAttribute('aria-haspopup', 'dialog');
+        input.setAttribute('aria-expanded', 'false');
+        input.placeholder = t('date.placeholder');
+        input.classList.add('date-input');
+
+        var warning = document.createElement('p');
+        warning.className = 'form-warning date-warning hidden';
+        input.insertAdjacentElement('afterend', warning);
+
+        if (DATE_END_SELECTORS[selector]) {
+          var toggle = document.createElement('label');
+          toggle.className = 'date-present-toggle';
+          toggle.innerHTML = '<input type="checkbox" class="date-present-checkbox"> <span>' + t('date.present') + '</span>';
+          warning.insertAdjacentElement('beforebegin', toggle);
+        }
+        syncDateInput(input);
+      });
+    });
+  }
+
+  function setDateInputValue(input, value, notify) {
+    if (!input) return;
+    input.value = value == null ? '' : String(value);
+    var checkbox = presentCheckboxFor(input);
+    if (checkbox) checkbox.checked = isPresentValue(input.value);
+    input.classList.toggle('is-present', isPresentValue(input.value));
+    if (notify) {
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+  }
+
+  function ensureDateChoices() {
+    var yearSelect = $('date-popover-year');
+    var monthSelect = $('date-popover-month');
+    if (!yearSelect || !monthSelect || yearSelect.options.length) return;
+    var currentYear = new Date().getFullYear();
+    yearSelect.innerHTML = '<option value="">年</option>';
+    for (var year = currentYear + 10; year >= 1950; year -= 1) {
+      var option = document.createElement('option');
+      option.value = String(year);
+      option.textContent = String(year);
+      yearSelect.appendChild(option);
+    }
+    monthSelect.innerHTML = '<option value="">月</option>';
+    for (var month = 1; month <= 12; month += 1) {
+      var monthOption = document.createElement('option');
+      monthOption.value = month < 10 ? '0' + month : String(month);
+      monthOption.textContent = monthOption.value;
+      monthSelect.appendChild(monthOption);
+    }
+    if (I18N) {
+      I18N.localize(yearSelect);
+      I18N.localize(monthSelect);
+    }
+    yearSelect.addEventListener('change', function() {
+      monthSelect.disabled = !yearSelect.value;
+      if (!yearSelect.value) monthSelect.value = '';
+    });
+  }
+
+  function positionDatePopover(input) {
+    var popover = $('date-popover');
+    if (!popover || !input) return;
+    var rect = input.getBoundingClientRect();
+    var width = popover.offsetWidth || 226;
+    var height = popover.offsetHeight || 145;
+    var left = Math.max(8, Math.min(rect.left, window.innerWidth - width - 8));
+    var top = rect.bottom + 6;
+    if (top + height > window.innerHeight - 8) top = Math.max(8, rect.top - height - 6);
+    popover.style.left = left + 'px';
+    popover.style.top = top + 'px';
+  }
+
+  function openDatePopover(input) {
+    if (!input || !activeManuscript()) return;
+    ensureDateChoices();
+    var popover = $('date-popover');
+    if (!popover) return;
+    if (activeDateInput && activeDateInput !== input) activeDateInput.setAttribute('aria-expanded', 'false');
+    activeDateInput = input;
+    input.setAttribute('aria-expanded', 'true');
+    var parsed = window.ResumeValidation ? window.ResumeValidation.parseDate(input.value) : null;
+    var yearSelect = $('date-popover-year');
+    var monthSelect = $('date-popover-month');
+    yearSelect.value = parsed && parsed.year ? String(parsed.year) : '';
+    monthSelect.value = parsed && parsed.month ? (parsed.month < 10 ? '0' + parsed.month : String(parsed.month)) : '';
+    monthSelect.disabled = !yearSelect.value;
+    popover.classList.remove('hidden');
+    positionDatePopover(input);
+    yearSelect.focus();
+  }
+
+  function closeDatePopover() {
+    var popover = $('date-popover');
+    if (activeDateInput) activeDateInput.setAttribute('aria-expanded', 'false');
+    activeDateInput = null;
+    if (popover) popover.classList.add('hidden');
+  }
+
+  function bindDatePickerEvents() {
+    ensureDateChoices();
+    var formPanel = $('form-panel');
+    if (formPanel) {
+      formPanel.addEventListener('click', function(event) {
+        var input = event.target.closest ? event.target.closest('[data-date-input]') : null;
+        if (!input) return;
+        event.preventDefault();
+        openDatePopover(input);
+      });
+      formPanel.addEventListener('keydown', function(event) {
+        var input = event.target.closest ? event.target.closest('[data-date-input]') : null;
+        if (!input) return;
+        if (event.key === 'Enter' || event.key === ' ' || event.key === 'ArrowDown') {
+          event.preventDefault();
+          openDatePopover(input);
+        }
+      });
+      formPanel.addEventListener('change', function(event) {
+        var checkbox = event.target.closest ? event.target.closest('.date-present-checkbox') : null;
+        if (!checkbox) return;
+        var holder = checkbox.closest('.date-present-toggle');
+        var input = (holder ? holder.parentElement : checkbox.parentElement).querySelector('[data-date-input]');
+        if (!input) return;
+        if (checkbox.checked) {
+          input.value = '至今';
+          input.classList.add('is-present');
+        } else if (isPresentValue(input.value)) {
+          input.value = '';
+          input.classList.remove('is-present');
+        }
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+    }
+
+    var yearSelect = $('date-popover-year');
+    var monthSelect = $('date-popover-month');
+    var apply = $('date-popover-apply');
+    var clear = $('date-popover-clear');
+    var close = $('date-popover-close');
+    if (apply) {
+      apply.addEventListener('click', function() {
+        if (!activeDateInput) return;
+        var year = yearSelect.value;
+        var month = monthSelect.value;
+        var value = year ? year + (month ? '-' + month : '') : '';
+        setDateInputValue(activeDateInput, value, true);
+        closeDatePopover();
+      });
+    }
+    if (clear) {
+      clear.addEventListener('click', function() {
+        if (!activeDateInput) return;
+        setDateInputValue(activeDateInput, '', true);
+        closeDatePopover();
+      });
+    }
+    if (close) close.addEventListener('click', closeDatePopover);
+    var popover = $('date-popover');
+    if (popover) {
+      popover.addEventListener('click', function(event) { event.stopPropagation(); });
+    }
+    document.addEventListener('click', function(event) {
+      if (!activeDateInput) return;
+      if (popover && popover.contains(event.target)) return;
+      if (event.target.closest && event.target.closest('[data-date-input]')) return;
+      closeDatePopover();
+    });
+    document.addEventListener('keydown', function(event) {
+      if (event.key === 'Escape' && activeDateInput) closeDatePopover();
+    });
+    var formScroll = $('form-scroll');
+    if (formScroll) formScroll.addEventListener('scroll', closeDatePopover, { passive: true });
+    window.addEventListener('resize', closeDatePopover);
+  }
+
   function newEntry(kind, variant) {
     var config = ENTRY_CONFIGS[kind];
     var item = prototypes[kind].cloneNode(true);
@@ -491,6 +767,7 @@
     bindEntryRemove(item, kind);
     if (kind === 'projects') bindProjectExtras(item);
     if (kind === 'qualifications') bindQualificationExtras(item);
+    syncDateInputs(item);
     localize(item);
     return item;
   }
@@ -684,6 +961,7 @@
         var permanent = item.querySelector('.qualification-permanent');
         if (permanent) permanent.checked = Boolean(record && record.permanent);
         syncQualificationPermanent(item);
+        syncDateInputs(item);
         container.appendChild(item);
       });
       return;
@@ -697,6 +975,7 @@
           var value = record && record[pair[1]];
           input.value = value === undefined || value === null ? '' : String(value);
         });
+        syncDateInputs(item);
         container.appendChild(item);
       });
       return;
@@ -711,6 +990,7 @@
         input.value = value === undefined || value === null ? '' : String(value);
       });
       if (kind === 'projects') fillProjectExtras(item, record);
+      syncDateInputs(item);
       container.appendChild(item);
     });
     if (kind === 'experience') updateAllManagementSummaries();
@@ -1716,12 +1996,106 @@
   function resetValidation() {
     document.querySelectorAll('.error-message').forEach(function(el) { el.classList.add('hidden'); });
     document.querySelectorAll('.form-input-error').forEach(function(el) { el.classList.remove('form-input-error'); });
+    document.querySelectorAll('.form-warning').forEach(function(el) {
+      el.classList.add('hidden');
+      el.textContent = '';
+    });
+    var summary = $('form-validation-summary');
+    if (summary) summary.classList.add('hidden');
+    var summaryText = $('form-validation-text');
+    if (summaryText) summaryText.textContent = '';
+  }
+
+  function scheduleValidation(immediate) {
+    if (validationTimer) clearTimeout(validationTimer);
+    if (immediate) {
+      validationTimer = null;
+      runValidation();
+      return;
+    }
+    validationTimer = setTimeout(function() {
+      validationTimer = null;
+      runValidation();
+    }, 160);
+  }
+
+  function readValidationRecord(item, config) {
+    var record = {};
+    Object.keys(config.fields).forEach(function(field) {
+      var element = item.querySelector(config.fields[field]);
+      if (!element) return;
+      record[field] = element.type === 'checkbox' ? Boolean(element.checked) : String(element.value || '').trim();
+    });
+    return record;
+  }
+
+  function dateWarningFor(input) {
+    if (!input || !input.parentElement) return null;
+    var warning = input.parentElement.querySelector('.date-warning');
+    if (!warning) {
+      warning = document.createElement('p');
+      warning.className = 'form-warning date-warning hidden';
+      input.parentElement.appendChild(warning);
+    }
+    return warning;
+  }
+
+  function showDateWarning(input, message) {
+    var warning = dateWarningFor(input);
+    if (!warning) return;
+    warning.textContent = warning.textContent ? warning.textContent + '；' + message : message;
+    warning.classList.remove('hidden');
+  }
+
+  function showEntryWarning(item, message) {
+    if (!item) return;
+    var warning = item.querySelector('.entry-warning');
+    if (!warning) {
+      warning = document.createElement('p');
+      warning.className = 'form-warning entry-warning';
+      item.appendChild(warning);
+    }
+    warning.textContent = warning.textContent ? warning.textContent + '；' + message : message;
+    warning.classList.remove('hidden');
+  }
+
+  function runValidation() {
+    if (!activeManuscript() || !window.ResumeValidation) return;
+    document.querySelectorAll('.form-warning').forEach(function(el) {
+      el.classList.add('hidden');
+      el.textContent = '';
+    });
+    var count = 0;
+    VALIDATION_SECTIONS.forEach(function(config) {
+      var items = Array.prototype.slice.call(document.querySelectorAll(config.selector));
+      var records = items.map(function(item) { return readValidationRecord(item, config); });
+      var warnings = window.ResumeValidation.validateRecords(records, config);
+      warnings.forEach(function(warning) {
+        var item = items[warning.index];
+        if (!item) return;
+        if (warning.type === 'duplicate') {
+          showEntryWarning(item, t('validation.duplicate', { n: warning.otherIndex + 1 }));
+        } else if (warning.type === 'overlap') {
+          showDateWarning(item.querySelector(config.fields[warning.field]), t('validation.overlap', { n: warning.otherIndex + 1 }));
+        } else if (warning.type === 'rangeOrder') {
+          showDateWarning(item.querySelector(config.fields[warning.field]), t('validation.rangeOrder'));
+        }
+        count += 1;
+      });
+    });
+    var summary = $('form-validation-summary');
+    var summaryText = $('form-validation-text');
+    if (summary && summaryText) {
+      summaryText.textContent = count ? t('validation.summary', { n: count }) : '';
+      summary.classList.toggle('hidden', !count);
+    }
   }
 
   function onFormMutation() {
     if (!activeManuscript()) return;
     commitActive(true);
     schedulePreview();
+    scheduleValidation();
     if (autoSave) scheduleSnapshot();
   }
 
@@ -1734,6 +2108,7 @@
       }
       if (!activeManuscript()) return;
       setSaveState(autoSave ? t('save.saving') : t('save.sessionOnly'));
+      scheduleValidation();
       clearTimeout(formDebounce);
       formDebounce = setTimeout(function() {
         commitActive(true);
@@ -1745,6 +2120,7 @@
         updateDisplaySummary();
       }
       if (!activeManuscript()) return;
+      scheduleValidation();
       clearTimeout(formDebounce);
       formDebounce = setTimeout(function() {
         commitActive(true);
@@ -1795,6 +2171,17 @@
     }
     bindSectionOrderPanel();
     bindStylePanel();
+    var validationJump = $('form-validation-jump');
+    if (validationJump) {
+      validationJump.addEventListener('click', function() {
+        var warning = document.querySelector('#form-panel .form-warning:not(.hidden)');
+        if (!warning) return;
+        var item = warning.closest('.education-item, .experience-item, .project-item, .campus-item, .research-item, .qualification-item, .paper-item, .patent-item, .copyright-item');
+        var field = item ? item.querySelector('input:not([type="hidden"]), select, textarea') : warning.parentElement.querySelector('input, select, textarea');
+        if (field) focusFormField(field);
+        else scrollFormToField(warning);
+      });
+    }
     var displayIntlBtn = $('display-intl-btn');
     if (displayIntlBtn) {
       displayIntlBtn.addEventListener('click', function() {
@@ -1876,6 +2263,7 @@
     setSaveState(autoSave ? t('save.autosave') : t('save.sessionOnly'));
     // 切换稿件期间把旧预览压暗，等重排完成后由 renderPreviewNow 恢复
     setPreviewRendering(true);
+    scheduleValidation(true);
   }
 
   function updateHeader(manuscript) {
@@ -2405,6 +2793,7 @@
     refreshDynamicCopy();
     // 界面语言即简历语言：预览与 PDF 都按当前语言重排
     schedulePreview();
+    scheduleValidation(true);
   }
 
   function bindLanguageSwitches() {
@@ -4063,6 +4452,8 @@
   }
 
   function init() {
+    // 先把日期输入升级为只读选择器，再抓取表单原型；这样后续克隆条目也带选择器。
+    enhanceDateInputs(document);
     // 先按中文抓取表单原型，切语言后再翻译；这样英文模式下新建的条目切回中文不会残留英文
     capturePrototypes();
     if (I18N) I18N.init();
@@ -4070,6 +4461,7 @@
     bindManagementToggles();
     bindChipButtons();
     bindFormEvents();
+    bindDatePickerEvents();
     bindStaticEvents();
     bindLanguageSwitches();
     updateLanguageSwitches();

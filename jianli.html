@@ -114,6 +114,32 @@
     #form-panel input:focus, #form-panel textarea:focus, #form-panel select:focus { border-color: #165DFF; box-shadow: 0 0 0 3px rgba(22,93,255,.09); }
     #form-panel .form-input-error { border-color: #EF4444 !important; }
     #form-panel .error-message { color: #DC2626; font-size: 11px; line-height: 15px; margin-top: 3px; }
+    #form-panel .form-warning { color: #B45309; font-size: 11px; line-height: 15px; margin-top: 3px; }
+    #form-panel .entry-warning { margin: 5px 0 0; padding: 6px 8px; border-radius: 7px; background: #FFFBEB; border: 1px solid #FDE68A; }
+    #form-panel .date-input { cursor: pointer; background-image: linear-gradient(45deg, transparent 50%, #94A3B8 50%), linear-gradient(135deg, #94A3B8 50%, transparent 50%); background-position: calc(100% - 14px) 50%, calc(100% - 9px) 50%; background-size: 5px 5px, 5px 5px; background-repeat: no-repeat; padding-right: 28px; }
+    #form-panel .date-input.is-present { color: #64748B; background-color: #F8FAFC; }
+    #form-panel .date-present-toggle { display: inline-flex; align-items: center; gap: 5px; margin-top: 5px; font-size: 11px; line-height: 16px; color: #64748B; cursor: pointer; }
+    #form-panel .date-present-toggle input { width: 13px; height: 13px; margin: 0; accent-color: #165DFF; }
+    .validation-summary { display: flex; align-items: center; gap: 8px; padding: 9px 12px; margin-bottom: 12px; border: 1px solid #FDE68A; border-radius: 9px; background: #FFFBEB; color: #92400E; font-size: 12px; line-height: 17px; }
+    .validation-summary.hidden { display: none; }
+    .validation-summary i { color: #D97706; }
+    .validation-summary button { margin-left: auto; flex: none; color: #92400E; font-size: 11.5px; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+    .date-popover { position: fixed; z-index: 110; width: 226px; padding: 11px; background: #fff; border: 1px solid #E2E8F0; border-radius: 11px; box-shadow: 0 14px 38px rgba(15,23,42,.18); }
+    .date-popover.hidden { display: none; }
+    .date-popover-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+    .date-popover-title { font-size: 12px; line-height: 17px; font-weight: 700; color: #334155; }
+    .date-popover-close { width: 22px; height: 22px; border-radius: 6px; color: #94A3B8; display: inline-flex; align-items: center; justify-content: center; }
+    .date-popover-close:hover { background: #F1F5F9; color: #475569; }
+    .date-popover-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+    .date-popover-fields select { width: 100%; height: 31px; padding: 0 7px; border: 1px solid #DDE2E9; border-radius: 7px; background: #fff; color: #172033; font-size: 12px; outline: none; }
+    .date-popover-fields select:focus { border-color: #165DFF; box-shadow: 0 0 0 3px rgba(22,93,255,.09); }
+    .date-popover-fields select:disabled { color: #A0A8B4; background: #F8FAFC; }
+    .date-popover-actions { display: flex; justify-content: flex-end; gap: 7px; margin-top: 9px; }
+    .date-popover-actions button { height: 27px; padding: 0 9px; border-radius: 6px; font-size: 11.5px; }
+    .date-popover-clear { color: #64748B; border: 1px solid #E2E8F0; background: #fff; }
+    .date-popover-clear:hover { background: #F8FAFC; }
+    .date-popover-apply { color: #fff; background: #165DFF; }
+    .date-popover-apply:hover { background: #0F4BD8; }
     #form-panel .grid { gap: 10px; }
     #form-panel .basic-grid { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 14px; align-items: start; }
     #form-panel .basic-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
@@ -698,6 +724,13 @@
           </button>
         </div>
       </div>
+
+      <div id="form-validation-summary" class="validation-summary hidden" role="status" aria-live="polite">
+        <i class="fa fa-exclamation-triangle"></i>
+        <span id="form-validation-text"></span>
+        <button type="button" id="form-validation-jump">查看</button>
+      </div>
+      <p class="text-xs text-gray-500 mb-3">日期均可不填；点击输入框选择年月，结束时间可勾选「至今」。</p>
 
       <div class="bg-white rounded-xl shadow-sm p-6 mb-6">
         <h2 class="text-xl font-semibold mb-4 flex items-center">
@@ -1669,10 +1702,26 @@
   <input type="file" id="draft-file-input" accept=".json,application/json" class="hidden">
   <div id="toast" class="toast" role="status" data-i18n-skip></div>
 
+  <div id="date-popover" class="date-popover hidden" role="dialog" aria-label="选择年月">
+    <div class="date-popover-head">
+      <span class="date-popover-title">选择年月</span>
+      <button type="button" id="date-popover-close" class="date-popover-close" aria-label="关闭"><i class="fa fa-times"></i></button>
+    </div>
+    <div class="date-popover-fields">
+      <select id="date-popover-year" aria-label="年份"></select>
+      <select id="date-popover-month" aria-label="月份"></select>
+    </div>
+    <div class="date-popover-actions">
+      <button type="button" id="date-popover-clear" class="date-popover-clear">清空</button>
+      <button type="button" id="date-popover-apply" class="date-popover-apply">确定</button>
+    </div>
+  </div>
+
   <script src="Resume_Template/template-manifest.js"></script>
   <script src="js/resume-layout.js"></script>
   <script src="js/sample-data.js"></script>
   <script src="js/i18n.js"></script>
+  <script src="js/resume-validation.js"></script>
   <script src="js/jianliscript.js"></script>
 </body>
 </html>

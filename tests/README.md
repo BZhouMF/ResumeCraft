@@ -1,6 +1,6 @@
 # ResumeCraft 测试
 
-十八个入口都使用本机无头 Chrome，不依赖开发服务器：
+十九个入口都使用本机无头 Chrome，不依赖开发服务器：
 
 ```powershell
 node tests/run-layout-tests.mjs
@@ -21,11 +21,14 @@ node tests/run-management-scope-tests.mjs
 node tests/run-qualification-tests.mjs
 node tests/run-research-tests.mjs
 node tests/run-page-plan-tests.mjs
+node tests/run-validation-tests.mjs
 ```
 
 `run-management-scope-tests.mjs` 覆盖 D4「工作经历管理幅度」（10 项）：构造带 `teamSize` / `reportsTo` / `budget` / `revenue` 的经历，逐套渲染 14 套模板并断言都出现「管理幅度：团队 20 人 · 汇报 CTO · 预算 500 万 · 营收 1.2 亿」；未填时不产生空行，只填团队人数时只输出团队一项；工作区表单默认折叠、点开后展开四个输入框，录入后预览同步；收起后显示一行摘要「团队 20 人 · 汇报 CTO · 预算 500 万 · 营收 1.2 亿」；导出 JSON 保存四个字段；英文界面变 `Scope: Team … · Reports to … · Budget … · Revenue …`，表单标签同步翻译。
 
 `run-qualification-tests.mjs` 覆盖 D5「执业资质结构化字段」（13 项）：构造带 `name` / `title` / `number` / `issuer` / `validFrom` / `validUntil` / `permanent` / `scope` 的资质，逐套渲染 14 套模板并断言「医师执业证书」「主治医师」「证书编号」「发证机构」「有效期」「执业范围」都出现；空字段不产生空行，勾选「长期有效」后日期位显示「长期有效」且有效期输入禁用；表单默认无空白条目，点击「添加执业资质」后出现完整 2×2 条目，录入后预览同步；预览标题和执业范围分别点回 `qualification-name` / `qualification-scope`；删除最后一条后回到空状态；导出 JSON 保存全部资质字段；英文界面显示 `Certificates & Licenses` / `License no.` / `Scope`，表单标签同步翻译；旧稿或空数组不产生空板块；0 个 JS 异常。脚本会留两张验收截图：`test-img/执业资质/01-表单与预览.png` 与 `02-预览100.png`。
+
+`run-validation-tests.mjs` 覆盖 E3「日期选择与非阻断校验」（15 项）：新建表单日期默认为空且不产生提示；点击只读日期输入打开年月选择浮层，年份范围含当前年 +10 到 1950、月份 01–12，选择后写回 `YYYY-MM` 并自动关闭；日期允许完全留空，结束日期可勾选/取消「至今」；结束早于开始显示黄色提示且仍可继续填写其他字段，修正后提示与顶部汇总自动清除；同校同专业同日期显示重复提示，工作经历时间重叠显示确认提示；顶部汇总显示待确认数量，点「查看」会滚动到第一条提示；导出 JSON 保留选择结果；英文界面提示、`Present` 标签与年月占位同步翻译；0 个 JS 异常。脚本会留四张验收截图：`test-img/日期校验/00-年月选择器.png`、`01-日期选择与倒置提示.png`、`02-重复与时间重叠.png`、`03-英文校验提示.png`。
 
 `run-page-plan-tests.mjs` 覆盖 E1「页面目标策略」（22 项）：样式面板默认「自动分页」，三档按钮为「自动分页 / 一页·提示 / 一页·压缩」；旧稿缺 `pagePlan` 回落 auto，`fit` 缺合法字号回落 warn，未知模式回落 auto；单页稿点「一页·压缩」不记录无意义比例并提示无需压缩；2 页稿选「一页·提示」只改提示与徽章、正文仍 2 页，徽章显示「2 / 1 页」并转警告色；切回自动分页清除目标状态；把字号调到 150% 后点「一页·压缩」，在 85%–150% 内找到 98% 并压到 1 页，`pagePlan.fitScale=0.98` 而 `style.fontScale` 仍为 1.5；压缩后导出 PDF，分开版与合并版都只有 1 页；切到其他稿不继承目标，切回恢复压缩；手动恢复 100% 自动取消压缩并回到提示模式；85% 仍超页时回到提示模式、保留原页数并显示最低 85% 提示；中英文词条完整，0 个 JS 异常。脚本会留三张验收截图：`test-img/页面目标/01-自动分页.png`、`02-目标一页提示.png`、`03-压缩到一页.png`。
 
@@ -69,7 +72,7 @@ node tests/run-page-plan-tests.mjs
 
 `tests/fixtures/locator-workspace.json` 是定位测试夹具，共 29 份稿件：
 
-- 28 份模板长短稿与 `test-img/工作台测试稿/ResumeCraft-模板测试稿-28份.json` 完全一致（覆盖 14 套模板）：每套模板一份「单页」和一份「多页」。前 10 套人物是周明远，11–14 分别是陈知远（学术）、林致远（高管）、王建国（技能）、沈知夏（作品集）；短稿取 `js/sample-data.js` 对应展示样稿（单栏再精简到刚好 1 页），长稿是同一人物的加厚版；短稿均 1 页，长稿多数 2 页，其中 2 份因新增的执业资质样例自然增至 3 页，合计 44 页；每份稿件都带 `data.display.sections` 默认全显示；作品集长稿带 4 个项目、7 张配图；头像都是证件照内嵌 data URL。这 28 份由 `node tests/build-template-fixture.mjs` 生成，并同时写回定位夹具。
+- 28 份模板长短稿与 `test-img/工作台测试稿/ResumeCraft-模板测试稿-28份.json` 完全一致（覆盖 14 套模板）：每套模板一份「单页」和一份「多页」。前 10 套人物是周明远，11–14 分别是陈知远（学术）、林致远（高管）、王建国（技能）、沈知夏（作品集）；短稿取 `js/sample-data.js` 对应展示样稿（单栏再精简到刚好 1 页），长稿是同一人物的加厚版；短稿均 1 页，长稿多数 2 页、少数 3 页，合计 45 页；每份稿件都带 `data.display.sections` 默认全显示；作品集长稿带 4 个项目、7 张配图；头像都是证件照内嵌 data URL。这 28 份由 `node tests/build-template-fixture.mjs` 生成，并同时写回定位夹具。
 - 1 份「定位全字段 · 陈叙 · 专业侧栏」在模板 1 长稿基础上补了 2 篇论文、2 项专利、24 条荣誉和 16 条证书，渲染为 3 页；第 2 页有项目续段、校园、论文、专利、软著和补充荣誉，第 3 页有证书和自我评价。
 
 另有 4 份行为回归夹具：
@@ -79,4 +82,4 @@ node tests/run-page-plan-tests.mjs
 - `pdf-path-avatar.json`：1 份头像仍指向本地文件（`text.png`）的稿件，验证 PDF 导出时 canvas 污染被兜底、仍能出图。
 - `pdf-bundle.json`：1 份单页 + 1 份双页（头像为内嵌 data URL），验证「分开版本=每页一个 PDF / 合并版本=每稿自己合并」与头像真正写进 PDF。
 
-夹具是测试基线，改动模板或数据模型后应同步更新，并保持第 2、3 页的上述定位场景。28 份模板稿与定位夹具里的同名 28 份不要手改：改完 `js/sample-data.js` 或模板清单后跑 `node tests/build-template-fixture.mjs` 重新生成即可；生成后用 `node tests/run-locator-tests.mjs` 复核，页数口径应为「短稿 1 页 / 长稿 2 或 3 页」（14 套合计 44 页 + 定位稿 3 页 = 47 页），当前 47 页 / 1219 块。
+夹具是测试基线，改动模板或数据模型后应同步更新，并保持第 2、3 页的上述定位场景。28 份模板稿与定位夹具里的同名 28 份不要手改：改完 `js/sample-data.js` 或模板清单后跑 `node tests/build-template-fixture.mjs` 重新生成即可；生成后用 `node tests/run-locator-tests.mjs` 复核，页数口径应为「短稿 1 页 / 长稿 2 或 3 页」（14 套合计 45 页 + 定位稿 3 页 = 48 页），当前 48 页 / 1220 块。

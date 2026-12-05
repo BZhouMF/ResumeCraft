@@ -334,7 +334,19 @@
     '只换版式，不改内容：姓名、经历、技能等填好的内容全部保留，换模板后按新版式重新分页。':
       'Layout only — everything you filled in (name, experience, skills) is kept and re-paginated in the new template.',
     '内容与页数会按新模板重新排版': 'Content is re-flowed and paginated for the new template',
-    '使用此模板': 'Use this template'
+    '使用此模板': 'Use this template',
+    '选择年月': 'Choose month',
+    '年份': 'Year',
+    '月份': 'Month',
+    '年': 'Year',
+    '月': 'Month',
+    '清空': 'Clear',
+    '确定': 'Done',
+    '查看': 'Review',
+    '至今': 'Present',
+    '点击选择年月（可留空）': 'Click to choose a month (optional)',
+    '日期均可不填；点击输入框选择年月，结束时间可勾选「至今」。':
+      'All dates are optional. Click a date field to choose a month; tick Present for an end date that is ongoing.'
   };
 
   var PHRASES = {
@@ -552,7 +564,13 @@
     'form.removeProjectImage': { zh: '移除配图', en: 'Remove image' },
     'form.removeProjectLink': { zh: '移除链接', en: 'Remove link' },
     'form.projectLinkLabelPlaceholder': { zh: '链接名称（可选）', en: 'Link label (optional)' },
-    'form.deleteEntry': { zh: '确定要删除这条记录吗？', en: 'Remove this entry?' }
+    'form.deleteEntry': { zh: '确定要删除这条记录吗？', en: 'Remove this entry?' },
+    'date.placeholder': { zh: '点击选择年月（可留空）', en: 'Click to choose a month (optional)' },
+    'date.present': { zh: '至今', en: 'Present' },
+    'validation.summary': { zh: '有 {n} 处日期或重复条目待确认', en: '{n} date or duplicate item(s) to review' },
+    'validation.rangeOrder': { zh: '结束时间早于开始时间', en: 'End date is earlier than start date' },
+    'validation.overlap': { zh: '与第 {n} 条时间重叠，请确认是否并行', en: 'Overlaps with item {n} — confirm this is intentional' },
+    'validation.duplicate': { zh: '与第 {n} 条内容重复', en: 'Looks like a duplicate of item {n}' }
   };
 
   var TEMPLATE_EN = {
