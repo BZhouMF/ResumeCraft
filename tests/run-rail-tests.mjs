@@ -295,6 +295,33 @@ try {
   await evaluate(`document.getElementById('rail-sort-btn').click(); true`, false);
   await sleep(160);
   await screenshot('04-排序菜单.png');
+
+  await evaluate(`document.getElementById('rail-sort-dir').click(); true`, false);
+  await sleep(350);
+  const desc = await evaluate(`({
+    names: ${namesExpression},
+    label: document.getElementById('rail-sort-dir-label').textContent.trim(),
+    title: document.getElementById('rail-sort-btn').title,
+    saved: JSON.parse(localStorage.getItem('resumecraft.railSortDirs') || '{}')
+  })`, false);
+  const expectedDesc = expectedTail.slice().reverse();
+  record('排序菜单可切换降序并反转当前顺序',
+    desc.label === '降序' && desc.title.indexOf('降序') !== -1 &&
+    JSON.stringify(desc.names.slice(1)) === JSON.stringify(expectedDesc) &&
+    desc.saved.name === 'desc', JSON.stringify(desc));
+  await screenshot('06-降序排序.png');
+  await evaluate(`document.body.click(); true`, false);
+
+  await clickSort('updated');
+  const updatedDirection = await evaluate(`({
+    label: document.getElementById('rail-sort-dir-label').textContent.trim(),
+    saved: JSON.parse(localStorage.getItem('resumecraft.railSortDirs') || '{}')
+  })`, false);
+  await clickSort('name');
+  const nameDirection = await evaluate(`document.getElementById('rail-sort-dir-label').textContent.trim()`, false);
+  record('最近修改默认降序，按名称保留上次选择的降序',
+    updatedDirection.label === '降序' && updatedDirection.saved.updated === 'desc' &&
+    nameDirection === '降序', JSON.stringify({ updatedDirection, nameDirection }));
   await evaluate(`document.body.click(); true`, false);
 
   await openManuscriptMenu(pinTarget);
@@ -347,6 +374,7 @@ try {
     placeholder: document.getElementById('manuscript-search').placeholder,
     sortTitle: document.getElementById('rail-sort-btn').title,
     sortOptions: Array.from(document.querySelectorAll('#rail-sort-menu [data-rail-sort] span:last-child')).map(function (el) { return el.textContent.trim(); }),
+    direction: document.getElementById('rail-sort-dir-label').textContent.trim(),
     clear: document.getElementById('manuscript-search-clear').getAttribute('aria-label')
   })`, false);
   let englishPin = '';
@@ -359,6 +387,7 @@ try {
     english.placeholder === 'Search manuscripts' &&
     english.sortTitle.indexOf('Sort manuscripts') === 0 &&
     JSON.stringify(english.sortOptions) === JSON.stringify(['Default order', 'Last modified', 'Name']) &&
+    english.direction === 'Descending' &&
     english.clear === 'Clear search' && englishPin === 'Pin manuscript',
     JSON.stringify({ english, englishPin }));
 
