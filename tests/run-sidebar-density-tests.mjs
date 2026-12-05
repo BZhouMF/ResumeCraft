@@ -1,7 +1,8 @@
-// 侧栏间距回归：第 1 页侧栏保持模板自然节奏（C9 匀布已按用户反馈移除）。
+// 侧栏间距与页脚安全回归：第 1 页侧栏保持模板自然节奏，正文不压到页脚（C9 匀布已按用户反馈移除，C15 补页脚安全）。
 // 运行：node tests/run-sidebar-density-tests.mjs
 // 覆盖：专业侧栏等 7 套整列侧栏不再被 space-between 摊开、同节条目紧凑、
-//       章节间距受控、底部留白、50/100/150% 不溢出、中英文一致、重复渲染稳定。
+//       章节间距受控、底部留白、50/100/150% 不溢出、中英文一致、重复渲染稳定；
+//       14 套模板 100/105/110/150% 正文不越过主栏底边或页脚。
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -28,6 +29,7 @@ if (!existsSync(fixturePath)) {
 }
 const fixture = JSON.parse(readFileSync(fixturePath, 'utf8'));
 const columnIds = ['1', '3', '4', '7', '8', '12', '13'];
+const allTemplateIds = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13', '14'];
 const shortData = {};
 for (const id of columnIds) {
   const manuscript = fixture.manuscripts.find((item) => item.id === `test-short-${id}`);
@@ -36,6 +38,15 @@ for (const id of columnIds) {
     process.exit(1);
   }
   shortData[id] = manuscript.data;
+}
+const longData = {};
+for (const id of allTemplateIds) {
+  const manuscript = fixture.manuscripts.find((item) => item.id === `test-long-${id}`);
+  if (!manuscript) {
+    console.error(`测试稿里找不到 test-long-${id}`);
+    process.exit(1);
+  }
+  longData[id] = manuscript.data;
 }
 
 const chrome = spawn(chromePath, [
@@ -120,8 +131,10 @@ try {
 
   await evaluate(`window.__sd = {
     data: ${JSON.stringify(shortData)},
-    render: async function (templateId, scale, lang) {
-      var data = JSON.parse(JSON.stringify(window.__sd.data[templateId]));
+    longData: ${JSON.stringify(longData)},
+    render: async function (templateId, scale, lang, dataset) {
+      var source = dataset === 'long' ? window.__sd.longData : window.__sd.data;
+      var data = JSON.parse(JSON.stringify(source[templateId]));
       data.style = { fontScale: scale };
       return window.ResumeLayout.renderResume({ data: data, templateId: templateId, lang: lang || 'zh' });
     },
@@ -153,6 +166,19 @@ try {
             if (sections[i] === sections[i - 1]) within.push(gap); else between.push(gap);
           }
         }
+        // 页面底部安全：正文块不能越过主栏底边，更不能进入固定页脚区域。
+        var main = host.querySelector('.resume-main');
+        var footer = host.querySelector('footer');
+        var mainRect = main ? main.getBoundingClientRect() : slotRect;
+        var footerRect = footer ? footer.getBoundingClientRect() : null;
+        var contentBlocks = Array.from(slot.querySelectorAll('.resume-block'));
+        var blockOverflow = 0;
+        var footerHits = 0;
+        contentBlocks.forEach(function (block) {
+          var rect = block.getBoundingClientRect();
+          blockOverflow = Math.max(blockOverflow, rect.bottom - mainRect.bottom);
+          if (footerRect && rect.bottom > footerRect.top + 0.5) footerHits += 1;
+        });
         return {
           air: slot.getAttribute('data-sidebar-fill'),
           justify: window.getComputedStyle(slot).justifyContent,
@@ -166,7 +192,45 @@ try {
           maxBetween: between.length ? Math.max.apply(null, between) : 0,
           max: gaps.length ? Math.max.apply(null, gaps) : 0,
           bottomGap: rects.length ? Math.round(slotRect.bottom - rects[rects.length - 1].bottom) : 0,
-          overflow: rects.length ? Math.max(0, Math.round(rects[rects.length - 1].bottom - slotRect.bottom)) : 0
+          overflow: rects.length ? Math.max(0, Math.round(rects[rects.length - 1].bottom - slotRect.bottom)) : 0,
+          mainBottom: Math.round(mainRect.bottom * 10) / 10,
+          footerTop: footerRect ? Math.round(footerRect.top * 10) / 10 : null,
+          slotOverflow: Math.max(0, Math.round((slotRect.bottom - mainRect.bottom) * 10) / 10),
+          blockOverflow: Math.max(0, Math.round(blockOverflow * 10) / 10),
+          footerHits: footerHits
+        };
+      } finally {
+        host.remove();
+      }
+    },
+    safety: function (page) {
+      var host = document.createElement('div');
+      host.style.cssText = 'position:fixed;left:-20000px;top:0;width:800px;visibility:hidden;pointer-events:none;';
+      host.appendChild(page);
+      document.body.appendChild(host);
+      try {
+        var main = host.querySelector('.resume-main');
+        var slot = host.querySelector('[data-slot="main"]');
+        var footer = host.querySelector('footer');
+        if (!main || !slot) return null;
+        var mainRect = main.getBoundingClientRect();
+        var slotRect = slot.getBoundingClientRect();
+        var footerRect = footer ? footer.getBoundingClientRect() : null;
+        var blocks = Array.from(host.querySelectorAll('.resume-block'));
+        var blockOverflow = 0;
+        var footerHits = 0;
+        blocks.forEach(function (block) {
+          var rect = block.getBoundingClientRect();
+          blockOverflow = Math.max(blockOverflow, rect.bottom - mainRect.bottom);
+          if (footerRect && rect.bottom > footerRect.top + 0.5) footerHits += 1;
+        });
+        return {
+          blocks: blocks.length,
+          mainBottom: Math.round(mainRect.bottom * 10) / 10,
+          footerTop: footerRect ? Math.round(footerRect.top * 10) / 10 : null,
+          slotOverflow: Math.max(0, Math.round((slotRect.bottom - mainRect.bottom) * 10) / 10),
+          blockOverflow: Math.max(0, Math.round(blockOverflow * 10) / 10),
+          footerHits: footerHits
         };
       } finally {
         host.remove();
@@ -246,6 +310,46 @@ try {
   record('墨金商务（模板 4）的参考间距保持不变',
     t4.geom && t4.geom.air === null && t4.geom.max <= 20,
     'max=' + (t4.geom && t4.geom.max) + ' gaps=' + (t4.geom ? t4.geom.gaps.join('/') : ''));
+
+  // 页面底部安全：作品集长稿 105% 是用户截图复现样本。模板 14 的槽位首块有
+  // margin-top，若不把它转成槽位 padding-top，槽位会被整体推到页脚下方，末行文字被页脚裁切。
+  const footerOne = await evaluate(`(async function () {
+    var result = await window.__sd.render('14', 1.05, 'zh', 'long');
+    return {
+      pages: result.pages.length,
+      warnings: result.warnings,
+      geoms: result.pages.map(function (page) { return window.__sd.safety(page.cloneNode(true)); })
+    };
+  })()`, true);
+  record('作品集（模板 14）105% 下正文不再压到页脚',
+    footerOne.geoms.every((item) => item && item.blockOverflow <= 0.5 && item.footerHits === 0),
+    'pages=' + footerOne.pages + ' ' + footerOne.geoms.map((item, index) => (index + 1) + ':' + (item ? item.blockOverflow + '/' + item.footerHits : 'null')).join(' '));
+
+  const footerMatrix = await evaluate(`(async function () {
+    var ids = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13', '14'];
+    var scales = [1, 1.05, 1.1, 1.5];
+    var out = {};
+    for (var i = 0; i < ids.length; i += 1) {
+      out[ids[i]] = [];
+      for (var j = 0; j < scales.length; j += 1) {
+        var result = await window.__sd.render(ids[i], scales[j], 'zh', 'long');
+        var geoms = result.pages.map(function (page) { return window.__sd.safety(page.cloneNode(true)); });
+        out[ids[i]].push({
+          scale: scales[j],
+          pages: result.pages.length,
+          warnings: result.warnings.length,
+          maxBlock: geoms.reduce(function (max, item) { return Math.max(max, item ? item.blockOverflow : 0); }, 0),
+          footerHits: geoms.reduce(function (sum, item) { return sum + (item ? item.footerHits : 0); }, 0)
+        });
+      }
+    }
+    return out;
+  })()`, true);
+  record('14 套模板在 100 / 105 / 110 / 150% 下正文都不越过主栏底边或页脚',
+    Object.keys(footerMatrix).every((id) => footerMatrix[id].every((item) =>
+      item.warnings === 0 && item.maxBlock <= 0.5 && item.footerHits === 0)),
+    Object.keys(footerMatrix).map((id) => id + ':' + footerMatrix[id].map((item) =>
+      item.maxBlock + '/' + item.footerHits).join(' ')).join(' '));
 
   const all100 = await evaluate(`(async function () {
     var ids = ['1', '3', '4', '7', '8', '12', '13'];

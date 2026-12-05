@@ -343,19 +343,52 @@
   // 字号靠 zoom + 反向补偿宽高，页面物理尺寸仍是 800×1123，但内部按比例重新排版。
   function applyPageStyle(element, style) {
     if (!element) return element;
-    var accent = style && style.accent;
-    if (accent) {
-      element.style.setProperty('--rs-accent', accent);
-      element.style.setProperty('--rs-accent-ink', accentInk(accent));
-      element.classList.add('rs-accent');
+    // 分页测量里的页节点尚未挂到 document 上，getComputedStyle 读不到 Tailwind
+    // 的 margin-top；临时挂到离屏探针里量一次，量完再摘下来。
+    var probe = null;
+    if (!element.isConnected) {
+      probe = document.createElement('div');
+      probe.style.cssText = 'position:fixed;left:-20000px;top:0;width:' + PAGE_WIDTH +
+        'px;visibility:hidden;pointer-events:none;z-index:-1;';
+      probe.appendChild(element);
+      document.body.appendChild(probe);
     }
-    var scale = style && Number(style.fontScale);
-    if (isFinite(scale) && scale > 0 && Math.abs(scale - 1) > 0.0001) {
-      element.style.zoom = String(scale);
-      element.style.width = (PAGE_WIDTH / scale) + 'px';
-      element.style.height = (PAGE_HEIGHT / scale) + 'px';
+    try {
+      // 块级槽位首块的 margin-top 会穿透槽位、把 height:100% 的槽位整体推入页脚，
+      // 造成末行被页脚裁切。把首块的上外边距改写成槽位的 padding-top：视觉位置不变，
+      // 但槽位盒不再被推入页脚，分页也能通过 scrollHeight 发现真实溢出。这里不用
+      // display:flow-root / overflow:hidden：html2canvas 对二者的布局还原与浏览器
+      // 不一致，会让 PDF 的正文起点比预览低约 8px。flex 槽位保持原样。
+      element.querySelectorAll('[data-slot]').forEach(function(slot) {
+        if (slot.style.display) return;
+        var first = slot.firstElementChild;
+        if (!first) return;
+        var slotStyle = window.getComputedStyle(slot);
+        if (parseFloat(slotStyle.paddingTop) > 0 || parseFloat(slotStyle.borderTopWidth) > 0) return;
+        var marginTop = parseFloat(window.getComputedStyle(first).marginTop) || 0;
+        if (marginTop <= 0) return;
+        slot.style.paddingTop = marginTop + 'px';
+        first.style.marginTop = '0px';
+      });
+      var accent = style && style.accent;
+      if (accent) {
+        element.style.setProperty('--rs-accent', accent);
+        element.style.setProperty('--rs-accent-ink', accentInk(accent));
+        element.classList.add('rs-accent');
+      }
+      var scale = style && Number(style.fontScale);
+      if (isFinite(scale) && scale > 0 && Math.abs(scale - 1) > 0.0001) {
+        element.style.zoom = String(scale);
+        element.style.width = (PAGE_WIDTH / scale) + 'px';
+        element.style.height = (PAGE_HEIGHT / scale) + 'px';
+      }
+      return element;
+    } finally {
+      if (probe) {
+        element.remove();
+        probe.remove();
+      }
     }
-    return element;
   }
 
   // 模板功能差异化（C10-A）：每项能力只在声明支持的模板里生效，
@@ -1272,8 +1305,20 @@
 
     function appendBlock(block) {
       var nodes = measurer.renderBlockNodes(block, pageNumber, fullname, slot);
+      var firstInSlot = !slotEl.children.length;
       nodes.forEach(function(node) { slotEl.appendChild(node); });
       appendedNodes.push(nodes);
+      // 测量宿主里的槽位初始为空，applyPageStyle 没有首块可读，拿不到要补的
+      // padding-top；首块真正 append 后再按最终页同样的规则把 margin-top 转成
+      // 槽位内边距，保证分页测量与最终渲染的可装填高度一致。
+      if (firstInSlot && nodes.length) {
+        var slotStyle = window.getComputedStyle(slotEl);
+        var marginTop = parseFloat(window.getComputedStyle(nodes[0]).marginTop) || 0;
+        if (marginTop > 0 && parseFloat(slotStyle.paddingTop) <= 0 && parseFloat(slotStyle.borderTopWidth) <= 0) {
+          slotEl.style.paddingTop = marginTop + 'px';
+          nodes[0].style.marginTop = '0px';
+        }
+      }
     }
 
     function popBlock() {
