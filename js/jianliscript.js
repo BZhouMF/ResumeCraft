@@ -249,6 +249,9 @@
   var railSortDirs = { manual: 'asc', updated: 'desc', name: 'asc' };
   var lastTextWarnings = [];
   var textStatsDeferTimer = null;
+  var jdTextByManuscript = {};
+  var jdAnalysisByManuscript = {};
+  var lastJdAnalysis = null;
   function isRailSortValue(value) {
     return Object.prototype.hasOwnProperty.call(RAIL_SORT_VALUES, value);
   }
@@ -2989,10 +2992,306 @@
     });
   }
 
+  // ---------- 岗位关键词对照（E4） ----------
+  function jdTextForManuscript(id) {
+    return id && jdTextByManuscript[id] ? jdTextByManuscript[id] : '';
+  }
+
+  function jdCountText(value) {
+    var n = window.ResumeJdMatch ? window.ResumeJdMatch.count(value) : 0;
+    return t('stats.chars', { n: n });
+  }
+
+  function jdTargetLabel(target) {
+    return t('jd.target.' + (target || 'skills'));
+  }
+
+  function updateJdSummary(analysis, text) {
+    var summary = $('jd-match-summary');
+    var bar = $('jd-match-bar');
+    if (!summary || !bar) return;
+    var value = String(text == null ? '' : text).trim();
+    var message = t('jd.summaryEmpty');
+    var hasGap = false;
+    if (value) {
+      if (analysis && analysis.total) {
+        hasGap = analysis.missing.length > 0;
+        message = hasGap
+          ? t('jd.summaryGap', { covered: analysis.covered.length, total: analysis.total, missing: analysis.missing.length })
+          : t('jd.summaryAll', { total: analysis.total });
+      } else if (analysis) {
+        message = t('jd.summaryNone');
+      } else {
+        message = t('jd.summaryPending');
+      }
+    }
+    summary.textContent = message;
+    bar.classList.toggle('has-gap', hasGap);
+  }
+
+  function syncJdToggle(open) {
+    var toggle = $('jd-match-toggle');
+    if (!toggle) return;
+    toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    var label = toggle.querySelector('.jd-toggle-label');
+    if (label) label.textContent = t(open ? 'jd.close' : 'jd.open');
+  }
+
+  function openJdMatch() {
+    var panel = $('jd-match-panel');
+    var input = $('jd-input');
+    if (!panel) return;
+    panel.classList.remove('hidden');
+    syncJdToggle(true);
+    renderJdMatch();
+    if (input) input.focus({ preventScroll: true });
+  }
+
+  function closeJdMatch() {
+    var panel = $('jd-match-panel');
+    if (!panel) return;
+    panel.classList.add('hidden');
+    syncJdToggle(false);
+  }
+
+  function toggleJdMatch() {
+    var panel = $('jd-match-panel');
+    if (!panel) return;
+    if (panel.classList.contains('hidden')) openJdMatch();
+    else closeJdMatch();
+  }
+
+  function jdElement(tag, className, value) {
+    var element = document.createElement(tag);
+    if (className) element.className = className;
+    if (value != null) element.textContent = value;
+    return element;
+  }
+
+  function jdShowMessage(message) {
+    var results = $('jd-results');
+    if (!results) return;
+    results.innerHTML = '';
+    var box = jdElement('div', 'jd-empty');
+    var icon = jdElement('i', 'fa fa-info-circle');
+    icon.setAttribute('aria-hidden', 'true');
+    box.appendChild(icon);
+    box.appendChild(jdElement('span', '', message));
+    results.appendChild(box);
+    results.classList.remove('hidden');
+  }
+
+  function jdGroup(titleKey, items, missing) {
+    var group = jdElement('div', 'jd-group');
+    var head = jdElement('div', 'jd-group-head');
+    head.appendChild(jdElement('span', '', t(titleKey)));
+    head.appendChild(jdElement('span', '', t('jd.count', { n: items.length })));
+    group.appendChild(head);
+    if (!items.length) {
+      group.appendChild(jdElement('p', 'jd-group-empty', t(missing ? 'jd.emptyMissing' : 'jd.emptyCovered')));
+      return group;
+    }
+    var chips = jdElement('div', 'jd-chips');
+    items.forEach(function(item, index) {
+      if (!missing) {
+        chips.appendChild(jdElement('span', 'jd-chip is-covered', item.label));
+        return;
+      }
+      var chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'jd-chip is-missing';
+      chip.setAttribute('data-jd-missing', String(index));
+      chip.setAttribute('data-jd-target', item.target || 'skills');
+      chip.title = t('jd.targetHint', { target: jdTargetLabel(item.target) });
+      chip.appendChild(jdElement('span', 'jd-chip-label', item.label));
+      var icon = jdElement('i', 'fa fa-arrow-right');
+      icon.setAttribute('aria-hidden', 'true');
+      chip.appendChild(icon);
+      chips.appendChild(chip);
+    });
+    group.appendChild(chips);
+    return group;
+  }
+
+  function renderJdResults(analysis, text) {
+    var results = $('jd-results');
+    if (!results) return;
+    var value = String(text == null ? '' : text).trim();
+    if (!value) {
+      results.innerHTML = '';
+      results.classList.add('hidden');
+      return;
+    }
+    if (value.length < 8) {
+      jdShowMessage(t('jd.tooShort'));
+      return;
+    }
+    if (!analysis || !analysis.total) {
+      jdShowMessage(t('jd.noKeywords'));
+      return;
+    }
+    results.innerHTML = '';
+    results.classList.remove('hidden');
+    var score = jdElement('div', 'jd-score');
+    var number = jdElement('div', 'jd-score-num', String(analysis.score));
+    number.appendChild(jdElement('small', '', '%'));
+    var body = jdElement('div', 'jd-score-body');
+    var label = jdElement('div', 'jd-score-label');
+    label.appendChild(jdElement('span', '', t('jd.score')));
+    label.appendChild(jdElement('b', '', t('jd.coveredOf', { covered: analysis.covered.length, total: analysis.total })));
+    body.appendChild(label);
+    var meter = jdElement('div', 'jd-meter');
+    var fill = jdElement('span');
+    fill.style.width = Math.max(0, Math.min(100, analysis.score || 0)) + '%';
+    meter.appendChild(fill);
+    body.appendChild(meter);
+    score.appendChild(number);
+    score.appendChild(body);
+    results.appendChild(score);
+
+    var groups = jdElement('div', 'jd-groups');
+    groups.appendChild(jdGroup('jd.covered', analysis.covered, false));
+    groups.appendChild(jdGroup('jd.missing', analysis.missing, true));
+    results.appendChild(groups);
+    if (analysis.missing.length) {
+      results.appendChild(jdElement('p', 'jd-hint', t('jd.clickHint')));
+    }
+    results.appendChild(jdElement('p', 'jd-foot', t('jd.foot')));
+  }
+
+  function renderJdMatch() {
+    var manuscript = activeManuscript();
+    var input = $('jd-input');
+    if (!manuscript || !input) return;
+    var panel = $('jd-match-panel');
+    syncJdToggle(Boolean(panel && !panel.classList.contains('hidden')));
+    var text = jdTextForManuscript(manuscript.id);
+    if (input.value !== text) input.value = text;
+    var countEl = $('jd-input-count');
+    if (countEl) countEl.textContent = jdCountText(text);
+    var analysis = null;
+    if (String(text).trim() && window.ResumeJdMatch) {
+      analysis = window.ResumeJdMatch.analyze(text, manuscript.data);
+      jdAnalysisByManuscript[manuscript.id] = analysis;
+    } else {
+      delete jdAnalysisByManuscript[manuscript.id];
+    }
+    lastJdAnalysis = analysis;
+    updateJdSummary(analysis, text);
+    renderJdResults(analysis, text);
+  }
+
+  function analyzeJdMatch() {
+    var manuscript = activeManuscript();
+    var input = $('jd-input');
+    if (!manuscript || !input) return;
+    var text = input.value;
+    jdTextByManuscript[manuscript.id] = text;
+    var countEl = $('jd-input-count');
+    if (countEl) countEl.textContent = jdCountText(text);
+    if (String(text).trim().length < 8) {
+      delete jdAnalysisByManuscript[manuscript.id];
+      lastJdAnalysis = null;
+      updateJdSummary(null, text);
+      jdShowMessage(t('jd.tooShort'));
+      return;
+    }
+    var analysis = window.ResumeJdMatch ? window.ResumeJdMatch.analyze(text, manuscript.data) : null;
+    if (!analysis) return;
+    jdAnalysisByManuscript[manuscript.id] = analysis;
+    lastJdAnalysis = analysis;
+    updateJdSummary(analysis, text);
+    renderJdResults(analysis, text);
+  }
+
+  function clearJdMatch() {
+    var manuscript = activeManuscript();
+    var input = $('jd-input');
+    if (!manuscript || !input) return;
+    delete jdTextByManuscript[manuscript.id];
+    delete jdAnalysisByManuscript[manuscript.id];
+    lastJdAnalysis = null;
+    input.value = '';
+    updateJdSummary(null, '');
+    renderJdResults(null, '');
+    var countEl = $('jd-input-count');
+    if (countEl) countEl.textContent = jdCountText('');
+    input.focus({ preventScroll: true });
+  }
+
+  function jdFieldForTarget(target) {
+    if (target === 'experience') return document.querySelector('.experience-description');
+    if (target === 'projects') return document.querySelector('.project-description');
+    if (target === 'education') return document.querySelector('.education-courses');
+    if (target === 'selfIntro') return $('self-intro');
+    return document.querySelector('.skill-input');
+  }
+
+  function jdAddButtonForTarget(target) {
+    if (target === 'experience') return $('add-experience');
+    if (target === 'projects') return $('add-project');
+    if (target === 'education') return $('add-education');
+    return null;
+  }
+
+  function focusJdTarget(target) {
+    var field = jdFieldForTarget(target);
+    if (!field) {
+      var addButton = jdAddButtonForTarget(target);
+      if (addButton) addButton.click();
+      field = jdFieldForTarget(target);
+    }
+    if (!field) return;
+    closeJdMatch();
+    focusFormField(field);
+  }
+
+  function bindJdMatch() {
+    var toggle = $('jd-match-toggle');
+    var input = $('jd-input');
+    var analyze = $('jd-analyze');
+    var clear = $('jd-clear');
+    var results = $('jd-results');
+    if (!toggle || !input) return;
+    toggle.addEventListener('click', function(event) {
+      event.stopPropagation();
+      toggleJdMatch();
+    });
+    input.addEventListener('input', function() {
+      var manuscript = activeManuscript();
+      if (!manuscript) return;
+      jdTextByManuscript[manuscript.id] = input.value;
+      delete jdAnalysisByManuscript[manuscript.id];
+      lastJdAnalysis = null;
+      var countEl = $('jd-input-count');
+      if (countEl) countEl.textContent = jdCountText(input.value);
+      updateJdSummary(null, input.value);
+      if (results) results.classList.add('hidden');
+    });
+    input.addEventListener('keydown', function(event) {
+      if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
+        event.preventDefault();
+        analyzeJdMatch();
+      }
+    });
+    if (analyze) analyze.addEventListener('click', function() { analyzeJdMatch(); });
+    if (clear) clear.addEventListener('click', function() { clearJdMatch(); });
+    if (results) {
+      results.addEventListener('click', function(event) {
+        var chip = event.target.closest('[data-jd-missing]');
+        if (!chip || !lastJdAnalysis) return;
+        var item = lastJdAnalysis.missing[Number(chip.getAttribute('data-jd-missing'))];
+        if (!item) return;
+        focusJdTarget(item.target);
+      });
+    }
+  }
+
   function onFormMutation() {
     if (!activeManuscript()) return;
     commitActive(true);
     renderTextStats();
+    renderJdMatch();
     schedulePreview();
     scheduleValidation();
     if (autoSave) scheduleSnapshot();
@@ -3001,6 +3300,7 @@
   function bindFormEvents() {
     var formPanel = $('form-panel');
     formPanel.addEventListener('input', function(event) {
+      if (event.target && event.target.closest && event.target.closest('#jd-match-panel')) return;
       if (event.target && event.target.id === 'fullname') {
         var nameError = $('fullname-error');
         if (nameError) nameError.classList.toggle('hidden', Boolean(event.target.value.trim()));
@@ -3012,10 +3312,12 @@
       formDebounce = setTimeout(function() {
         commitActive(true);
         renderTextStats();
+        renderJdMatch();
         schedulePreview();
       }, 260);
     });
     formPanel.addEventListener('change', function(event) {
+      if (event.target && event.target.closest && event.target.closest('#jd-match-panel')) return;
       if (event.target && event.target.classList && event.target.classList.contains('display-check')) {
         updateDisplaySummary();
       }
@@ -3025,6 +3327,7 @@
       formDebounce = setTimeout(function() {
         commitActive(true);
         renderTextStats();
+        renderJdMatch();
         schedulePreview();
       }, 260);
     });
@@ -3173,6 +3476,7 @@
     }
     ensureHistory(manuscript);
     deferTextStats();
+    renderJdMatch();
     setSaveState(autoSave ? t('save.autosave') : t('save.sessionOnly'));
     // 切换稿件期间把旧预览压暗，等重排完成后由 renderPreviewNow 恢复
     setPreviewRendering(true);
@@ -3862,6 +4166,7 @@
     renderSectionOrderPanel();
     renderStylePanel();
     renderTextStats();
+    renderJdMatch();
     refreshTemplateFilterCopy();
     renderRail();
     updateRailSortMenu();
@@ -5669,6 +5974,7 @@
     bindHistoryEvents();
     bindLanguageSwitches();
     bindTextStats();
+    bindJdMatch();
     updateLanguageSwitches();
     // 语言已合并为一份偏好，清掉历史上单独的简历语言键，避免两套语言打架
     try { localStorage.removeItem('resumecraft.resumeLang'); } catch (error) { /* ignore */ }

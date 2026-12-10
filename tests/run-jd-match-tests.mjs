@@ -1,0 +1,397 @@
+// E4 端到端回归：岗位 JD 关键词提取、覆盖检查、缺失词定位与会话内保留
+// 运行：node tests/run-jd-match-tests.mjs
+import { spawn } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const testsDir = dirname(fileURLToPath(import.meta.url));
+const projectRoot = resolve(testsDir, '..');
+const chromePath = process.env.CHROME_PATH || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
+const profileDir = mkdtempSync(join(tmpdir(), 'resume-jd-match-tests-'));
+const shotDir = join(projectRoot, 'test-img', '岗位对照');
+const port = 25000 + Math.floor(Math.random() * 30000);
+const sleep = (ms) => new Promise((resolveFn) => setTimeout(resolveFn, ms));
+const results = [];
+const consoleErrors = [];
+
+if (!existsSync(chromePath)) {
+  console.error(`找不到 Chrome：${chromePath}；可通过 CHROME_PATH 指定可执行文件`);
+  process.exit(1);
+}
+mkdirSync(shotDir, { recursive: true });
+
+const now = new Date().toISOString();
+const baseData = () => ({
+  display: { avatar: true, age: true, politicalStatus: true, sections: { qualifications: true, academic: true, research: true, campus: true, honors: true, selfIntro: true } },
+  sectionOrder: [],
+  style: { accent: null, fontScale: 1 },
+  pagePlan: { mode: 'auto', fitScale: null },
+  features: { skillStyle: '', dateStyle: '', experienceLayout: '' },
+  fullname: '', age: '', politicalStatus: '', phone: '', email: '', jobIntention: '',
+  address: '', website: '', avatar: null, education: [], experience: [], projects: [],
+  campus: [], research: [], papers: [], patents: [], copyrights: [], qualifications: [],
+  skills: '', honors: '', certificates: '', selfIntro: ''
+});
+const jd = '岗位职责：负责 Python 后端服务开发，熟悉 FastAPI、MySQL、Redis，了解 Docker 与 Kubernetes；有自动化测试和 CI/CD 经验；具备良好的沟通能力和团队协作精神。';
+const fixture = {
+  format: 'resumecraft-workspace',
+  version: 2,
+  activeId: 'jd-1',
+  manuscripts: [
+    {
+      id: 'jd-1', name: '岗位对照测试稿', templateId: '1',
+      createdAt: now, updatedAt: now, pageCount: 1, pinned: false,
+      data: Object.assign(baseData(), {
+        fullname: '岗位测试',
+        jobIntention: 'Python 后端工程师',
+        skills: 'Python, FastAPI, MySQL, Docker',
+        experience: [{
+          company: 'Acme',
+          position: '后端开发',
+          description: '使用 FastAPI 开发接口，使用 MySQL 与 Docker 部署服务；负责自动化测试。'
+        }],
+        projects: [{
+          name: '数据平台',
+          role: '开发',
+          description: '使用 Redis 缓存与 Kubernetes 部署'
+        }],
+        selfIntro: '具备良好的沟通能力与团队协作。'
+      })
+    },
+    {
+      id: 'jd-2', name: '空白岗位稿', templateId: '1',
+      createdAt: now, updatedAt: now, pageCount: 1, pinned: false,
+      data: Object.assign(baseData(), { fullname: '空白稿' })
+    }
+  ]
+};
+const fixturePath = join(profileDir, 'jd-match-fixture.json');
+writeFileSync(fixturePath, JSON.stringify(fixture));
+
+const chrome = spawn(chromePath, [
+  '--headless=new',
+  '--disable-gpu',
+  '--no-sandbox',
+  '--window-size=1500,1200',
+  `--remote-debugging-port=${port}`,
+  `--user-data-dir=${profileDir}`,
+  'about:blank'
+], { stdio: 'ignore' });
+
+async function getJson(path) {
+  for (let attempt = 0; attempt < 80; attempt += 1) {
+    try {
+      const response = await fetch(`http://127.0.0.1:${port}${path}`);
+      if (response.ok) return response.json();
+    } catch {}
+    await sleep(100);
+  }
+  throw new Error('Chrome DevTools endpoint did not start');
+}
+
+let socket;
+let send;
+let evaluate;
+
+async function waitUntil(expression, timeout = 12000) {
+  const started = Date.now();
+  while (Date.now() - started < timeout) {
+    const value = await evaluate(expression);
+    if (value) return value;
+    await sleep(60);
+  }
+  throw new Error(`等待超时：${expression}`);
+}
+
+function record(name, ok, detail) {
+  results.push({ name, ok });
+  console.log(`${ok ? 'PASS' : 'FAIL'} ${name}${detail ? ' — ' + detail : ''}`);
+}
+
+async function screenshot(name) {
+  const shot = await send('Page.captureScreenshot', { format: 'png' });
+  writeFileSync(join(shotDir, name), Buffer.from(shot.data, 'base64'));
+}
+
+async function setValue(selector, value, index = 0) {
+  await evaluate(`(function () {
+    var el = document.querySelectorAll(${JSON.stringify(selector)})[${index}];
+    if (!el) return false;
+    el.value = ${JSON.stringify(value)};
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    return true;
+  })()`, false);
+  await sleep(360);
+}
+
+async function switchManuscript(name) {
+  const ok = await evaluate(`(function () {
+    var item = Array.from(document.querySelectorAll('#manuscript-list .manuscript-item')).filter(function (el) {
+      return el.querySelector('.manuscript-name').textContent.trim() === ${JSON.stringify(name)};
+    })[0];
+    if (!item) return false;
+    item.click();
+    return true;
+  })()`, false);
+  await sleep(750);
+  return ok;
+}
+
+try {
+  const targets = await getJson('/json');
+  const target = targets.find((item) => item.type === 'page');
+  socket = new WebSocket(target.webSocketDebuggerUrl);
+  await new Promise((res, rej) => {
+    socket.addEventListener('open', res, { once: true });
+    socket.addEventListener('error', rej, { once: true });
+  });
+
+  const pending = new Map();
+  let messageId = 0;
+  send = (method, params = {}) => new Promise((res, rej) => {
+    const id = ++messageId;
+    pending.set(id, { res, rej });
+    socket.send(JSON.stringify({ id, method, params }));
+  });
+  evaluate = async (expression, awaitPromise = true) => {
+    const reply = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise });
+    if (reply.exceptionDetails) throw new Error(reply.exceptionDetails.exception?.description || reply.exceptionDetails.text);
+    return reply.result.value;
+  };
+  socket.addEventListener('message', (event) => {
+    const message = JSON.parse(event.data);
+    if (message.method === 'Runtime.consoleAPICalled' && message.params.type === 'error') {
+      consoleErrors.push(message.params.args.map((arg) => arg.value || arg.description || '').join(' ').slice(0, 300));
+    }
+    if (!message.id) return;
+    const entry = pending.get(message.id);
+    if (!entry) return;
+    pending.delete(message.id);
+    message.error ? entry.rej(new Error(message.error.message)) : entry.res(message.result);
+  });
+
+  await send('Page.enable');
+  await send('Runtime.enable');
+  await send('Emulation.setDeviceMetricsOverride', { width: 1500, height: 1200, deviceScaleFactor: 1, mobile: false });
+  await send('Page.navigate', { url: pathToFileURL(join(projectRoot, 'jianli.html')).href });
+  await sleep(1000);
+  await waitUntil(`Boolean(document.getElementById('welcome-import-btn') && document.body.dataset.appReady === '1')`, 20000);
+
+  await evaluate(`document.getElementById('welcome-import-btn').click(); true`, false);
+  await sleep(250);
+  const doc = await send('DOM.getDocument');
+  const fileInput = await send('DOM.querySelector', { nodeId: doc.root.nodeId, selector: '#draft-file-input' });
+  await send('DOM.setFileInputFiles', { nodeId: fileInput.nodeId, files: [fixturePath] });
+  await sleep(700);
+  await evaluate(`document.getElementById('import-confirm-btn').click(); true`, false);
+  await waitUntil(`Boolean(!document.getElementById('app-shell').classList.contains('hidden'))`, 20000);
+  await sleep(1200);
+
+  const pure = await evaluate(`(function () {
+    var match = window.ResumeJdMatch;
+    var keywords = match.extractKeywords(${JSON.stringify(jd)}).map(function (item) { return item.label; });
+    var analysis = match.analyze(${JSON.stringify(jd)}, {
+      fullname: '岗位测试',
+      jobIntention: 'Python 后端工程师',
+      skills: 'Python, FastAPI, MySQL, Docker',
+      experience: [{ company: 'Acme', position: '后端开发', description: '使用 FastAPI 开发接口，使用 MySQL 与 Docker 部署服务；负责自动化测试。' }],
+      projects: [{ name: '数据平台', role: '开发', description: '使用 Redis 缓存与 Kubernetes 部署' }],
+      selfIntro: '具备良好的沟通能力与团队协作。'
+    });
+    return { keywords: keywords, total: analysis.total, covered: analysis.covered.length, missing: analysis.missing.map(function (item) { return item.label; }), score: analysis.score };
+  })()`, false);
+  record('纯函数提取岗位关键词并过滤职责类泛词',
+    ['Python', 'FastAPI', 'MySQL', 'Redis', 'Docker', 'Kubernetes', '自动化测试', '持续集成', '沟通能力', '团队协作'].every((label) => pure.keywords.includes(label)) &&
+    !['负责', '熟悉', '了解', '经验', '具备', '服务', '开发', '精神'].some((label) => pure.keywords.includes(label)) &&
+    pure.total === 10 && pure.covered === 9 && JSON.stringify(pure.missing) === JSON.stringify(['持续集成']) && pure.score === 90,
+    JSON.stringify(pure));
+
+  const initial = await evaluate(`({
+    bar: Boolean(document.getElementById('jd-match-bar')),
+    title: document.querySelector('.jd-match-title').textContent.trim(),
+    summary: document.getElementById('jd-match-summary').textContent.trim(),
+    hidden: document.getElementById('jd-match-panel').classList.contains('hidden'),
+    expanded: document.getElementById('jd-match-toggle').getAttribute('aria-expanded'),
+    toggle: document.querySelector('#jd-match-toggle .jd-toggle-label').textContent.trim()
+  })`, false);
+  record('编辑区显示岗位对照入口且默认收起',
+    initial.bar && initial.title === '岗位对照' && initial.summary === '粘贴 JD，检查关键词覆盖' &&
+    initial.hidden && initial.expanded === 'false' && initial.toggle === '打开',
+    JSON.stringify(initial));
+  await screenshot('00-岗位对照入口.png');
+
+  await evaluate(`document.getElementById('jd-match-toggle').click(); true`, false);
+  await sleep(220);
+  const opened = await evaluate(`({
+    hidden: document.getElementById('jd-match-panel').classList.contains('hidden'),
+    expanded: document.getElementById('jd-match-toggle').getAttribute('aria-expanded'),
+    toggle: document.querySelector('#jd-match-toggle .jd-toggle-label').textContent.trim(),
+    focused: document.activeElement && document.activeElement.id
+  })`, false);
+  record('打开岗位对照面板并聚焦 JD 输入框',
+    !opened.hidden && opened.expanded === 'true' && opened.toggle === '收起' && opened.focused === 'jd-input',
+    JSON.stringify(opened));
+
+  await setValue('#jd-input', jd);
+  await evaluate(`document.getElementById('jd-analyze').click(); true`, false);
+  await sleep(360);
+  const analyzed = await evaluate(`({
+    summary: document.getElementById('jd-match-summary').textContent.trim(),
+    score: document.querySelector('#jd-results .jd-score-num') ? document.querySelector('#jd-results .jd-score-num').textContent.trim() : '',
+    covered: Array.from(document.querySelectorAll('#jd-results .jd-chip.is-covered')).map(function (el) { return el.textContent.trim(); }),
+    missing: Array.from(document.querySelectorAll('#jd-results .jd-chip.is-missing')).map(function (el) { return el.textContent.trim(); }),
+    missingTitle: document.querySelector('#jd-results .jd-chip.is-missing') ? document.querySelector('#jd-results .jd-chip.is-missing').title : '',
+    hasGap: document.getElementById('jd-match-bar').classList.contains('has-gap'),
+    groups: Array.from(document.querySelectorAll('#jd-results .jd-group-head')).map(function (el) { return el.textContent.trim(); })
+  })`, false);
+  record('分析 JD 后显示覆盖度、已覆盖与建议补充关键词',
+    analyzed.summary === '已覆盖 9 / 10，1 个待补充' && analyzed.score === '90%' &&
+    analyzed.covered.length === 9 && analyzed.missing.length === 1 && analyzed.missing[0].indexOf('持续集成') !== -1 &&
+    analyzed.missingTitle.indexOf('经历') !== -1 && analyzed.hasGap &&
+    JSON.stringify(analyzed.groups) === JSON.stringify(['已覆盖9 个', '建议补充1 个']),
+    JSON.stringify(analyzed));
+  await screenshot('01-岗位对照结果.png');
+
+  await evaluate(`document.querySelector('#jd-results .jd-chip.is-missing').click(); true`, false);
+  await sleep(260);
+  const jumped = await evaluate(`({
+    closed: document.getElementById('jd-match-panel').classList.contains('hidden'),
+    expanded: document.getElementById('jd-match-toggle').getAttribute('aria-expanded'),
+    focused: document.activeElement && document.activeElement.className,
+    flash: Boolean(document.querySelector('#form-panel .form-locate-flash')),
+    summary: document.getElementById('jd-match-summary').textContent.trim()
+  })`, false);
+  record('点击建议补充词后收起面板并定位到对应经历字段',
+    jumped.closed && jumped.expanded === 'false' && jumped.focused.indexOf('experience-description') !== -1 &&
+    jumped.flash && jumped.summary === '已覆盖 9 / 10，1 个待补充',
+    JSON.stringify(jumped));
+  await screenshot('02-点击缺失词定位.png');
+
+  const description = await evaluate(`document.querySelector('.experience-description').value`, false);
+  await setValue('.experience-description', description + ' 使用 CI/CD 发布版本。');
+  await sleep(500);
+  const allCovered = await evaluate(`({
+    summary: document.getElementById('jd-match-summary').textContent.trim(),
+    missing: document.querySelectorAll('#jd-results .jd-chip.is-missing').length,
+    score: document.querySelector('#jd-results .jd-score-num') ? document.querySelector('#jd-results .jd-score-num').textContent.trim() : '',
+    hasGap: document.getElementById('jd-match-bar').classList.contains('has-gap')
+  })`, false);
+  record('补充简历内容后覆盖度实时重算为全部覆盖',
+    allCovered.summary === '已覆盖全部 10 个关键词' && allCovered.missing === 0 &&
+    allCovered.score === '100%' && !allCovered.hasGap,
+    JSON.stringify(allCovered));
+
+  await evaluate(`document.getElementById('jd-match-toggle').click(); true`, false);
+  await sleep(180);
+  const reopened = await evaluate(`({
+    input: document.getElementById('jd-input').value,
+    summary: document.getElementById('jd-match-summary').textContent.trim(),
+    score: document.querySelector('#jd-results .jd-score-num') ? document.querySelector('#jd-results .jd-score-num').textContent.trim() : '',
+    hidden: document.getElementById('jd-match-panel').classList.contains('hidden')
+  })`, false);
+  record('重新打开面板保留 JD 与最新覆盖结果',
+    !reopened.hidden && reopened.input === jd && reopened.summary === '已覆盖全部 10 个关键词' && reopened.score === '100%',
+    JSON.stringify(reopened));
+  await evaluate(`document.getElementById('form-scroll').scrollTo(0, 0); true`, false);
+  await sleep(180);
+  await screenshot('03-全部覆盖.png');
+
+  const switched = await switchManuscript('空白岗位稿');
+  const blank = await evaluate(`({
+    value: document.getElementById('jd-input').value,
+    summary: document.getElementById('jd-match-summary').textContent.trim(),
+    resultsHidden: document.getElementById('jd-results').classList.contains('hidden'),
+    panelHidden: document.getElementById('jd-match-panel').classList.contains('hidden'),
+    hasGap: document.getElementById('jd-match-bar').classList.contains('has-gap')
+  })`, false);
+  record('切换到另一份稿件后 JD 与分析结果不串稿',
+    switched && blank.value === '' && blank.summary === '粘贴 JD，检查关键词覆盖' &&
+    blank.resultsHidden && !blank.panelHidden && !blank.hasGap,
+    JSON.stringify(blank));
+
+  const switchedBack = await switchManuscript('岗位对照测试稿');
+  const restored = await evaluate(`({
+    value: document.getElementById('jd-input').value,
+    summary: document.getElementById('jd-match-summary').textContent.trim(),
+    score: document.querySelector('#jd-results .jd-score-num') ? document.querySelector('#jd-results .jd-score-num').textContent.trim() : ''
+  })`, false);
+  record('切回原稿件后 JD 仍在本次会话中并可继续对照',
+    switchedBack && restored.value === jd && restored.summary === '已覆盖全部 10 个关键词' && restored.score === '100%',
+    JSON.stringify(restored));
+
+  await evaluate(`document.getElementById('settings-btn').click(); true`, false);
+  await sleep(180);
+  await evaluate(`document.querySelector('#settings-lang-switch [data-lang="en"]').click(); true`, false);
+  await sleep(520);
+  await evaluate(`document.querySelector('#settings-modal [data-close="settings-modal"]').click(); true`, false);
+  await sleep(260);
+  if (await evaluate(`document.getElementById('jd-match-panel').classList.contains('hidden')`, false)) {
+    await evaluate(`document.getElementById('jd-match-toggle').click(); true`, false);
+    await sleep(180);
+  }
+  const english = await evaluate(`({
+    title: document.querySelector('.jd-match-title').textContent.trim(),
+    summary: document.getElementById('jd-match-summary').textContent.trim(),
+    toggle: document.querySelector('#jd-match-toggle .jd-toggle-label').textContent.trim(),
+    inputLabel: document.querySelector('.jd-input-head label').textContent.trim(),
+    analyze: document.getElementById('jd-analyze').textContent.trim(),
+    groups: Array.from(document.querySelectorAll('#jd-results .jd-group-head')).map(function (el) { return el.textContent.trim(); }),
+    foot: document.querySelector('#jd-results .jd-foot') ? document.querySelector('#jd-results .jd-foot').textContent.trim() : ''
+  })`, false);
+  record('英文界面同步岗位对照标题、摘要与分组文案',
+    english.title === 'Job match' && english.summary === 'All 10 keywords covered' &&
+    english.toggle === 'Close' && english.inputLabel === 'Job description (JD)' &&
+    english.analyze.indexOf('Analyze match') !== -1 &&
+    JSON.stringify(english.groups) === JSON.stringify(['Covered10', 'To add0']) &&
+    english.foot.indexOf('literal') !== -1,
+    JSON.stringify(english));
+  await screenshot('04-英文岗位对照.png');
+
+  await evaluate(`document.getElementById('settings-btn').click(); true`, false);
+  await sleep(180);
+  await evaluate(`document.querySelector('#settings-lang-switch [data-lang="zh"]').click(); true`, false);
+  await sleep(520);
+  await evaluate(`document.querySelector('#settings-modal [data-close="settings-modal"]').click(); true`, false);
+  await sleep(260);
+
+  await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+  await sleep(450);
+  if (await evaluate(`document.getElementById('jd-match-panel').classList.contains('hidden')`, false)) {
+    await evaluate(`document.getElementById('jd-match-toggle').click(); true`, false);
+    await sleep(220);
+  }
+  const mobile = await evaluate(`(function () {
+    var bar = document.getElementById('jd-match-bar');
+    var panel = document.getElementById('jd-match-panel');
+    var results = document.getElementById('jd-results');
+    var b = bar.getBoundingClientRect();
+    var p = panel.getBoundingClientRect();
+    return {
+      scrollWidth: document.documentElement.scrollWidth,
+      barLeft: Math.round(b.left), barRight: Math.round(b.right),
+      panelLeft: Math.round(p.left), panelRight: Math.round(p.right),
+      groups: getComputedStyle(results.querySelector('.jd-groups')).gridTemplateColumns,
+      inputWidth: Math.round(document.getElementById('jd-input').getBoundingClientRect().width)
+    };
+  })()`, false);
+  record('390px 窄屏岗位对照面板不溢出且分组单列',
+    mobile.scrollWidth <= 390 && mobile.barLeft >= 0 && mobile.barRight <= 390 &&
+    mobile.panelLeft >= 0 && mobile.panelRight <= 390 && mobile.inputWidth > 250 &&
+    mobile.groups.split(' ').length === 1,
+    JSON.stringify(mobile));
+  await screenshot('05-移动端岗位对照.png');
+
+  record('运行期间无 JavaScript 异常', consoleErrors.length === 0, consoleErrors.slice(0, 3).join(' | '));
+
+  socket.close();
+  chrome.kill();
+  console.log(`\n${results.filter((item) => item.ok).length}/${results.length} JD match tests`);
+  process.exit(results.every((item) => item.ok) ? 0 : 1);
+} catch (error) {
+  console.error(error.stack || error.message);
+  try { socket?.close(); } catch {}
+  try { chrome.kill(); } catch {}
+  process.exit(1);
+}

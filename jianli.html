@@ -145,6 +145,59 @@
     .text-stats-empty { margin-top: 6px; font-size: 11px; line-height: 16px; color: #15803D; }
     .text-stats-foot { margin-top: 8px; font-size: 10px; line-height: 14px; color: #A0A8B4; }
     .length-warning { margin-top: 4px; padding: 5px 8px; border: 1px solid #FDE68A; border-radius: 7px; background: #FFFBEB; color: #B45309; font-size: 11px; line-height: 15px; }
+    .jd-match-bar { border-color: #E7EAEF; }
+    .jd-match-bar.has-gap { border-color: #FDE68A; background: #FFFDF7; }
+    .jd-match-icon { width: 26px; height: 26px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 26px; background: #EFF6FF; color: #165DFF; }
+    .jd-match-bar.has-gap .jd-match-icon { background: #FFFBEB; color: #D97706; }
+    .jd-match-title { font-size: 14px; line-height: 20px; font-weight: 700; color: #263042; }
+    .jd-match-summary { margin-left: 2px; font-size: 11.5px; line-height: 17px; color: #64748B; }
+    .jd-match-bar.has-gap .jd-match-summary { color: #B45309; }
+    .jd-match-desc { margin-top: 2px; font-size: 11px; line-height: 15px; color: #98A1AF; }
+    .jd-match-toggle { flex: none; display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border: 1px solid #DDE2E9; border-radius: 8px; color: #526071; background: #fff; font-size: 11.5px; line-height: 16px; font-weight: 600; transition: border-color .16s ease, color .16s ease, background .16s ease; }
+    .jd-match-toggle:hover { border-color: #165DFF; color: #165DFF; }
+    .jd-match-toggle i { font-size: 9px; transition: transform .16s ease; }
+    .jd-match-toggle[aria-expanded="true"] i { transform: rotate(180deg); }
+    .jd-match-panel { border-color: #E7EAEF; }
+    .jd-input-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 5px; }
+    .jd-input-head label { margin: 0; }
+    .jd-session-note { font-size: 10px; line-height: 14px; color: #A0A8B4; }
+    .jd-input-count { font-size: 10.5px; line-height: 15px; color: #94A3B8; font-variant-numeric: tabular-nums; }
+    .jd-actions { display: flex; align-items: center; gap: 7px; margin-top: 7px; }
+    .jd-actions .jd-input-count { margin-right: auto; }
+    .jd-btn { display: inline-flex; align-items: center; justify-content: center; gap: 5px; height: 29px; padding: 0 11px; border-radius: 8px; font-size: 11.5px; line-height: 16px; font-weight: 600; transition: background .16s ease, border-color .16s ease, color .16s ease; }
+    .jd-btn-secondary { border: 1px solid #DDE2E9; color: #647184; background: #fff; }
+    .jd-btn-secondary:hover { border-color: #CBD5E1; color: #334155; background: #F8FAFC; }
+    .jd-btn-primary { border: 1px solid #165DFF; color: #fff; background: #165DFF; }
+    .jd-btn-primary:hover { background: #0F4FE0; border-color: #0F4FE0; }
+    .jd-btn:disabled { opacity: .5; cursor: default; }
+    .jd-results { margin-top: 10px; padding-top: 9px; border-top: 1px solid #EEF1F5; }
+    .jd-results.hidden { display: none; }
+    .jd-empty { display: flex; align-items: flex-start; gap: 7px; padding: 8px 9px; border-radius: 8px; background: #F8FAFC; color: #64748B; font-size: 11px; line-height: 16px; }
+    .jd-empty i { margin-top: 2px; color: #94A3B8; }
+    .jd-score { display: flex; align-items: center; gap: 12px; }
+    .jd-score-num { flex: none; min-width: 56px; font-size: 24px; line-height: 28px; font-weight: 700; color: #172033; font-variant-numeric: tabular-nums; }
+    .jd-score-num small { font-size: 11px; font-weight: 500; color: #94A3B8; }
+    .jd-score-body { flex: 1; min-width: 0; }
+    .jd-score-label { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 10.5px; line-height: 15px; color: #64748B; }
+    .jd-score-label b { color: #334155; font-weight: 600; }
+    .jd-meter { height: 6px; margin-top: 4px; overflow: hidden; border-radius: 99px; background: #EDF1F5; }
+    .jd-meter span { display: block; height: 100%; width: 0; border-radius: inherit; background: linear-gradient(90deg, #22C55E, #16A34A); transition: width .24s ease; }
+    .jd-groups { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 9px; margin-top: 10px; }
+    .jd-group { min-width: 0; padding: 8px; border: 1px solid #EEF1F5; border-radius: 8px; background: #FCFDFE; }
+    .jd-group-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 10.5px; line-height: 15px; font-weight: 600; color: #64748B; }
+    .jd-group-head span { font-size: 10px; color: #94A3B8; font-variant-numeric: tabular-nums; }
+    .jd-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+    .jd-chip { display: inline-flex; align-items: center; gap: 3px; max-width: 100%; padding: 3px 7px; border-radius: 99px; font-size: 10.5px; line-height: 15px; }
+    .jd-chip.is-covered { background: #ECFDF3; color: #15803D; }
+    .jd-chip.is-missing { border: 1px solid #FDE68A; background: #FFFBEB; color: #92400E; cursor: pointer; transition: border-color .16s ease, background .16s ease; }
+    .jd-chip.is-missing:hover { border-color: #F59E0B; background: #FFF7E6; }
+    .jd-chip.is-missing:focus-visible { outline: 2px solid #F59E0B; outline-offset: 1px; }
+    .jd-chip.is-missing i { font-size: 9px; color: #D97706; }
+    .jd-chip-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .jd-group-empty { margin-top: 6px; font-size: 10.5px; line-height: 15px; color: #A0A8B4; }
+    .jd-hint { margin-top: 8px; font-size: 10.5px; line-height: 15px; color: #94A3B8; }
+    .jd-foot { margin-top: 4px; font-size: 10px; line-height: 14px; color: #A0A8B4; }
+    @media (max-width: 1180px) { .jd-groups { grid-template-columns: 1fr; } }
     .history-actions { display: flex; align-items: center; gap: 1px; }
     .history-btn { width: 26px; height: 26px; display: inline-flex; align-items: center; justify-content: center; border-radius: 6px; color: #64748B; transition: background .16s ease, color .16s ease, opacity .16s ease; }
     .history-btn:hover:not(:disabled) { background: #EFF6FF; color: #165DFF; }
@@ -740,6 +793,36 @@
         </div>
         <div id="form-scroll" class="scrollbar-thin">
           <div id="form-panel">
+
+      <div id="jd-match-bar" class="jd-match-bar bg-white rounded-xl shadow-sm px-5 py-3 mb-4 flex items-start justify-between gap-3">
+        <div class="flex items-start gap-2.5 min-w-0">
+          <span class="jd-match-icon"><i class="fa fa-crosshairs text-[12px]" aria-hidden="true"></i></span>
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+              <span class="jd-match-title">岗位对照</span>
+              <span id="jd-match-summary" class="jd-match-summary" data-i18n-skip>粘贴 JD，检查关键词覆盖</span>
+            </div>
+            <p class="jd-match-desc">按岗位描述提取关键词，只提示缺失项，不自动改写简历</p>
+          </div>
+        </div>
+        <button type="button" id="jd-match-toggle" class="jd-match-toggle" aria-expanded="false" aria-controls="jd-match-panel">
+          <span class="jd-toggle-label">打开</span> <i class="fa fa-chevron-down" aria-hidden="true"></i>
+        </button>
+      </div>
+
+      <div id="jd-match-panel" class="hidden bg-white rounded-xl shadow-sm border border-gray-100 px-5 py-4 mb-4 -mt-2">
+        <div class="jd-input-head">
+          <label for="jd-input">岗位描述（JD）</label>
+          <span class="jd-session-note">仅本次会话</span>
+        </div>
+        <textarea id="jd-input" rows="5" placeholder="粘贴岗位描述，例如：负责……熟悉……"></textarea>
+        <div class="jd-actions">
+          <span id="jd-input-count" class="jd-input-count" data-i18n-skip>0 字</span>
+          <button type="button" id="jd-clear" class="jd-btn jd-btn-secondary">清空</button>
+          <button type="button" id="jd-analyze" class="jd-btn jd-btn-primary"><i class="fa fa-search" aria-hidden="true"></i>分析匹配</button>
+        </div>
+        <div id="jd-results" class="jd-results hidden"></div>
+      </div>
 
       <div class="display-bar bg-white rounded-xl shadow-sm px-5 py-3 mb-4 flex items-center justify-between gap-3">
         <div class="min-w-0">
@@ -1849,6 +1932,7 @@
   <script src="js/i18n.js"></script>
   <script src="js/resume-validation.js"></script>
   <script src="js/resume-text-stats.js"></script>
+  <script src="js/resume-jd-match.js"></script>
   <script src="js/jianliscript.js"></script>
 </body>
 </html>
