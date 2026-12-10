@@ -249,11 +249,21 @@ try {
     summary: document.getElementById('jd-match-summary').textContent.trim(),
     hidden: document.getElementById('jd-match-panel').classList.contains('hidden'),
     expanded: document.getElementById('jd-match-toggle').getAttribute('aria-expanded'),
-    toggle: document.querySelector('#jd-match-toggle .jd-toggle-label').textContent.trim()
+    toggle: document.querySelector('#jd-match-toggle .jd-toggle-label').textContent.trim(),
+    toggleSize: (function () {
+      var rect = document.getElementById('jd-match-toggle').getBoundingClientRect();
+      return { width: Math.round(rect.width * 10) / 10, height: Math.round(rect.height * 10) / 10 };
+    })(),
+    adjustSize: (function () {
+      var rect = document.getElementById('display-settings-btn').getBoundingClientRect();
+      return { width: Math.round(rect.width * 10) / 10, height: Math.round(rect.height * 10) / 10 };
+    })()
   })`, false);
   record('编辑区显示岗位对照入口且默认收起',
     initial.bar && initial.title === '岗位对照' && initial.summary === '粘贴 JD，检查关键词覆盖' &&
-    initial.hidden && initial.expanded === 'false' && initial.toggle === '打开',
+    initial.hidden && initial.expanded === 'false' && initial.toggle === '打开' &&
+    Math.abs(initial.toggleSize.width - initial.adjustSize.width) <= 0.5 &&
+    Math.abs(initial.toggleSize.height - initial.adjustSize.height) <= 0.5,
     JSON.stringify(initial));
   await screenshot('00-岗位对照入口.png');
 
