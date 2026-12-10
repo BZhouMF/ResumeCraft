@@ -340,6 +340,68 @@ try {
     JSON.stringify(analyzed));
   await screenshot('01-岗位对照结果.png');
 
+  await evaluate(`document.getElementById('jd-keyword-edit').click(); true`, false);
+  await sleep(200);
+  const editorOpened = await evaluate(`({
+    barVisible: !document.getElementById('jd-keyword-bar').classList.contains('hidden'),
+    editorVisible: !document.getElementById('jd-keywords-editor').classList.contains('hidden'),
+    mode: document.getElementById('jd-keyword-mode').textContent.trim(),
+    editLabel: document.getElementById('jd-keyword-edit').textContent.trim(),
+    resetHidden: document.getElementById('jd-keyword-reset').classList.contains('hidden'),
+    tags: document.querySelectorAll('#jd-keyword-list .jd-keyword-tag').length
+  })`, false);
+  const removed = await evaluate(`(function () {
+    var tags = Array.from(document.querySelectorAll('#jd-keyword-list .jd-keyword-tag'));
+    var target = tags.filter(function (tag) { return tag.textContent.trim().indexOf('持续集成') !== -1; })[0];
+    if (!target) return false;
+    target.querySelector('button').click();
+    return true;
+  })()`, false);
+  await sleep(360);
+  const afterRemove = await evaluate(`({
+    mode: document.getElementById('jd-keyword-mode').textContent.trim(),
+    summary: document.getElementById('jd-match-summary').textContent.trim(),
+    score: document.querySelector('#jd-results .jd-score-num') ? document.querySelector('#jd-results .jd-score-num').textContent.trim() : '',
+    missing: document.querySelectorAll('#jd-results .jd-chip.is-missing').length,
+    resetHidden: document.getElementById('jd-keyword-reset').classList.contains('hidden'),
+    tags: document.querySelectorAll('#jd-keyword-list .jd-keyword-tag').length
+  })`, false);
+  await setValue('#jd-keyword-input', 'Rust');
+  await evaluate(`document.getElementById('jd-keyword-add').click(); true`, false);
+  await sleep(360);
+  const afterAdd = await evaluate(`({
+    mode: document.getElementById('jd-keyword-mode').textContent.trim(),
+    summary: document.getElementById('jd-match-summary').textContent.trim(),
+    score: document.querySelector('#jd-results .jd-score-num') ? document.querySelector('#jd-results .jd-score-num').textContent.trim() : '',
+    missing: Array.from(document.querySelectorAll('#jd-results .jd-chip.is-missing')).map(function (el) { return el.textContent.trim(); }),
+    tags: Array.from(document.querySelectorAll('#jd-keyword-list .jd-keyword-tag')).map(function (el) { return el.textContent.trim(); })
+  })`, false);
+  await screenshot('06-编辑关键词.png');
+  await evaluate(`document.getElementById('jd-keyword-reset').click(); true`, false);
+  await sleep(360);
+  const afterReset = await evaluate(`({
+    mode: document.getElementById('jd-keyword-mode').textContent.trim(),
+    summary: document.getElementById('jd-match-summary').textContent.trim(),
+    score: document.querySelector('#jd-results .jd-score-num') ? document.querySelector('#jd-results .jd-score-num').textContent.trim() : '',
+    resetHidden: document.getElementById('jd-keyword-reset').classList.contains('hidden'),
+    tags: document.querySelectorAll('#jd-keyword-list .jd-keyword-tag').length
+  })`, false);
+  record('编辑关键词：删除误识别词、添加自定义词并恢复自动识别',
+    editorOpened.barVisible && editorOpened.editorVisible && editorOpened.mode === '自动识别 · 10 个关键词' &&
+    editorOpened.editLabel === '完成' && editorOpened.resetHidden && editorOpened.tags === 10 &&
+    removed && afterRemove.mode === '已手动调整 · 9 个关键词' &&
+    afterRemove.summary === '已覆盖全部 9 个关键词' && afterRemove.score === '100%' &&
+    afterRemove.missing === 0 && !afterRemove.resetHidden && afterRemove.tags === 9 &&
+    afterAdd.mode === '已手动调整 · 10 个关键词' &&
+    afterAdd.summary === '已覆盖 9 / 10，1 个待补充' && afterAdd.score === '90%' &&
+    afterAdd.missing.length === 1 && afterAdd.missing[0].indexOf('Rust') !== -1 &&
+    afterAdd.tags.length === 10 && afterAdd.tags.join('|').indexOf('Rust') !== -1 &&
+    afterReset.mode === '自动识别 · 10 个关键词' && afterReset.summary === '已覆盖 9 / 10，1 个待补充' &&
+    afterReset.score === '90%' && afterReset.resetHidden && afterReset.tags === 10,
+    JSON.stringify({ editorOpened: editorOpened, removed: removed, afterRemove: afterRemove, afterAdd: afterAdd, afterReset: afterReset }));
+  await evaluate(`document.getElementById('jd-keyword-edit').click(); true`, false);
+  await sleep(180);
+
   await evaluate(`document.querySelector('#jd-results .jd-chip.is-missing').click(); true`, false);
   await sleep(260);
   const jumped = await evaluate(`({
@@ -470,12 +532,35 @@ try {
     JSON.stringify(mobile));
   await screenshot('05-移动端岗位对照.png');
 
+  await send('Emulation.setDeviceMetricsOverride', { width: 1500, height: 1200, deviceScaleFactor: 1, mobile: false });
+  await sleep(400);
+  await evaluate(`document.getElementById('jd-keyword-edit').click(); true`, false);
+  await sleep(180);
+  await evaluate(`(function () {
+    var tags = Array.from(document.querySelectorAll('#jd-keyword-list .jd-keyword-tag'));
+    var target = tags.filter(function (tag) { return tag.textContent.trim().indexOf('Docker') !== -1; })[0];
+    if (target) target.querySelector('button').click();
+  })()`, false);
+  await sleep(320);
+  await setValue('#jd-keyword-input', 'Acme');
+  await evaluate(`document.getElementById('jd-keyword-add').click(); true`, false);
+  await sleep(360);
+  const customKeywords = await evaluate(`({
+    mode: document.getElementById('jd-keyword-mode').textContent.trim(),
+    summary: document.getElementById('jd-match-summary').textContent.trim(),
+    score: document.querySelector('#jd-results .jd-score-num') ? document.querySelector('#jd-results .jd-score-num').textContent.trim() : '',
+    tags: Array.from(document.querySelectorAll('#jd-keyword-list .jd-keyword-tag')).map(function (el) { return el.textContent.trim(); }),
+    resetHidden: document.getElementById('jd-keyword-reset').classList.contains('hidden')
+  })`, false);
+  await evaluate(`document.getElementById('jd-keyword-edit').click(); true`, false);
+  await sleep(180);
+
   await sleep(800);
   const saved = await evaluate(`(function () {
     var raw = JSON.parse(localStorage.getItem('resumecraft.workspace.v2') || '{}');
     var active = raw.activeId || '';
     var item = (raw.manuscripts || []).filter(function (ms) { return ms.id === active; })[0];
-    return { jdText: item ? item.jdText : '', activeId: active };
+    return { jdText: item ? item.jdText : '', jdKeywords: item ? item.jdKeywords : null, activeId: active };
   })()`, false);
   await evaluate(`document.getElementById('save-draft-btn').click(); true`, false);
   let exported = null;
@@ -489,6 +574,9 @@ try {
   }
   const exportedItem = exported && (exported.manuscripts || []).filter((ms) => ms.id === saved.activeId)[0];
   const exportedJd = exportedItem ? exportedItem.jdText : '';
+  const exportedKeywords = exportedItem && Array.isArray(exportedItem.jdKeywords) ? exportedItem.jdKeywords : [];
+  const savedLabels = Array.isArray(saved.jdKeywords) ? saved.jdKeywords.map(function (item) { return item.label; }) : [];
+  const exportedLabels = exportedKeywords.map(function (item) { return item.label; });
   var refreshed = null;
   if (saved.jdText === jd) {
     await evaluate(`location.reload(); true`, false);
@@ -497,6 +585,7 @@ try {
       var input = document.getElementById('jd-input');
       return input && input.value === ${JSON.stringify(jd)} ? {
         value: input.value,
+        mode: document.getElementById('jd-keyword-mode').textContent.trim(),
         summary: document.getElementById('jd-match-summary').textContent.trim(),
         score: document.querySelector('#jd-results .jd-score-num') ? document.querySelector('#jd-results .jd-score-num').textContent.trim() : ''
       } : null;
@@ -507,12 +596,19 @@ try {
       await evaluate(`document.getElementById('jd-match-toggle').click(); true`, false);
       await sleep(260);
     }
-    await screenshot('06-刷新后恢复.png');
+    await screenshot('07-刷新后恢复.png');
   }
-  record('JD 随稿写入自动保存快照与导出 JSON，刷新后恢复并重新计算覆盖率',
-    saved.jdText === jd && Boolean(saved.activeId) && exportedJd === jd && refreshed &&
-    refreshed.value === jd && refreshed.summary === '已覆盖全部 10 个关键词' && refreshed.score === '100%',
-    JSON.stringify({ saved: saved, exportedJd: exportedJd, refreshed: refreshed }));
+  record('JD 与自定义关键词随稿写入自动保存快照和导出 JSON，刷新后恢复',
+    saved.jdText === jd && Boolean(saved.activeId) && exportedJd === jd &&
+    customKeywords.mode === '已手动调整 · 10 个关键词' && customKeywords.summary === '已覆盖全部 10 个关键词' &&
+    customKeywords.score === '100%' && customKeywords.tags.length === 10 &&
+    customKeywords.tags.join('|').indexOf('Acme') !== -1 && customKeywords.tags.join('|').indexOf('Docker') === -1 &&
+    !customKeywords.resetHidden &&
+    savedLabels.indexOf('Acme') !== -1 && savedLabels.indexOf('Docker') === -1 &&
+    exportedLabels.indexOf('Acme') !== -1 && exportedLabels.indexOf('Docker') === -1 &&
+    refreshed && refreshed.value === jd && refreshed.mode === '已手动调整 · 10 个关键词' &&
+    refreshed.summary === '已覆盖全部 10 个关键词' && refreshed.score === '100%',
+    JSON.stringify({ saved: saved, exportedJd: exportedJd, exportedKeywords: exportedKeywords, customKeywords: customKeywords, refreshed: refreshed }));
 
   record('运行期间无 JavaScript 异常', consoleErrors.length === 0, consoleErrors.slice(0, 3).join(' | '));
 

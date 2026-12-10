@@ -537,13 +537,14 @@
       certificates: '', selfIntro: ''
     };
   }
-  function createManuscript(name, templateId, data, jdText) {
+  function createManuscript(name, templateId, data, jdText, jdKeywords) {
     return {
       id: uid(),
       name: name,
       templateId: String(templateId),
       data: clone(data || blankResume()),
       jdText: jdText == null ? '' : String(jdText),
+      jdKeywords: Array.isArray(jdKeywords) ? clone(jdKeywords) : null,
       createdAt: nowIso(),
       updatedAt: nowIso(),
       pageCount: null,
@@ -3004,6 +3005,56 @@
     var next = value == null ? '' : String(value);
     if (String(manuscript.jdText || '') === next) return;
     manuscript.jdText = next;
+    if (!next.trim()) delete manuscript.jdKeywords;
+    manuscript.updatedAt = nowIso();
+    updateActiveMeta(manuscript);
+    setSaveState(autoSave ? t('save.saving') : t('save.sessionOnly'));
+    if (autoSave) scheduleSnapshot();
+  }
+
+  function normalizeStoredJdKeywords(value) {
+    if (!Array.isArray(value)) return null;
+    var output = [];
+    var seen = {};
+    value.forEach(function(item) {
+      if (item == null) return;
+      var source = typeof item === 'string' ? { label: item } : item;
+      var label = String(source.label == null ? '' : source.label).trim();
+      if (!label) return;
+      var key = label.toLowerCase();
+      if (seen[key]) return;
+      seen[key] = true;
+      var target = ['skills', 'experience', 'projects', 'education', 'selfIntro'].indexOf(source.target) !== -1 ? source.target : 'skills';
+      var aliases = Array.isArray(source.aliases) ? source.aliases.filter(function(alias) {
+        return alias != null && String(alias).trim();
+      }).map(function(alias) { return String(alias).trim(); }) : [];
+      if (!aliases.length) aliases = [label];
+      output.push({ label: label, target: target, aliases: aliases });
+    });
+    return output;
+  }
+
+  function jdKeywordsForManuscript(manuscript) {
+    if (!manuscript) return [];
+    if (Array.isArray(manuscript.jdKeywords)) return manuscript.jdKeywords;
+    var text = jdTextForManuscript(manuscript.id);
+    return text && window.ResumeJdMatch ? window.ResumeJdMatch.extractKeywords(text) : [];
+  }
+
+  function saveJdKeywords(list) {
+    var manuscript = activeManuscript();
+    if (!manuscript) return;
+    manuscript.jdKeywords = normalizeStoredJdKeywords(list) || [];
+    manuscript.updatedAt = nowIso();
+    updateActiveMeta(manuscript);
+    setSaveState(autoSave ? t('save.saving') : t('save.sessionOnly'));
+    if (autoSave) scheduleSnapshot();
+  }
+
+  function resetJdKeywords() {
+    var manuscript = activeManuscript();
+    if (!manuscript) return;
+    delete manuscript.jdKeywords;
     manuscript.updatedAt = nowIso();
     updateActiveMeta(manuscript);
     setSaveState(autoSave ? t('save.saving') : t('save.sessionOnly'));
@@ -3172,6 +3223,115 @@
     results.appendChild(jdElement('p', 'jd-foot', t('jd.foot')));
   }
 
+  function jdKeywordEditorOpen() {
+    var editor = $('jd-keywords-editor');
+    return Boolean(editor && !editor.classList.contains('hidden'));
+  }
+
+  function setJdKeywordEditor(open) {
+    var editor = $('jd-keywords-editor');
+    var edit = $('jd-keyword-edit');
+    if (!editor || !edit) return;
+    editor.classList.toggle('hidden', !open);
+    edit.setAttribute('aria-expanded', open ? 'true' : 'false');
+    edit.textContent = t(open ? 'jd.keywordDone' : 'jd.keywordEdit');
+    if (open) renderJdKeywordEditor();
+  }
+
+  function renderJdKeywordEditor() {
+    var manuscript = activeManuscript();
+    var list = $('jd-keyword-list');
+    if (!manuscript || !list || !jdKeywordEditorOpen()) return;
+    var keywords = lastJdAnalysis && Array.isArray(lastJdAnalysis.keywords)
+      ? lastJdAnalysis.keywords
+      : jdKeywordsForManuscript(manuscript);
+    list.innerHTML = '';
+    if (!keywords.length) {
+      list.appendChild(jdElement('span', 'jd-keyword-empty', t('jd.keywordEmpty')));
+      return;
+    }
+    keywords.forEach(function(item, index) {
+      var tag = jdElement('span', 'jd-keyword-tag');
+      tag.appendChild(jdElement('span', '', item.label));
+      var remove = document.createElement('button');
+      remove.type = 'button';
+      remove.setAttribute('data-jd-keyword-remove', String(index));
+      remove.setAttribute('aria-label', t('jd.keywordRemove', { label: item.label }));
+      remove.title = t('jd.keywordRemove', { label: item.label });
+      var icon = jdElement('i', 'fa fa-times');
+      icon.setAttribute('aria-hidden', 'true');
+      remove.appendChild(icon);
+      tag.appendChild(remove);
+      list.appendChild(tag);
+    });
+  }
+
+  function renderJdKeywordBar(manuscript, analysis, text) {
+    var bar = $('jd-keyword-bar');
+    var mode = $('jd-keyword-mode');
+    var reset = $('jd-keyword-reset');
+    var edit = $('jd-keyword-edit');
+    var input = $('jd-keyword-input');
+    var add = $('jd-keyword-add');
+    var hint = $('jd-keyword-hint');
+    if (!bar || !manuscript) return;
+    if (String(text == null ? '' : text).trim().length < 8) {
+      bar.classList.add('hidden');
+      setJdKeywordEditor(false);
+      return;
+    }
+    bar.classList.remove('hidden');
+    var custom = Array.isArray(manuscript.jdKeywords);
+    var total = analysis ? analysis.total : jdKeywordsForManuscript(manuscript).length;
+    if (mode) mode.textContent = t(custom ? 'jd.keywordCustom' : 'jd.keywordAuto', { n: total });
+    if (reset) {
+      reset.textContent = t('jd.keywordReset');
+      reset.classList.toggle('hidden', !custom);
+    }
+    if (edit) {
+      edit.textContent = t(jdKeywordEditorOpen() ? 'jd.keywordDone' : 'jd.keywordEdit');
+      edit.setAttribute('aria-expanded', jdKeywordEditorOpen() ? 'true' : 'false');
+    }
+    if (input) input.placeholder = t('jd.keywordAddPlaceholder');
+    if (add) add.textContent = t('jd.keywordAdd');
+    if (hint) hint.textContent = t('jd.keywordHint');
+    if (jdKeywordEditorOpen()) renderJdKeywordEditor();
+  }
+
+  function addJdKeyword() {
+    var manuscript = activeManuscript();
+    var input = $('jd-keyword-input');
+    if (!manuscript || !input) return;
+    var value = input.value.trim();
+    if (!value) return;
+    var keywords = lastJdAnalysis && Array.isArray(lastJdAnalysis.keywords)
+      ? clone(lastJdAnalysis.keywords)
+      : clone(jdKeywordsForManuscript(manuscript));
+    if (keywords.length >= 60) return;
+    var resolved = window.ResumeJdMatch ? window.ResumeJdMatch.resolveKeyword(value) : null;
+    if (!resolved) return;
+    if (keywords.some(function(item) {
+      return String(item.label || '').toLowerCase() === resolved.label.toLowerCase();
+    })) {
+      input.select();
+      return;
+    }
+    keywords.push(resolved);
+    saveJdKeywords(keywords);
+    input.value = '';
+    analyzeJdMatch();
+  }
+
+  function removeJdKeyword(index) {
+    var manuscript = activeManuscript();
+    if (!manuscript || !lastJdAnalysis || !Array.isArray(lastJdAnalysis.keywords)) return;
+    var keywords = clone(lastJdAnalysis.keywords);
+    if (index < 0 || index >= keywords.length) return;
+    keywords.splice(index, 1);
+    saveJdKeywords(keywords);
+    analyzeJdMatch();
+  }
+
   function renderJdMatch() {
     var manuscript = activeManuscript();
     var input = $('jd-input');
@@ -3186,10 +3346,11 @@
     if (countEl) countEl.textContent = jdCountText(text);
     var analysis = null;
     if (String(text).trim() && window.ResumeJdMatch) {
-      analysis = window.ResumeJdMatch.analyze(text, manuscript.data);
+      analysis = window.ResumeJdMatch.analyze(text, manuscript.data, manuscript.jdKeywords);
     }
     lastJdAnalysis = analysis;
     updateJdSummary(analysis, text);
+    renderJdKeywordBar(manuscript, analysis, text);
     renderJdResults(analysis, text);
   }
 
@@ -3204,13 +3365,15 @@
     if (String(text).trim().length < 8) {
       lastJdAnalysis = null;
       updateJdSummary(null, text);
+      renderJdKeywordBar(manuscript, null, text);
       jdShowMessage(t('jd.tooShort'));
       return;
     }
-    var analysis = window.ResumeJdMatch ? window.ResumeJdMatch.analyze(text, manuscript.data) : null;
+    var analysis = window.ResumeJdMatch ? window.ResumeJdMatch.analyze(text, manuscript.data, manuscript.jdKeywords) : null;
     if (!analysis) return;
     lastJdAnalysis = analysis;
     updateJdSummary(analysis, text);
+    renderJdKeywordBar(manuscript, analysis, text);
     renderJdResults(analysis, text);
   }
 
@@ -3218,10 +3381,12 @@
     var manuscript = activeManuscript();
     var input = $('jd-input');
     if (!manuscript || !input) return;
+    if (Array.isArray(manuscript.jdKeywords)) resetJdKeywords();
     saveJdText('');
     lastJdAnalysis = null;
     input.value = '';
     updateJdSummary(null, '');
+    renderJdKeywordBar(manuscript, null, '');
     renderJdResults(null, '');
     var countEl = $('jd-input-count');
     if (countEl) countEl.textContent = jdCountText('');
@@ -3274,6 +3439,9 @@
       var countEl = $('jd-input-count');
       if (countEl) countEl.textContent = jdCountText(input.value);
       updateJdSummary(null, input.value);
+      var keywordBar = $('jd-keyword-bar');
+      if (keywordBar) keywordBar.classList.add('hidden');
+      setJdKeywordEditor(false);
       if (results) results.classList.add('hidden');
     });
     input.addEventListener('keydown', function(event) {
@@ -3284,6 +3452,38 @@
     });
     if (analyze) analyze.addEventListener('click', function() { analyzeJdMatch(); });
     if (clear) clear.addEventListener('click', function() { clearJdMatch(); });
+    var keywordEdit = $('jd-keyword-edit');
+    var keywordReset = $('jd-keyword-reset');
+    var keywordAdd = $('jd-keyword-add');
+    var keywordInput = $('jd-keyword-input');
+    var keywordEditor = $('jd-keywords-editor');
+    if (keywordEdit) {
+      keywordEdit.addEventListener('click', function() {
+        setJdKeywordEditor(!jdKeywordEditorOpen());
+      });
+    }
+    if (keywordReset) {
+      keywordReset.addEventListener('click', function() {
+        resetJdKeywords();
+        analyzeJdMatch();
+      });
+    }
+    if (keywordAdd) keywordAdd.addEventListener('click', addJdKeyword);
+    if (keywordInput) {
+      keywordInput.addEventListener('keydown', function(event) {
+        if (event.key === 'Enter') {
+          event.preventDefault();
+          addJdKeyword();
+        }
+      });
+    }
+    if (keywordEditor) {
+      keywordEditor.addEventListener('click', function(event) {
+        var remove = event.target.closest('[data-jd-keyword-remove]');
+        if (!remove) return;
+        removeJdKeyword(Number(remove.getAttribute('data-jd-keyword-remove')));
+      });
+    }
     if (results) {
       results.addEventListener('click', function(event) {
         var chip = event.target.closest('[data-jd-missing]');
@@ -3852,7 +4052,7 @@
     if (!manuscript) return;
     commitActive(true);
     flushHistoryRecord();
-    var copy = createManuscript(uniqueCopyName(manuscript.name), manuscript.templateId, manuscript.data, manuscript.jdText);
+    var copy = createManuscript(uniqueCopyName(manuscript.name), manuscript.templateId, manuscript.data, manuscript.jdText, manuscript.jdKeywords);
     var index = manuscripts.indexOf(manuscript);
     manuscripts.splice(index + 1, 0, copy);
     activeId = copy.id;
@@ -4450,6 +4650,7 @@
           updatedAt: manuscript.updatedAt,
           pinned: Boolean(manuscript.pinned),
           jdText: manuscript.jdText || '',
+          jdKeywords: Array.isArray(manuscript.jdKeywords) ? clone(manuscript.jdKeywords) : null,
           data: data
         };
       })
@@ -5199,12 +5400,14 @@
     var createdAt = validIso(raw.createdAt) || nowIso();
     var updatedAt = validIso(raw.updatedAt) || createdAt;
     var jdText = raw.jdText != null ? raw.jdText : source.jdText;
+    var jdKeywords = Array.isArray(raw.jdKeywords) ? raw.jdKeywords : (Array.isArray(source.jdKeywords) ? source.jdKeywords : null);
     return {
       id: preserveId && text(raw.id) ? text(raw.id) : uid(),
       name: name.slice(0, 40) || t('import.fallbackName'),
       templateId: templateId,
       data: data,
       jdText: jdText == null ? '' : String(jdText),
+      jdKeywords: normalizeStoredJdKeywords(jdKeywords),
       createdAt: createdAt,
       updatedAt: updatedAt,
       pageCount: null,

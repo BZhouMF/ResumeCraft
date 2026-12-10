@@ -434,14 +434,58 @@
     return Array.from(String(value).replace(/\s+/g, '')).length;
   }
 
-  function analyze(jdText, resumeData) {
-    var keywords = extractKeywords(jdText);
+  function normalizeKeywords(list) {
+    var output = [];
+    var seen = {};
+    (Array.isArray(list) ? list : []).forEach(function(item) {
+      if (item == null) return;
+      var value = typeof item === 'string' ? { label: item } : item;
+      var label = String(value.label == null ? '' : value.label).trim();
+      if (!label) return;
+      var key = label.toLowerCase();
+      if (seen[key]) return;
+      seen[key] = true;
+      var aliases = Array.isArray(value.aliases) ? value.aliases.filter(function(alias) {
+        return alias != null && String(alias).trim();
+      }).map(function(alias) { return String(alias).trim(); }) : [];
+      if (!aliases.length) aliases = [label];
+      output.push({
+        label: label,
+        target: value.target || 'skills',
+        aliases: aliases
+      });
+    });
+    return output;
+  }
+
+  function resolveKeyword(value) {
+    var label = String(value == null ? '' : value).trim();
+    if (!label) return null;
+    var term = termForAlias(label);
+    var aliases = [label];
+    if (term) aliases = aliases.concat(term.aliases || []);
+    var seen = {};
+    aliases = aliases.filter(function(alias) {
+      var key = String(alias).trim().toLowerCase();
+      if (!key || seen[key]) return false;
+      seen[key] = true;
+      return true;
+    });
+    return {
+      label: label,
+      target: term && term.target ? term.target : 'skills',
+      aliases: aliases
+    };
+  }
+
+  function analyze(jdText, resumeData, keywords) {
+    var list = Array.isArray(keywords) ? normalizeKeywords(keywords) : extractKeywords(jdText);
     var text = resumeText(resumeData);
     var raw = normalize(text);
     var compact = compactText(raw);
     var covered = [];
     var missing = [];
-    keywords.forEach(function(item) {
+    list.forEach(function(item) {
       var hit = item.aliases.some(function(alias) {
         return aliasHit(raw, compact, alias);
       });
@@ -449,19 +493,21 @@
       if (hit) covered.push(result);
       else missing.push(result);
     });
-    var total = keywords.length;
+    var total = list.length;
     return {
       total: total,
       covered: covered,
       missing: missing,
       score: total ? Math.round((covered.length / total) * 100) : null,
-      jdLength: count(jdText)
+      jdLength: count(jdText),
+      keywords: list
     };
   }
 
   global.ResumeJdMatch = {
     analyze: analyze,
     extractKeywords: extractKeywords,
+    resolveKeyword: resolveKeyword,
     resumeText: resumeText,
     count: count
   };
