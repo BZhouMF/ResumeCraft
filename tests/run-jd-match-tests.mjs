@@ -265,6 +265,29 @@ try {
       var rect = document.getElementById('jd-match-toggle').getBoundingClientRect();
       return { width: Math.round(rect.width * 10) / 10, height: Math.round(rect.height * 10) / 10 };
     })(),
+    align: (function () {
+      function left(selector) {
+        var el = document.querySelector(selector);
+        return el ? Math.round(el.getBoundingClientRect().left * 10) / 10 : null;
+      }
+      function height(id) {
+        var el = document.getElementById(id);
+        return el ? Math.round(el.getBoundingClientRect().height * 10) / 10 : null;
+      }
+      return {
+        titles: [
+          left('.jd-match-title'),
+          left('.display-bar .text-sm.font-semibold'),
+          left('.order-bar .text-sm.font-semibold')
+        ],
+        descriptions: [
+          left('.jd-match-desc'),
+          left('.display-bar p'),
+          left('.order-bar p')
+        ],
+        heights: [height('jd-match-bar'), height('display-settings-bar'), height('order-settings-bar')]
+      };
+    })(),
     adjustSize: (function () {
       var rect = document.getElementById('display-settings-btn').getBoundingClientRect();
       return { width: Math.round(rect.width * 10) / 10, height: Math.round(rect.height * 10) / 10 };
@@ -274,6 +297,12 @@ try {
     initial.bar && initial.title === '岗位对照' && initial.summary === '粘贴 JD，检查关键词覆盖' &&
     initial.hidden && initial.expanded === 'false' && initial.toggle === '打开' &&
     initial.note === '随稿保存' &&
+    initial.align.titles.every(Number.isFinite) &&
+    Math.max.apply(null, initial.align.titles) - Math.min.apply(null, initial.align.titles) <= 0.5 &&
+    initial.align.descriptions.every(Number.isFinite) &&
+    Math.max.apply(null, initial.align.descriptions) - Math.min.apply(null, initial.align.descriptions) <= 0.5 &&
+    initial.align.heights.every(Number.isFinite) &&
+    Math.max.apply(null, initial.align.heights) - Math.min.apply(null, initial.align.heights) <= 0.5 &&
     Math.abs(initial.toggleSize.width - initial.adjustSize.width) <= 0.5 &&
     Math.abs(initial.toggleSize.height - initial.adjustSize.height) <= 0.5,
     JSON.stringify(initial));
