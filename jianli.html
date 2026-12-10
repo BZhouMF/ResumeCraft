@@ -284,6 +284,29 @@
     .date-popover-present.is-active { color: #fff; border-color: #165DFF; background: #165DFF; }
     .date-popover-apply { color: #fff; background: #165DFF; }
     .date-popover-apply:hover { background: #0F4BD8; }
+    .writing-guide-label-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+    .writing-guide-label-row > label { min-width: 0; margin-bottom: 0; }
+    .writing-guide-label-row.is-compact { justify-content: flex-end; }
+    .writing-guide-trigger { display: inline-flex; align-items: center; flex: none; gap: 3px; height: 20px; padding: 0 4px; border: 0; border-radius: 5px; background: transparent; color: #165DFF; font-size: 10.5px; line-height: 20px; white-space: nowrap; transition: background .16s ease, color .16s ease; }
+    .writing-guide-trigger:hover { background: #EFF6FF; color: #0F4BD8; }
+    .writing-guide-trigger:focus-visible { outline: 2px solid #165DFF; outline-offset: 1px; }
+    .writing-guide-trigger i { font-size: 10px; }
+    .writing-guide-popover { position: fixed; z-index: 115; width: 320px; max-width: calc(100vw - 24px); max-height: calc(100vh - 24px); overflow: auto; padding: 12px; border: 1px solid #E2E8F0; border-radius: 12px; background: #fff; box-shadow: 0 14px 38px rgba(15,23,42,.18); }
+    .writing-guide-popover.hidden { display: none; }
+    .writing-guide-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+    .writing-guide-title { font-size: 12.5px; line-height: 18px; font-weight: 700; color: #263042; }
+    .writing-guide-subtitle { margin-top: 1px; font-size: 10px; line-height: 14px; color: #94A3B8; }
+    .writing-guide-close { width: 22px; height: 22px; border-radius: 6px; color: #94A3B8; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+    .writing-guide-close:hover { background: #F1F5F9; color: #475569; }
+    .writing-guide-tip { margin-top: 7px; padding: 6px 8px; border-radius: 7px; background: #F8FAFF; color: #475569; font-size: 11px; line-height: 16px; }
+    .writing-guide-block { margin-top: 9px; }
+    .writing-guide-block-title { display: block; margin-bottom: 2px; font-size: 10.5px; line-height: 15px; font-weight: 700; color: #64748B; }
+    .writing-guide-example { padding: 6px 8px; border: 1px solid #DBEAFE; border-radius: 7px; background: #F8FAFF; color: #334155; font-size: 11px; line-height: 16px; }
+    .writing-guide-patterns { margin: 0; padding: 0 0 0 15px; color: #475569; font-size: 11px; line-height: 16px; }
+    .writing-guide-patterns li + li { margin-top: 3px; }
+    .writing-guide-meta { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-top: 9px; padding-top: 7px; border-top: 1px solid #EEF1F5; color: #165DFF; font-size: 10.5px; line-height: 15px; font-weight: 600; }
+    .writing-guide-meta small { color: #94A3B8; font-size: 10px; line-height: 14px; font-weight: 400; text-align: right; }
+    .writing-guide-note { margin-top: 5px; color: #94A3B8; font-size: 10px; line-height: 14px; }
     #form-panel .grid { gap: 10px; }
     #form-panel .basic-grid { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 14px; align-items: start; }
     #form-panel .basic-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
@@ -1123,7 +1146,7 @@
               </div>
               <div class="md:col-span-2">
                 <label class="block text-sm font-medium text-gray-700 mb-1">工作描述</label>
-                <textarea class="experience-description w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" rows="3" placeholder="请描述您的工作职责和成就，使用具体数据和案例"></textarea>
+                <textarea class="experience-description w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" rows="3" data-writing-guide="experience" placeholder="请描述您的工作职责和成就，使用具体数据和案例"></textarea>
               </div>
               <div class="md:col-span-2">
                 <button type="button" class="management-toggle flex items-center text-gray-500 hover:text-primary transition-colors" aria-expanded="false">
@@ -1193,7 +1216,7 @@
               </div>
               <div class="md:col-span-2">
                 <label class="block text-sm font-medium text-gray-700 mb-1">项目描述与成果</label>
-                <textarea class="project-description w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" rows="3" placeholder="请描述项目内容、您的贡献和成果"></textarea>
+                <textarea class="project-description w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" rows="3" data-writing-guide="projects" placeholder="请描述项目内容、您的贡献和成果"></textarea>
               </div>
               <div class="md:col-span-2">
                 <div class="flex items-center justify-between mb-1">
@@ -1259,7 +1282,7 @@
               </div>
               <div class="md:col-span-2">
                 <label class="block text-sm font-medium text-gray-700 mb-1">活动描述与成果</label>
-                <textarea class="campus-description w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" rows="3" placeholder="请描述活动内容、您的贡献和成果"></textarea>
+                <textarea class="campus-description w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" rows="3" data-writing-guide="campus" placeholder="请描述活动内容、您的贡献和成果"></textarea>
               </div>
               <div class="md:col-span-2 flex justify-end">
                 <button class="remove-item text-red-500 text-sm flex items-center hover:text-red-700 transition-colors">
@@ -1325,7 +1348,7 @@
               </div>
               <div class="md:col-span-2">
                 <label class="block text-sm font-medium text-gray-700 mb-1">说明</label>
-                <textarea class="research-description w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" rows="3" placeholder="请描述基金情况、会议报告或相关成果"></textarea>
+                <textarea class="research-description w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" rows="3" data-writing-guide="research" placeholder="请描述基金情况、会议报告或相关成果"></textarea>
               </div>
               <div class="md:col-span-2 flex justify-end">
                 <button class="remove-item text-red-500 text-sm flex items-center hover:text-red-700 transition-colors">
@@ -1610,7 +1633,7 @@
           <i class="fa fa-comment text-primary mr-2"></i>自我评价
         </h2>
         <div>
-          <textarea id="self-intro" class="w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" rows="4" placeholder="请简要介绍自己的优势、职业规划等"></textarea>
+          <textarea id="self-intro" class="w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" rows="4" data-writing-guide="selfIntro" placeholder="请简要介绍自己的优势、职业规划等"></textarea>
         </div>
       </div>
           </div>
@@ -1970,6 +1993,30 @@
     </div>
   </div>
 
+  <div id="writing-guide-popover" class="writing-guide-popover hidden" role="dialog" aria-labelledby="writing-guide-title">
+    <div class="writing-guide-head">
+      <div>
+        <div id="writing-guide-title" class="writing-guide-title"></div>
+        <div id="writing-guide-subtitle" class="writing-guide-subtitle"></div>
+      </div>
+      <button type="button" id="writing-guide-close" class="writing-guide-close" aria-label="关闭"><i class="fa fa-times"></i></button>
+    </div>
+    <div id="writing-guide-tip" class="writing-guide-tip"></div>
+    <div class="writing-guide-block">
+      <span id="writing-guide-example-label" class="writing-guide-block-title"></span>
+      <div id="writing-guide-example" class="writing-guide-example"></div>
+    </div>
+    <div class="writing-guide-block">
+      <span id="writing-guide-patterns-label" class="writing-guide-block-title"></span>
+      <ul id="writing-guide-patterns" class="writing-guide-patterns"></ul>
+    </div>
+    <div class="writing-guide-meta">
+      <span id="writing-guide-length"></span>
+      <small id="writing-guide-limit"></small>
+    </div>
+    <div id="writing-guide-note" class="writing-guide-note"></div>
+  </div>
+
   <script src="Resume_Template/template-manifest.js"></script>
   <script src="js/resume-layout.js"></script>
   <script src="js/sample-data.js"></script>
@@ -1977,6 +2024,7 @@
   <script src="js/resume-validation.js"></script>
   <script src="js/resume-text-stats.js"></script>
   <script src="js/resume-quantify.js"></script>
+  <script src="js/resume-writing-guide.js"></script>
   <script src="js/resume-jd-match.js"></script>
   <script src="js/jianliscript.js"></script>
 </body>

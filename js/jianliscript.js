@@ -250,6 +250,8 @@
   var lastTextWarnings = [];
   var lastQuantifyEntries = [];
   var textStatsDeferTimer = null;
+  var writingGuideKey = '';
+  var writingGuideTrigger = null;
   var lastJdAnalysis = null;
   function isRailSortValue(value) {
     return Object.prototype.hasOwnProperty.call(RAIL_SORT_VALUES, value);
@@ -805,6 +807,7 @@
     if (kind === 'qualifications') bindQualificationExtras(item);
     syncDateInputs(item);
     localize(item);
+    decorateWritingGuides(item);
     return item;
   }
 
@@ -1255,6 +1258,7 @@
     var container = $(config.container);
     if (!container) return;
     container.innerHTML = '';
+    if (writingGuideTrigger && !writingGuideTrigger.isConnected) closeWritingGuide(false);
     var list = Array.isArray(records) ? records : [];
     if (kind === 'qualifications') {
       list.forEach(function(record) {
@@ -3044,6 +3048,185 @@
     else closeTextStats();
   }
 
+  // ---------- 表单写作引导（E2） ----------
+  // 引导只读现有字段，不写 data；所有文案由 i18n 实时生成，示例不会自动填入。
+  function writingGuideData(key) {
+    return window.ResumeWritingGuide ? window.ResumeWritingGuide.guideFor(key) : null;
+  }
+
+  function makeWritingGuideTrigger(key) {
+    var trigger = document.createElement('button');
+    trigger.type = 'button';
+    trigger.className = 'writing-guide-trigger';
+    trigger.setAttribute('data-writing-guide-trigger', key);
+    trigger.setAttribute('aria-haspopup', 'dialog');
+    trigger.setAttribute('aria-controls', 'writing-guide-popover');
+    trigger.setAttribute('aria-expanded', 'false');
+    trigger.title = t('guide.triggerTitle');
+    var icon = document.createElement('i');
+    icon.className = 'fa fa-lightbulb-o';
+    icon.setAttribute('aria-hidden', 'true');
+    var label = document.createElement('span');
+    label.textContent = t('guide.trigger');
+    trigger.appendChild(icon);
+    trigger.appendChild(label);
+    return trigger;
+  }
+
+  function decorateWritingGuides(root) {
+    if (!root) return;
+    var fields = [];
+    if (root.nodeType === 1 && root.matches && root.matches('[data-writing-guide]')) fields.push(root);
+    if (root.querySelectorAll) fields = fields.concat(Array.prototype.slice.call(root.querySelectorAll('[data-writing-guide]')));
+    fields.forEach(function(field) {
+      if (!field || field.getAttribute('data-writing-guide-ready') === '1') return;
+      var key = field.getAttribute('data-writing-guide');
+      if (!writingGuideData(key)) return;
+      var previous = field.previousElementSibling;
+      var row = document.createElement('div');
+      row.className = 'writing-guide-label-row';
+      if (previous && previous.tagName === 'LABEL') {
+        previous.parentNode.insertBefore(row, previous);
+        row.appendChild(previous);
+      } else {
+        row.classList.add('is-compact');
+        field.parentNode.insertBefore(row, field);
+      }
+      row.appendChild(makeWritingGuideTrigger(key));
+      field.setAttribute('data-writing-guide-ready', '1');
+    });
+    if (writingGuideTrigger && !writingGuideTrigger.isConnected) closeWritingGuide(false);
+  }
+
+  function renderWritingGuide() {
+    var guide = writingGuideData(writingGuideKey);
+    if (!guide) return;
+    var title = $('writing-guide-title');
+    var subtitle = $('writing-guide-subtitle');
+    var tip = $('writing-guide-tip');
+    var exampleLabel = $('writing-guide-example-label');
+    var example = $('writing-guide-example');
+    var patternsLabel = $('writing-guide-patterns-label');
+    var patterns = $('writing-guide-patterns');
+    var length = $('writing-guide-length');
+    var limit = $('writing-guide-limit');
+    var note = $('writing-guide-note');
+    if (title) title.textContent = t(guide.titleKey);
+    if (subtitle) subtitle.textContent = t('guide.subtitle');
+    if (tip) tip.textContent = t(guide.tipKey);
+    if (exampleLabel) exampleLabel.textContent = t('guide.exampleLabel');
+    if (example) example.textContent = t(guide.exampleKey);
+    if (patternsLabel) patternsLabel.textContent = t('guide.patternsLabel');
+    if (patterns) {
+      patterns.innerHTML = '';
+      guide.patternKeys.forEach(function(key) {
+        var li = document.createElement('li');
+        li.textContent = t(key);
+        patterns.appendChild(li);
+      });
+    }
+    if (length) length.textContent = t('guide.length', { min: guide.min, max: guide.max });
+    if (limit) limit.textContent = t('guide.limit', { limit: guide.limit });
+    if (note) note.textContent = t('guide.note');
+  }
+
+  function positionWritingGuide() {
+    var popover = $('writing-guide-popover');
+    if (!popover || !writingGuideTrigger || popover.classList.contains('hidden')) return;
+    var row = writingGuideTrigger.closest ? writingGuideTrigger.closest('.writing-guide-label-row') : null;
+    var anchor = row && row.nextElementSibling ? row.nextElementSibling : writingGuideTrigger;
+    var rect = anchor.getBoundingClientRect();
+    var panel = $('form-panel');
+    var panelRect = panel ? panel.getBoundingClientRect() : { left: 12, right: window.innerWidth - 12, width: window.innerWidth - 24 };
+    var width = Math.min(320, Math.max(200, window.innerWidth - 24), Math.max(180, panelRect.width - 24));
+    popover.style.width = width + 'px';
+    var height = popover.offsetHeight;
+    var minLeft = Math.max(12, panelRect.left + 8);
+    var maxLeft = Math.min(window.innerWidth - width - 12, panelRect.right - width - 8);
+    if (maxLeft < minLeft) maxLeft = Math.max(12, window.innerWidth - width - 12);
+    var left = Math.min(Math.max(minLeft, rect.right - width), maxLeft);
+    var top = rect.bottom + 8;
+    if (top + height > window.innerHeight - 12 && rect.top - height - 8 >= 12) top = rect.top - height - 8;
+    top = Math.max(12, Math.min(top, Math.max(12, window.innerHeight - height - 12)));
+    popover.style.left = left + 'px';
+    popover.style.top = top + 'px';
+  }
+
+  function openWritingGuide(trigger) {
+    var key = trigger && trigger.getAttribute('data-writing-guide-trigger');
+    if (!writingGuideData(key)) return;
+    var popover = $('writing-guide-popover');
+    if (!popover) return;
+    if (writingGuideTrigger === trigger && !popover.classList.contains('hidden')) {
+      closeWritingGuide(true);
+      return;
+    }
+    if (writingGuideTrigger) writingGuideTrigger.setAttribute('aria-expanded', 'false');
+    writingGuideKey = key;
+    writingGuideTrigger = trigger;
+    popover.classList.remove('hidden');
+    trigger.setAttribute('aria-expanded', 'true');
+    renderWritingGuide();
+    positionWritingGuide();
+  }
+
+  function closeWritingGuide(restoreFocus) {
+    var popover = $('writing-guide-popover');
+    var trigger = writingGuideTrigger;
+    if (popover) popover.classList.add('hidden');
+    if (trigger) {
+      trigger.setAttribute('aria-expanded', 'false');
+      if (restoreFocus) {
+        try { trigger.focus({ preventScroll: true }); } catch (error) { trigger.focus(); }
+      }
+    }
+    writingGuideKey = '';
+    writingGuideTrigger = null;
+  }
+
+  function refreshWritingGuides() {
+    document.querySelectorAll('[data-writing-guide-trigger]').forEach(function(trigger) {
+      trigger.title = t('guide.triggerTitle');
+      var label = trigger.querySelector('span');
+      if (label) label.textContent = t('guide.trigger');
+    });
+    if (writingGuideKey && writingGuideTrigger) {
+      renderWritingGuide();
+      positionWritingGuide();
+    }
+  }
+
+  function bindWritingGuides() {
+    decorateWritingGuides(document);
+    var popover = $('writing-guide-popover');
+    if (!popover) return;
+    var close = $('writing-guide-close');
+    if (close) close.addEventListener('click', function(event) {
+      event.stopPropagation();
+      closeWritingGuide(true);
+    });
+    popover.addEventListener('click', function(event) { event.stopPropagation(); });
+    document.addEventListener('click', function(event) {
+      var trigger = event.target.closest && event.target.closest('[data-writing-guide-trigger]');
+      if (trigger) {
+        event.preventDefault();
+        openWritingGuide(trigger);
+        return;
+      }
+      if (!popover.classList.contains('hidden') && !popover.contains(event.target)) closeWritingGuide(false);
+    });
+    document.addEventListener('keydown', function(event) {
+      if (event.key === 'Escape' && !popover.classList.contains('hidden')) closeWritingGuide(true);
+    });
+    var formScroll = $('form-scroll');
+    if (formScroll) formScroll.addEventListener('scroll', function() {
+      if (!popover.classList.contains('hidden')) closeWritingGuide(false);
+    }, { passive: true });
+    window.addEventListener('resize', function() {
+      if (!popover.classList.contains('hidden')) closeWritingGuide(false);
+    });
+  }
+
   function bindTextStats() {
     var button = $('text-stats-btn');
     var popover = $('text-stats-popover');
@@ -4466,6 +4649,7 @@
     renderSectionOrderPanel();
     renderStylePanel();
     renderTextStats();
+    refreshWritingGuides();
     renderJdMatch();
     refreshTemplateFilterCopy();
     renderRail();
@@ -6280,6 +6464,7 @@
     bindHistoryEvents();
     bindLanguageSwitches();
     bindTextStats();
+    bindWritingGuides();
     bindJdMatch();
     updateLanguageSwitches();
     // 语言已合并为一份偏好，清掉历史上单独的简历语言键，避免两套语言打架
