@@ -160,7 +160,7 @@
     .jd-match-panel { border-color: #E7EAEF; }
     .jd-input-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 5px; }
     .jd-input-head label { margin: 0; }
-    .jd-session-note { font-size: 10px; line-height: 14px; color: #A0A8B4; }
+    .jd-save-note { font-size: 10px; line-height: 14px; color: #A0A8B4; }
     .jd-input-count { font-size: 10.5px; line-height: 15px; color: #94A3B8; font-variant-numeric: tabular-nums; }
     .jd-actions { display: flex; align-items: center; gap: 7px; margin-top: 7px; }
     .jd-actions .jd-input-count { margin-right: auto; }
@@ -813,7 +813,7 @@
       <div id="jd-match-panel" class="hidden bg-white rounded-xl shadow-sm border border-gray-100 px-5 py-4 mb-4 -mt-2">
         <div class="jd-input-head">
           <label for="jd-input">岗位描述（JD）</label>
-          <span class="jd-session-note">仅本次会话</span>
+          <span id="jd-save-note" class="jd-save-note">随稿保存</span>
         </div>
         <textarea id="jd-input" rows="5" placeholder="粘贴岗位描述，例如：负责……熟悉……"></textarea>
         <div class="jd-actions">

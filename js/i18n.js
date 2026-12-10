@@ -526,7 +526,7 @@
     'jd.clear': { zh: '清空', en: 'Clear' },
     'jd.inputLabel': { zh: '岗位描述（JD）', en: 'Job description (JD)' },
     'jd.placeholder': { zh: '粘贴岗位描述，例如：负责……熟悉……', en: 'Paste a job description, e.g. responsibilities… requirements…' },
-    'jd.sessionNote': { zh: '仅本次会话', en: 'This session only' },
+    'jd.sessionNote': { zh: '随稿保存', en: 'Saved with draft' },
     'jd.tooShort': { zh: 'JD 太短，至少粘贴一段岗位职责或要求。', en: 'Paste a fuller job description — at least a few responsibilities or requirements.' },
     'jd.noKeywords': { zh: '没有识别到明确关键词。试试补充技能、工具或方法名称。', en: 'No clear keywords found. Try adding skills, tools, or methods.' },
     'jd.score': { zh: '关键词覆盖', en: 'Keyword coverage' },

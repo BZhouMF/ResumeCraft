@@ -249,8 +249,6 @@
   var railSortDirs = { manual: 'asc', updated: 'desc', name: 'asc' };
   var lastTextWarnings = [];
   var textStatsDeferTimer = null;
-  var jdTextByManuscript = {};
-  var jdAnalysisByManuscript = {};
   var lastJdAnalysis = null;
   function isRailSortValue(value) {
     return Object.prototype.hasOwnProperty.call(RAIL_SORT_VALUES, value);
@@ -539,12 +537,13 @@
       certificates: '', selfIntro: ''
     };
   }
-  function createManuscript(name, templateId, data) {
+  function createManuscript(name, templateId, data, jdText) {
     return {
       id: uid(),
       name: name,
       templateId: String(templateId),
       data: clone(data || blankResume()),
+      jdText: jdText == null ? '' : String(jdText),
       createdAt: nowIso(),
       updatedAt: nowIso(),
       pageCount: null,
@@ -2994,7 +2993,21 @@
 
   // ---------- 岗位关键词对照（E4） ----------
   function jdTextForManuscript(id) {
-    return id && jdTextByManuscript[id] ? jdTextByManuscript[id] : '';
+    var manuscript = findManuscript(id);
+    return manuscript && manuscript.jdText ? String(manuscript.jdText) : '';
+  }
+
+  // JD 存在稿件元数据里：随自动保存快照和导出 JSON 保留，但不进入简历 data 与撤销历史
+  function saveJdText(value) {
+    var manuscript = activeManuscript();
+    if (!manuscript) return;
+    var next = value == null ? '' : String(value);
+    if (String(manuscript.jdText || '') === next) return;
+    manuscript.jdText = next;
+    manuscript.updatedAt = nowIso();
+    updateActiveMeta(manuscript);
+    setSaveState(autoSave ? t('save.saving') : t('save.sessionOnly'));
+    if (autoSave) scheduleSnapshot();
   }
 
   function jdCountText(value) {
@@ -3165,6 +3178,8 @@
     if (!manuscript || !input) return;
     var panel = $('jd-match-panel');
     syncJdToggle(Boolean(panel && !panel.classList.contains('hidden')));
+    var note = $('jd-save-note');
+    if (note) note.textContent = t('jd.sessionNote');
     var text = jdTextForManuscript(manuscript.id);
     if (input.value !== text) input.value = text;
     var countEl = $('jd-input-count');
@@ -3172,9 +3187,6 @@
     var analysis = null;
     if (String(text).trim() && window.ResumeJdMatch) {
       analysis = window.ResumeJdMatch.analyze(text, manuscript.data);
-      jdAnalysisByManuscript[manuscript.id] = analysis;
-    } else {
-      delete jdAnalysisByManuscript[manuscript.id];
     }
     lastJdAnalysis = analysis;
     updateJdSummary(analysis, text);
@@ -3186,11 +3198,10 @@
     var input = $('jd-input');
     if (!manuscript || !input) return;
     var text = input.value;
-    jdTextByManuscript[manuscript.id] = text;
+    saveJdText(text);
     var countEl = $('jd-input-count');
     if (countEl) countEl.textContent = jdCountText(text);
     if (String(text).trim().length < 8) {
-      delete jdAnalysisByManuscript[manuscript.id];
       lastJdAnalysis = null;
       updateJdSummary(null, text);
       jdShowMessage(t('jd.tooShort'));
@@ -3198,7 +3209,6 @@
     }
     var analysis = window.ResumeJdMatch ? window.ResumeJdMatch.analyze(text, manuscript.data) : null;
     if (!analysis) return;
-    jdAnalysisByManuscript[manuscript.id] = analysis;
     lastJdAnalysis = analysis;
     updateJdSummary(analysis, text);
     renderJdResults(analysis, text);
@@ -3208,8 +3218,7 @@
     var manuscript = activeManuscript();
     var input = $('jd-input');
     if (!manuscript || !input) return;
-    delete jdTextByManuscript[manuscript.id];
-    delete jdAnalysisByManuscript[manuscript.id];
+    saveJdText('');
     lastJdAnalysis = null;
     input.value = '';
     updateJdSummary(null, '');
@@ -3260,8 +3269,7 @@
     input.addEventListener('input', function() {
       var manuscript = activeManuscript();
       if (!manuscript) return;
-      jdTextByManuscript[manuscript.id] = input.value;
-      delete jdAnalysisByManuscript[manuscript.id];
+      saveJdText(input.value);
       lastJdAnalysis = null;
       var countEl = $('jd-input-count');
       if (countEl) countEl.textContent = jdCountText(input.value);
@@ -3844,7 +3852,7 @@
     if (!manuscript) return;
     commitActive(true);
     flushHistoryRecord();
-    var copy = createManuscript(uniqueCopyName(manuscript.name), manuscript.templateId, manuscript.data);
+    var copy = createManuscript(uniqueCopyName(manuscript.name), manuscript.templateId, manuscript.data, manuscript.jdText);
     var index = manuscripts.indexOf(manuscript);
     manuscripts.splice(index + 1, 0, copy);
     activeId = copy.id;
@@ -4441,6 +4449,7 @@
           createdAt: manuscript.createdAt,
           updatedAt: manuscript.updatedAt,
           pinned: Boolean(manuscript.pinned),
+          jdText: manuscript.jdText || '',
           data: data
         };
       })
@@ -5189,11 +5198,13 @@
       : String((registry()[0] || {}).id || '1');
     var createdAt = validIso(raw.createdAt) || nowIso();
     var updatedAt = validIso(raw.updatedAt) || createdAt;
+    var jdText = raw.jdText != null ? raw.jdText : source.jdText;
     return {
       id: preserveId && text(raw.id) ? text(raw.id) : uid(),
       name: name.slice(0, 40) || t('import.fallbackName'),
       templateId: templateId,
       data: data,
+      jdText: jdText == null ? '' : String(jdText),
       createdAt: createdAt,
       updatedAt: updatedAt,
       pageCount: null,

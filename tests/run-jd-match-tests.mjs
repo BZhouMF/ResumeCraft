@@ -1,7 +1,7 @@
-// E4 端到端回归：岗位 JD 关键词提取、覆盖检查、缺失词定位与会话内保留
+// E4 端到端回归：岗位 JD 关键词提取、覆盖检查、缺失词定位、随稿保存与刷新恢复
 // 运行：node tests/run-jd-match-tests.mjs
 import { spawn } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -10,6 +10,7 @@ const testsDir = dirname(fileURLToPath(import.meta.url));
 const projectRoot = resolve(testsDir, '..');
 const chromePath = process.env.CHROME_PATH || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
 const profileDir = mkdtempSync(join(tmpdir(), 'resume-jd-match-tests-'));
+const downloadDir = mkdtempSync(join(tmpdir(), 'resume-jd-export-'));
 const shotDir = join(projectRoot, 'test-img', '岗位对照');
 const port = 25000 + Math.floor(Math.random() * 30000);
 const sleep = (ms) => new Promise((resolveFn) => setTimeout(resolveFn, ms));
@@ -197,6 +198,7 @@ try {
 
   await send('Page.enable');
   await send('Runtime.enable');
+  await send('Page.setDownloadBehavior', { behavior: 'allow', downloadPath: downloadDir });
   await send('Emulation.setDeviceMetricsOverride', { width: 1500, height: 1200, deviceScaleFactor: 1, mobile: false });
   await send('Page.navigate', { url: pathToFileURL(join(projectRoot, 'jianli.html')).href });
   await sleep(1000);
@@ -211,6 +213,14 @@ try {
   await evaluate(`document.getElementById('import-confirm-btn').click(); true`, false);
   await waitUntil(`Boolean(!document.getElementById('app-shell').classList.contains('hidden'))`, 20000);
   await sleep(1200);
+  if (!(await evaluate(`document.getElementById('autosave-toggle').checked`, false))) {
+    await evaluate(`document.getElementById('settings-btn').click(); true`, false);
+    await sleep(180);
+    await evaluate(`document.getElementById('autosave-toggle').click(); true`, false);
+    await sleep(500);
+    await evaluate(`document.querySelector('#settings-modal [data-close="settings-modal"]').click(); true`, false);
+    await sleep(260);
+  }
 
   const pure = await evaluate(`(function () {
     var match = window.ResumeJdMatch;
@@ -250,6 +260,7 @@ try {
     hidden: document.getElementById('jd-match-panel').classList.contains('hidden'),
     expanded: document.getElementById('jd-match-toggle').getAttribute('aria-expanded'),
     toggle: document.querySelector('#jd-match-toggle .jd-toggle-label').textContent.trim(),
+    note: document.querySelector('.jd-save-note').textContent.trim(),
     toggleSize: (function () {
       var rect = document.getElementById('jd-match-toggle').getBoundingClientRect();
       return { width: Math.round(rect.width * 10) / 10, height: Math.round(rect.height * 10) / 10 };
@@ -262,6 +273,7 @@ try {
   record('编辑区显示岗位对照入口且默认收起',
     initial.bar && initial.title === '岗位对照' && initial.summary === '粘贴 JD，检查关键词覆盖' &&
     initial.hidden && initial.expanded === 'false' && initial.toggle === '打开' &&
+    initial.note === '随稿保存' &&
     Math.abs(initial.toggleSize.width - initial.adjustSize.width) <= 0.5 &&
     Math.abs(initial.toggleSize.height - initial.adjustSize.height) <= 0.5,
     JSON.stringify(initial));
@@ -380,6 +392,7 @@ try {
     title: document.querySelector('.jd-match-title').textContent.trim(),
     summary: document.getElementById('jd-match-summary').textContent.trim(),
     toggle: document.querySelector('#jd-match-toggle .jd-toggle-label').textContent.trim(),
+    note: document.querySelector('.jd-save-note').textContent.trim(),
     inputLabel: document.querySelector('.jd-input-head label').textContent.trim(),
     analyze: document.getElementById('jd-analyze').textContent.trim(),
     groups: Array.from(document.querySelectorAll('#jd-results .jd-group-head')).map(function (el) { return el.textContent.trim(); }),
@@ -387,7 +400,7 @@ try {
   })`, false);
   record('英文界面同步岗位对照标题、摘要与分组文案',
     english.title === 'Job match' && english.summary === 'All 10 keywords covered' &&
-    english.toggle === 'Close' && english.inputLabel === 'Job description (JD)' &&
+    english.toggle === 'Close' && english.note === 'Saved with draft' && english.inputLabel === 'Job description (JD)' &&
     english.analyze.indexOf('Analyze match') !== -1 &&
     JSON.stringify(english.groups) === JSON.stringify(['Covered10', 'To add0']) &&
     english.foot.indexOf('literal') !== -1,
@@ -428,14 +441,60 @@ try {
     JSON.stringify(mobile));
   await screenshot('05-移动端岗位对照.png');
 
+  await sleep(800);
+  const saved = await evaluate(`(function () {
+    var raw = JSON.parse(localStorage.getItem('resumecraft.workspace.v2') || '{}');
+    var active = raw.activeId || '';
+    var item = (raw.manuscripts || []).filter(function (ms) { return ms.id === active; })[0];
+    return { jdText: item ? item.jdText : '', activeId: active };
+  })()`, false);
+  await evaluate(`document.getElementById('save-draft-btn').click(); true`, false);
+  let exported = null;
+  for (let attempt = 0; attempt < 50; attempt += 1) {
+    const files = readdirSync(downloadDir).filter((name) => name.toLowerCase().endsWith('.json'));
+    if (files.length) {
+      exported = JSON.parse(readFileSync(join(downloadDir, files[0]), 'utf8'));
+      break;
+    }
+    await sleep(100);
+  }
+  const exportedItem = exported && (exported.manuscripts || []).filter((ms) => ms.id === saved.activeId)[0];
+  const exportedJd = exportedItem ? exportedItem.jdText : '';
+  var refreshed = null;
+  if (saved.jdText === jd) {
+    await evaluate(`location.reload(); true`, false);
+    await sleep(1000);
+    refreshed = await waitUntil(`(function () {
+      var input = document.getElementById('jd-input');
+      return input && input.value === ${JSON.stringify(jd)} ? {
+        value: input.value,
+        summary: document.getElementById('jd-match-summary').textContent.trim(),
+        score: document.querySelector('#jd-results .jd-score-num') ? document.querySelector('#jd-results .jd-score-num').textContent.trim() : ''
+      } : null;
+    })()`, 20000).catch(function () { return null; });
+    await send('Emulation.setDeviceMetricsOverride', { width: 1500, height: 1200, deviceScaleFactor: 1, mobile: false });
+    await sleep(400);
+    if (await evaluate(`document.getElementById('jd-match-panel').classList.contains('hidden')`, false)) {
+      await evaluate(`document.getElementById('jd-match-toggle').click(); true`, false);
+      await sleep(260);
+    }
+    await screenshot('06-刷新后恢复.png');
+  }
+  record('JD 随稿写入自动保存快照与导出 JSON，刷新后恢复并重新计算覆盖率',
+    saved.jdText === jd && Boolean(saved.activeId) && exportedJd === jd && refreshed &&
+    refreshed.value === jd && refreshed.summary === '已覆盖全部 10 个关键词' && refreshed.score === '100%',
+    JSON.stringify({ saved: saved, exportedJd: exportedJd, refreshed: refreshed }));
+
   record('运行期间无 JavaScript 异常', consoleErrors.length === 0, consoleErrors.slice(0, 3).join(' | '));
 
+  try { rmSync(downloadDir, { recursive: true, force: true }); } catch {}
   socket.close();
   chrome.kill();
   console.log(`\n${results.filter((item) => item.ok).length}/${results.length} JD match tests`);
   process.exit(results.every((item) => item.ok) ? 0 : 1);
 } catch (error) {
   console.error(error.stack || error.message);
+  try { rmSync(downloadDir, { recursive: true, force: true }); } catch {}
   try { socket?.close(); } catch {}
   try { chrome.kill(); } catch {}
   process.exit(1);
