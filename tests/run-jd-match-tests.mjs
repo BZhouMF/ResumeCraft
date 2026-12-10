@@ -35,6 +35,29 @@ const baseData = () => ({
   skills: '', honors: '', certificates: '', selfIntro: ''
 });
 const jd = '岗位职责：负责 Python 后端服务开发，熟悉 FastAPI、MySQL、Redis，了解 Docker 与 Kubernetes；有自动化测试和 CI/CD 经验；具备良好的沟通能力和团队协作精神。';
+const realJd = `职位描述
+Nginx 向量数据库 爬虫经验 MySQL Redis Python
+
+岗位职责
+1、负责产品的日常功能开发与维护；
+2、与前端、服务端等其他岗位协作完成接口与功能联调；
+3、参与部分自动化、脚本、工具类模块的设计与实现；
+4、能独立承担指定模块，从方案到开发落地。
+
+岗位要求
+1、熟练掌握 Python，具备扎实的编码习惯，能写结构清晰、可维护的代码；
+2、具备一定的并发编程经验（协程、多线程、多进程理解并能在项目中合理使用即可，无需精通底层）；
+3、理解常用的编程思想（面向对象、抽象、封装等），能在实际工程中落地；
+4、熟悉常用组件与工具链，如 Redis、MySQL、消息队列、Nginx 等的使用场景及基本原理；
+5、具备良好的沟通能力、学习能力与问题排查能力，能够独立定位问题并推进解决；
+6、有一定的项目经验，能快速理解业务并落地开发。
+
+加分项
+1、对 RPA（自动化）有经验：如 Windows API、uiautomation、鼠标键盘控制、窗口操作等；
+2、有爬虫/逆向相关经验或能快速学习定位复杂问题；
+3、有大模型相关经验：如本地模型部署、推理加速、API 对接；
+4、使用过向量数据库（如 FAISS、Chroma 等）并理解其基本使用场景；
+5、动手能力强，愿意尝试新技术并快速落地。`;
 const fixture = {
   format: 'resumecraft-workspace',
   version: 2,
@@ -207,6 +230,18 @@ try {
     !['负责', '熟悉', '了解', '经验', '具备', '服务', '开发', '精神'].some((label) => pure.keywords.includes(label)) &&
     pure.total === 10 && pure.covered === 9 && JSON.stringify(pure.missing) === JSON.stringify(['持续集成']) && pure.score === 90,
     JSON.stringify(pure));
+
+  const real = await evaluate(`(function () {
+    var keywords = window.ResumeJdMatch.extractKeywords(${JSON.stringify(realJd)}).map(function (item) { return item.label; });
+    return keywords;
+  })()`, false);
+  const realRequired = ['Nginx', '向量数据库', '爬虫', 'MySQL', 'Redis', 'Python', '自动化', '接口联调', '脚本', '编码习惯', '可维护性', '并发编程', '协程', '多线程', '多进程', '面向对象', '抽象', '封装', '工具链', '消息队列', '沟通能力', '学习能力', '问题排查', 'RPA', 'Windows API', 'uiautomation', '键鼠控制', '窗口操作', '逆向', '大模型', '本地模型部署', '推理加速', 'API 对接', 'FAISS', 'Chroma'];
+  const realNoise = ['负责', '熟悉', '服务', '开发', '精神', '职位', '加分', '工程', '实现', '尝试', '结构', '清晰', '合理', '项目经验', '数据库', '模型', '向量', '自动'];
+  record('真实 JD 覆盖并发、RPA、爬虫与向量数据库关键词且不混入泛词',
+    realRequired.every((label) => real.includes(label)) &&
+    !realNoise.some((label) => real.includes(label)) &&
+    real.length >= 32 && real.length <= 40,
+    JSON.stringify({ total: real.length, keywords: real }));
 
   const initial = await evaluate(`({
     bar: Boolean(document.getElementById('jd-match-bar')),

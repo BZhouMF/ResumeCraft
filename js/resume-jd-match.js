@@ -29,6 +29,7 @@
     { label: 'MongoDB', aliases: ['mongodb', 'mongo'] },
     { label: 'Linux', aliases: ['linux'] },
     { label: 'Git', aliases: ['git', 'github', 'gitlab'] },
+    { label: 'Nginx', aliases: ['nginx'] },
     { label: 'Docker', aliases: ['docker'] },
     { label: 'Kubernetes', aliases: ['kubernetes', 'k8s'] },
     { label: 'AWS', aliases: ['aws', 'amazon web services'] },
@@ -44,7 +45,8 @@
     { label: 'FastAPI', aliases: ['fastapi', 'fast api'] },
     { label: 'HTML', aliases: ['html'] },
     { label: 'CSS', aliases: ['css'] },
-    { label: 'REST API', aliases: ['rest api', 'restful', 'api'] },
+    { label: 'REST API', aliases: ['rest api', 'restful'] },
+    { label: 'API', aliases: ['api'], target: 'experience' },
     { label: '微服务', aliases: ['微服务'], target: 'experience' },
     { label: '分布式', aliases: ['分布式'], target: 'experience' },
     { label: '高并发', aliases: ['高并发'], target: 'experience' },
@@ -56,6 +58,20 @@
     { label: '单元测试', aliases: ['单元测试'], target: 'experience' },
     { label: '测试用例', aliases: ['测试用例'], target: 'experience' },
     { label: '持续集成', aliases: ['持续集成', 'ci/cd', 'cicd'], target: 'experience' },
+    { label: '并发编程', aliases: ['并发编程', '并发'], target: 'experience' },
+    { label: '协程', aliases: ['协程'], target: 'experience' },
+    { label: '多线程', aliases: ['多线程'], target: 'experience' },
+    { label: '多进程', aliases: ['多进程'], target: 'experience' },
+    { label: '面向对象', aliases: ['面向对象', 'oop'], target: 'experience' },
+    { label: '封装', aliases: ['封装'], target: 'experience' },
+    { label: '抽象', aliases: ['抽象'], target: 'experience' },
+    { label: '编码习惯', aliases: ['编码习惯', '代码规范'], target: 'experience' },
+    { label: '可维护性', aliases: ['可维护性', '可维护'], target: 'experience' },
+    { label: '问题排查', aliases: ['问题排查', '排障', 'troubleshooting'], target: 'experience' },
+    { label: '自动化', aliases: ['自动化', 'automation'], target: 'experience' },
+    { label: '脚本', aliases: ['脚本', 'scripting'], target: 'experience' },
+    { label: '工具链', aliases: ['工具链', 'toolchain'], target: 'experience' },
+    { label: '接口联调', aliases: ['接口联调', '联调'], target: 'experience' },
     { label: '数据分析', aliases: ['数据分析'] },
     { label: '数据可视化', aliases: ['数据可视化'] },
     { label: '数据挖掘', aliases: ['数据挖掘'] },
@@ -63,18 +79,31 @@
     { label: '深度学习', aliases: ['深度学习', 'dl'] },
     { label: '自然语言处理', aliases: ['自然语言处理', 'nlp'] },
     { label: '计算机视觉', aliases: ['计算机视觉', '机器视觉'] },
-    { label: '爬虫', aliases: ['爬虫'] },
+    { label: '爬虫', aliases: ['爬虫'], target: 'experience' },
     { label: '算法', aliases: ['算法'] },
     { label: '数据结构', aliases: ['数据结构'] },
     { label: '数据库', aliases: ['数据库'] },
     { label: '缓存', aliases: ['缓存'] },
     { label: '消息队列', aliases: ['消息队列', 'mq'] },
+    { label: '向量数据库', aliases: ['向量数据库', 'vector database', 'vector db', 'vectordb'], target: 'skills' },
+    { label: 'FAISS', aliases: ['faiss'], target: 'skills' },
+    { label: 'Chroma', aliases: ['chroma'], target: 'skills' },
     { label: '容器化', aliases: ['容器化'] },
     { label: '云原生', aliases: ['云原生'] },
     { label: '运维', aliases: ['运维'] },
     { label: '部署', aliases: ['部署'] },
     { label: '监控', aliases: ['监控'] },
     { label: '项目管理', aliases: ['项目管理'], target: 'experience' },
+    { label: 'RPA', aliases: ['rpa'], target: 'experience' },
+    { label: 'Windows API', aliases: ['windows api', 'windowsapi'], target: 'experience' },
+    { label: 'uiautomation', aliases: ['uiautomation'], target: 'experience' },
+    { label: '键鼠控制', aliases: ['鼠标键盘控制', '键鼠控制', 'mouse keyboard'], target: 'experience' },
+    { label: '窗口操作', aliases: ['窗口操作'], target: 'experience' },
+    { label: '逆向', aliases: ['逆向'], target: 'experience' },
+    { label: '大模型', aliases: ['大模型', 'llm', 'large language model'], target: 'skills' },
+    { label: '本地模型部署', aliases: ['本地模型部署'], target: 'experience' },
+    { label: '推理加速', aliases: ['推理加速', '推理优化'], target: 'experience' },
+    { label: 'API 对接', aliases: ['api对接', 'api 对接', '接口对接'], target: 'experience' },
     { label: '敏捷开发', aliases: ['敏捷开发', 'agile'], target: 'experience' },
     { label: '用户增长', aliases: ['用户增长'], target: 'experience' },
     { label: '产品设计', aliases: ['产品设计'], target: 'experience' },
@@ -127,7 +156,17 @@
     '项目': true, '数据': true, '设计': true, '运营': true, '管理': true,
     '维护': true, '建设': true, '提升': true, '保障': true, '确保': true,
     '接口': true, '功能': true, '模块': true, '代码': true, '版本': true,
-    '测试': true, '研发': true, '生产': true, '线上': true, '日常': true
+    '测试': true, '研发': true, '生产': true, '线上': true, '日常': true,
+    '理解': true, '快速': true, '问题': true, '常用': true, '场景': true,
+    '定位': true, '独立': true, '工具': true, '基本': true, '模型': true,
+    '向量': true, '一定': true, '自动': true, '指定': true, '部分': true,
+    '其他': true, '方案': true, '职位': true, '协作': true, '实现': true,
+    '承担': true, '项目经验': true, '能写': true, '结构': true, '清晰': true,
+    '合理': true, '即可': true, '精通': true, '底层': true, '思想': true,
+    '实际': true, '编程': true, '原理': true, '解决': true, '推进': true,
+    '编码': true, '习惯': true, '工程': true, '加分': true, '复杂': true,
+    '动手': true, '愿意': true, '成长': true, '机会': true, '氛围': true,
+    '福利': true, '尝试': true
   };
 
   var STOP_EN = {
@@ -197,6 +236,13 @@
     return count;
   }
 
+  function firstIndexIn(compact, alias) {
+    var candidate = compactText(alias);
+    if (!candidate) return 999999;
+    var index = compact.indexOf(candidate);
+    return index === -1 ? 999999 : index;
+  }
+
   function labelForToken(token) {
     var value = String(token || '').trim();
     if (!value) return '';
@@ -231,12 +277,15 @@
     TERMS.forEach(function(term) {
       var bestAlias = null;
       var bestCount = 0;
+      var bestIndex = 999999;
       term.aliases.forEach(function(alias) {
         if (!aliasHit(raw, compact, alias)) return;
         var hits = countOccurrences(raw, compact, alias);
-        if (hits > bestCount || !bestAlias) {
+        var index = firstIndexIn(compact, alias);
+        if (hits > bestCount || !bestAlias || (hits === bestCount && index < bestIndex)) {
           bestAlias = alias;
           bestCount = hits;
+          bestIndex = index;
         }
       });
       if (!bestAlias) return;
@@ -245,17 +294,26 @@
         target: term.target || 'skills',
         aliases: term.aliases,
         weight: 3,
-        count: bestCount || 1
+        count: bestCount || 1,
+        firstIndex: bestIndex
       });
     });
     // 「测试」与「自动化测试」这类中文包含关系只保留更具体的长词。
-    return list.filter(function(item) {
+    var filtered = list.filter(function(item) {
       var key = compactText(item.label);
       if (!/[\u3400-\u9fff]/.test(item.label)) return true;
       return !list.some(function(other) {
         if (other === item) return false;
         var otherKey = compactText(other.label);
         return /[\u3400-\u9fff]/.test(other.label) && otherKey.length > key.length && otherKey.indexOf(key) !== -1;
+      });
+    });
+    // 「REST API / Windows API / FastAPI」已经出现时，不再单列泛词 API。
+    return filtered.filter(function(item) {
+      if (item.label !== 'API') return true;
+      return !filtered.some(function(other) {
+        var otherKey = compactText(other.label);
+        return other !== item && otherKey.length > 3 && otherKey.indexOf('api') !== -1;
       });
     });
   }
@@ -280,7 +338,8 @@
         target: 'skills',
         aliases: [clean],
         weight: 1,
-        count: countOccurrences(raw, compact, clean)
+        count: countOccurrences(raw, compact, clean),
+        firstIndex: firstIndexIn(compact, clean)
       });
     });
     return list;
@@ -317,7 +376,8 @@
         target: 'experience',
         aliases: [value],
         weight: 1,
-        count: countOccurrences(text, compact, value)
+        count: countOccurrences(text, compact, value),
+        firstIndex: firstIndexIn(compact, value)
       });
     });
     return list;
@@ -331,14 +391,16 @@
     dictionary.forEach(function(item) { present = present.concat(item.aliases || []); });
     var english = englishCandidates(raw, compact, present);
     var chinese = chineseCandidates(jdText, compact, present);
-    var all = dictionary.concat(english, chinese);
+    // 词表词优先保留；分词补充词最多带 10 个，避免未登录词把技术词挤出上限。
+    var all = dictionary.concat(english, chinese.slice(0, 10));
     all.sort(function(a, b) {
       if (a.weight !== b.weight) return b.weight - a.weight;
       if (a.count !== b.count) return b.count - a.count;
+      if (a.firstIndex !== b.firstIndex) return a.firstIndex - b.firstIndex;
       return a.label.localeCompare(b.label, 'zh-Hans-CN');
     });
-    // 词太多时保留最强的 24 个，避免浮层变成词云。
-    return all.slice(0, 24).map(function(item) {
+    // 长 JD 可能命中几十个技术词；保留 40 个，仍然只作为可读提示。
+    return all.slice(0, 40).map(function(item) {
       return { label: item.label, target: item.target, aliases: item.aliases || [item.label] };
     });
   }
