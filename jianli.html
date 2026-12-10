@@ -307,6 +307,37 @@
     .writing-guide-meta { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-top: 9px; padding-top: 7px; border-top: 1px solid #EEF1F5; color: #165DFF; font-size: 10.5px; line-height: 15px; font-weight: 600; }
     .writing-guide-meta small { color: #94A3B8; font-size: 10px; line-height: 14px; font-weight: 400; text-align: right; }
     .writing-guide-note { margin-top: 5px; color: #94A3B8; font-size: 10px; line-height: 14px; }
+    .entry-mode-heading-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 5px; }
+    .entry-mode-heading-row h2 { min-width: 0; margin-bottom: 0; }
+    .entry-mode-toggle { display: inline-flex; align-items: center; flex: none; gap: 4px; height: 24px; padding: 0 8px; border: 1px solid #DBE4F2; border-radius: 999px; background: #fff; color: #64748B; font-size: 10.5px; line-height: 22px; white-space: nowrap; transition: border-color .16s ease, background .16s ease, color .16s ease; }
+    .entry-mode-toggle:hover { border-color: #B9CDF4; background: #F8FAFF; color: #165DFF; }
+    .entry-mode-toggle:focus-visible { outline: 2px solid #165DFF; outline-offset: 2px; }
+    .entry-mode-toggle[aria-pressed="true"] { border-color: #BFD3FF; background: #EFF6FF; color: #165DFF; font-weight: 600; }
+    .entry-mode-toggle i { font-size: 10px; }
+    .is-entry-mode #experience-section-desc { display: none; }
+    .entry-mode-coach { margin: 0 0 10px; padding: 10px; border: 1px solid #DBEAFE; border-radius: 9px; background: #F8FAFF; }
+    .entry-mode-coach.hidden { display: none; }
+    .entry-mode-coach-title { display: flex; align-items: center; gap: 5px; color: #1E3A8A; font-size: 11.5px; line-height: 16px; font-weight: 700; }
+    .entry-mode-coach-title i { color: #165DFF; }
+    .entry-mode-coach-body { margin: 4px 0 8px; color: #52627A; font-size: 11px; line-height: 16px; }
+    .entry-mode-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+    .entry-mode-action { display: inline-flex; align-items: center; gap: 4px; height: 25px; padding: 0 8px; border: 1px solid #BFD3FF; border-radius: 6px; background: #fff; color: #165DFF; font-size: 10.5px; line-height: 23px; transition: background .16s ease, border-color .16s ease; }
+    .entry-mode-action:hover { border-color: #8DB4FF; background: #EFF6FF; }
+    .entry-mode-action i { font-size: 9px; }
+    .entry-mode-count { margin: 7px 0 0; color: #7C8BA1; font-size: 10px; line-height: 14px; }
+    .entry-mode-empty { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 8px 0 9px; padding: 8px 10px; border: 1px dashed #D8E1EE; border-radius: 8px; background: #FCFDFF; }
+    .entry-mode-empty.hidden { display: none; }
+    .entry-mode-empty div { min-width: 0; color: #64748B; font-size: 10.5px; line-height: 15px; }
+    .entry-mode-empty strong { display: block; margin-bottom: 1px; color: #475569; font-size: 11px; font-weight: 600; }
+    .entry-mode-empty-action { flex: none; color: #165DFF; font-size: 10.5px; font-weight: 600; white-space: nowrap; }
+    .entry-mode-empty-action:hover { text-decoration: underline; text-underline-offset: 2px; }
+    .entry-mode-create-option { display: flex; align-items: center; gap: 7px; margin-top: 8px; color: #64748B; font-size: 11.5px; line-height: 17px; cursor: pointer; }
+    .entry-mode-create-option input { width: 14px; height: 14px; accent-color: #165DFF; }
+    @media (max-width: 520px) {
+      .entry-mode-heading-row { align-items: flex-start; }
+      .entry-mode-toggle { height: 23px; padding: 0 7px; }
+      .entry-mode-empty { align-items: flex-start; }
+    }
     #form-panel .grid { gap: 10px; }
     #form-panel .basic-grid { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 14px; align-items: start; }
     #form-panel .basic-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
@@ -1116,11 +1147,37 @@
         </div>
       </div>
 
-      <div class="bg-white rounded-xl shadow-sm p-6 mb-6">
-        <h2 class="text-xl font-semibold mb-1 flex items-center">
-          <i class="fa fa-briefcase text-primary mr-2"></i>实习/工作经历
-        </h2>
-        <p class="text-xs text-gray-500 mb-4">点击本卡片右下角「添加经历」创建第一条，再填写公司、职位与工作内容；可以继续添加多条。</p>
+      <div class="bg-white rounded-xl shadow-sm p-6 mb-6" id="experience-section">
+        <div class="entry-mode-heading-row">
+          <h2 class="text-xl font-semibold flex items-center">
+            <i class="fa fa-briefcase text-primary mr-2"></i>实习/工作经历
+          </h2>
+          <button id="entry-mode-toggle" type="button" class="entry-mode-toggle" aria-pressed="false" aria-controls="entry-mode-coach" title="没有实习？开启后把重点放到项目、校园和技能">
+            <i class="fa fa-compass" aria-hidden="true"></i>
+            <span>应届模式</span>
+          </button>
+        </div>
+        <p id="experience-section-desc" class="text-xs text-gray-500 mb-4" data-i18n-skip>点击本卡片右下角「添加经历」创建第一条，再填写公司、职位与工作内容；可以继续添加多条。</p>
+        <div id="entry-mode-coach" class="entry-mode-coach hidden" aria-live="polite">
+          <div class="entry-mode-coach-title">
+            <i class="fa fa-lightbulb-o" aria-hidden="true"></i>
+            <span>没有实习，也能写出有说服力的简历</span>
+          </div>
+          <p class="entry-mode-coach-body">把课程项目、竞赛、社团/志愿和自学成果写进对应板块；实习经历可以留空。</p>
+          <div class="entry-mode-actions">
+            <button type="button" class="entry-mode-action" data-entry-mode-action="project"><i class="fa fa-plus-circle" aria-hidden="true"></i>写一个课程项目</button>
+            <button type="button" class="entry-mode-action" data-entry-mode-action="campus"><i class="fa fa-plus-circle" aria-hidden="true"></i>补充校园经历</button>
+            <button type="button" class="entry-mode-action" data-entry-mode-action="skills"><i class="fa fa-plus-circle" aria-hidden="true"></i>补充专业技能</button>
+          </div>
+          <p id="entry-mode-count" class="entry-mode-count" data-i18n-skip></p>
+        </div>
+        <div id="experience-empty-hint" class="entry-mode-empty hidden">
+          <div>
+            <strong>还没有实习经历？</strong>
+            <span>可以先留空，去写上面的课程项目；项目能展示你解决过什么问题。</span>
+          </div>
+          <button type="button" class="entry-mode-empty-action" data-entry-mode-action="project">去写项目</button>
+        </div>
         <div id="experience-container">
           <div class="experience-item border border-gray-200 rounded-lg p-4 mb-4">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -1742,6 +1799,10 @@
           <label for="manuscript-name-input" class="field-label">稿件名称 <span class="text-red-500">*</span></label>
           <input id="manuscript-name-input" type="text" class="text-input" maxlength="40" placeholder="例如：后端开发 · 成都">
           <p id="manuscript-name-error" class="field-error">请填写稿件名称</p>
+          <label class="entry-mode-create-option">
+            <input id="create-entry-mode" type="checkbox">
+            <span>我是应届生 / 暂无实习，开启应届模式</span>
+          </label>
         </div>
         <div class="flex items-end justify-between gap-3 mb-3 template-pick-head">
           <div>

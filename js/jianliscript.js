@@ -540,7 +540,7 @@
       certificates: '', selfIntro: ''
     };
   }
-  function createManuscript(name, templateId, data, jdText, jdKeywords) {
+  function createManuscript(name, templateId, data, jdText, jdKeywords, entryMode) {
     return {
       id: uid(),
       name: name,
@@ -548,6 +548,7 @@
       data: clone(data || blankResume()),
       jdText: jdText == null ? '' : String(jdText),
       jdKeywords: Array.isArray(jdKeywords) ? clone(jdKeywords) : null,
+      entryMode: Boolean(entryMode),
       createdAt: nowIso(),
       updatedAt: nowIso(),
       pageCount: null,
@@ -3227,6 +3228,112 @@
     });
   }
 
+  // ---------- D10 应届模式 ----------
+  // 只调整表单里的提示、空状态和快捷入口，不改简历 data、预览排版与导出内容。
+  function entryModeCounts() {
+    return {
+      projects: document.querySelectorAll('.project-item.entry-card').length,
+      campus: document.querySelectorAll('.campus-item.entry-card').length,
+      skills: readChipValues('skills').length
+    };
+  }
+
+  function updateEntryModeCopy(enabled) {
+    var toggle = $('entry-mode-toggle');
+    var help = $('experience-section-desc');
+    var count = $('entry-mode-count');
+    if (toggle) {
+      toggle.setAttribute('aria-pressed', enabled ? 'true' : 'false');
+      toggle.title = t('entryMode.toggleTitle');
+    }
+    if (help) help.textContent = t(enabled ? 'entryMode.help' : 'entryMode.standardHelp');
+    if (count) {
+      var numbers = entryModeCounts();
+      count.textContent = t('entryMode.count', numbers);
+    }
+  }
+
+  function updateEntryModeUI(enabled) {
+    if (typeof enabled !== 'boolean') {
+      var manuscript = activeManuscript();
+      enabled = Boolean(manuscript && manuscript.entryMode);
+    }
+    var section = $('experience-section');
+    var coach = $('entry-mode-coach');
+    var empty = $('experience-empty-hint');
+    if (section) section.classList.toggle('is-entry-mode', enabled);
+    if (coach) coach.classList.toggle('hidden', !enabled);
+    if (empty) {
+      var hasExperience = document.querySelectorAll('.experience-item.entry-card').length > 0;
+      empty.classList.toggle('hidden', !enabled || hasExperience);
+    }
+    updateEntryModeCopy(enabled);
+  }
+
+  function setEntryMode(enabled, silent) {
+    var manuscript = activeManuscript();
+    if (!manuscript) return;
+    enabled = Boolean(enabled);
+    if (Boolean(manuscript.entryMode) === enabled) {
+      updateEntryModeUI(enabled);
+      return;
+    }
+    manuscript.entryMode = enabled;
+    manuscript.updatedAt = nowIso();
+    updateEntryModeUI(enabled);
+    if (autoSave) scheduleSnapshot();
+    if (!silent) showToast(t(enabled ? 'entryMode.on' : 'entryMode.off'));
+  }
+
+  function applyEntryMode(enabled) {
+    updateEntryModeUI(Boolean(enabled));
+  }
+
+  function focusEntryModeTarget(selector) {
+    var inputs = document.querySelectorAll(selector);
+    var input = inputs[inputs.length - 1];
+    if (!input) return;
+    try { input.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (error) { input.scrollIntoView(); }
+    setTimeout(function() {
+      try { input.focus({ preventScroll: true }); } catch (error) { input.focus(); }
+    }, 80);
+  }
+
+  function handleEntryModeAction(action) {
+    if (action === 'project') {
+      $('add-project').click();
+      focusEntryModeTarget('.project-name');
+      return;
+    }
+    if (action === 'campus') {
+      $('add-campus').click();
+      focusEntryModeTarget('.campus-name');
+      return;
+    }
+    if (action === 'skills') {
+      $('add-skill').click();
+      focusEntryModeTarget('.skill-input');
+    }
+  }
+
+  function refreshEntryModeCopy() {
+    updateEntryModeUI();
+  }
+
+  function bindEntryMode() {
+    var toggle = $('entry-mode-toggle');
+    if (!toggle) return;
+    toggle.addEventListener('click', function() {
+      setEntryMode(toggle.getAttribute('aria-pressed') !== 'true');
+    });
+    document.addEventListener('click', function(event) {
+      var action = event.target.closest && event.target.closest('[data-entry-mode-action]');
+      if (!action) return;
+      event.preventDefault();
+      handleEntryModeAction(action.getAttribute('data-entry-mode-action'));
+    });
+  }
+
   function bindTextStats() {
     var button = $('text-stats-btn');
     var popover = $('text-stats-popover');
@@ -3775,6 +3882,7 @@
     commitActive(true);
     renderTextStats();
     renderJdMatch();
+    updateEntryModeUI();
     schedulePreview();
     scheduleValidation();
     if (autoSave) scheduleSnapshot();
@@ -3796,6 +3904,7 @@
         commitActive(true);
         renderTextStats();
         renderJdMatch();
+        updateEntryModeUI();
         schedulePreview();
       }, 260);
     });
@@ -3811,6 +3920,7 @@
         commitActive(true);
         renderTextStats();
         renderJdMatch();
+        updateEntryModeUI();
         schedulePreview();
       }, 260);
     });
@@ -3944,6 +4054,7 @@
     fillChips('skills', data.skills, /[,，、;；\n]/);
     fillChips('honors', data.honors, /\r?\n/);
     fillChips('certificates', data.certificates, /\r?\n/);
+    applyEntryMode(manuscript.entryMode);
 
     resetValidation();
     previewPageIndex = 0;
@@ -4327,7 +4438,7 @@
     if (!manuscript) return;
     commitActive(true);
     flushHistoryRecord();
-    var copy = createManuscript(uniqueCopyName(manuscript.name), manuscript.templateId, manuscript.data, manuscript.jdText, manuscript.jdKeywords);
+    var copy = createManuscript(uniqueCopyName(manuscript.name), manuscript.templateId, manuscript.data, manuscript.jdText, manuscript.jdKeywords, manuscript.entryMode);
     var index = manuscripts.indexOf(manuscript);
     manuscripts.splice(index + 1, 0, copy);
     activeId = copy.id;
@@ -4650,6 +4761,7 @@
     renderStylePanel();
     renderTextStats();
     refreshWritingGuides();
+    refreshEntryModeCopy();
     renderJdMatch();
     refreshTemplateFilterCopy();
     renderRail();
@@ -4833,6 +4945,7 @@
     ensureCreateCards();
     resetTemplateFilter('create');
     $('manuscript-name-input').value = '';
+    if ($('create-entry-mode')) $('create-entry-mode').checked = false;
     setCreateNameError('');
     updateCreateSelection();
     setTimeout(function() { $('manuscript-name-input').focus(); }, 120);
@@ -4849,7 +4962,7 @@
       showToast(t('create.selectTemplate'), true);
       return;
     }
-    var manuscript = createManuscript(name, selectedCreateTemplate, blankResume());
+    var manuscript = createManuscript(name, selectedCreateTemplate, blankResume(), '', null, Boolean($('create-entry-mode') && $('create-entry-mode').checked));
     manuscripts.push(manuscript);
     flushHistoryRecord();
     activeId = manuscript.id;
@@ -4925,6 +5038,7 @@
           createdAt: manuscript.createdAt,
           updatedAt: manuscript.updatedAt,
           pinned: Boolean(manuscript.pinned),
+          entryMode: Boolean(manuscript.entryMode),
           jdText: manuscript.jdText || '',
           jdKeywords: Array.isArray(manuscript.jdKeywords) ? clone(manuscript.jdKeywords) : null,
           data: data
@@ -5687,6 +5801,7 @@
       createdAt: createdAt,
       updatedAt: updatedAt,
       pageCount: null,
+      entryMode: raw.entryMode === true || raw.entryMode === 'true' || raw.entryMode === 1 || raw.entryMode === '1',
       pinned: raw.pinned === true || raw.pinned === 'true' || raw.pinned === 1 || raw.pinned === '1'
     };
   }
@@ -6465,6 +6580,7 @@
     bindLanguageSwitches();
     bindTextStats();
     bindWritingGuides();
+    bindEntryMode();
     bindJdMatch();
     updateLanguageSwitches();
     // 语言已合并为一份偏好，清掉历史上单独的简历语言键，避免两套语言打架
