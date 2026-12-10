@@ -248,6 +248,7 @@
   var RAIL_SORT_VALUES = { manual: true, updated: true, name: true };
   var railSortDirs = { manual: 'asc', updated: 'desc', name: 'asc' };
   var lastTextWarnings = [];
+  var lastQuantifyEntries = [];
   var textStatsDeferTimer = null;
   var lastJdAnalysis = null;
   function isRailSortValue(value) {
@@ -2808,7 +2809,9 @@
     var data = textStatsData();
     var stats = window.ResumeTextStats.countResume(data);
     var warnings = window.ResumeTextStats.longTextWarnings(data);
+    var quantify = window.ResumeQuantify ? window.ResumeQuantify.analyze(data) : null;
     lastTextWarnings = warnings;
+    lastQuantifyEntries = quantify ? quantify.entries.slice() : [];
     var countEl = $('text-stats-count');
     if (countEl) countEl.textContent = t(stats.total === 1 ? 'stats.charOne' : 'stats.chars', { n: stats.total });
     var warnEl = $('text-stats-warn');
@@ -2820,13 +2823,15 @@
     if (button) {
       var label = t('stats.title');
       if (warnings.length) label += ' · ' + t('stats.overCount', { n: warnings.length });
+      if (quantify && quantify.missing) label += ' · ' + t('stats.quantifyCount', { n: quantify.missing });
       button.title = label;
       button.setAttribute('aria-label', label);
       button.classList.toggle('has-warning', warnings.length > 0);
     }
     renderLengthWarnings(warnings);
+    renderQuantifyHints(quantify);
     var popover = $('text-stats-popover');
-    if (popover && !popover.classList.contains('hidden')) renderTextStatsPopover(stats, warnings);
+    if (popover && !popover.classList.contains('hidden')) renderTextStatsPopover(stats, warnings, quantify);
   }
 
   function deferTextStats() {
@@ -2854,6 +2859,28 @@
     });
   }
 
+  function renderQuantifyHints(quantify) {
+    document.querySelectorAll('#form-panel .quantify-hint').forEach(function(el) { el.remove(); });
+    if (!quantify || !quantify.entries || !quantify.entries.length) return;
+    quantify.entries.forEach(function(entry) {
+      if (entry.quantified) return;
+      var field = document.querySelectorAll(entry.selector)[entry.index];
+      if (!field || !field.parentElement) return;
+      // 描述已经超建议长度时只保留超长警告，避免「加数字」与「再删短」互相打架。
+      if (field.nextElementSibling && field.nextElementSibling.classList.contains('length-warning')) return;
+      var hint = document.createElement('p');
+      hint.className = 'quantify-hint';
+      var icon = document.createElement('i');
+      icon.className = 'fa fa-bar-chart';
+      icon.setAttribute('aria-hidden', 'true');
+      var copy = document.createElement('span');
+      copy.textContent = t('stats.quantifyHint');
+      hint.appendChild(icon);
+      hint.appendChild(copy);
+      field.insertAdjacentElement('afterend', hint);
+    });
+  }
+
   function textStatsRow(label, value) {
     var row = document.createElement('div');
     row.className = 'text-stats-row';
@@ -2866,7 +2893,62 @@
     return row;
   }
 
-  function renderTextStatsPopover(stats, warnings) {
+  function textStatsQuantifyBlock(quantify) {
+    var block = document.createElement('div');
+    block.className = 'text-stats-quantify';
+    var head = document.createElement('div');
+    head.className = 'text-stats-quantify-head';
+    var label = document.createElement('span');
+    label.textContent = t('stats.quantifyTitle');
+    var count = document.createElement('strong');
+    count.textContent = quantify && quantify.total
+      ? t('stats.quantifySummary', { done: quantify.quantified, total: quantify.total })
+      : '—';
+    head.appendChild(label);
+    head.appendChild(count);
+    block.appendChild(head);
+
+    var note = document.createElement('p');
+    note.className = 'text-stats-quantify-note';
+    note.textContent = t('stats.quantifyNote');
+    block.appendChild(note);
+
+    if (!quantify || !quantify.total) {
+      var empty = document.createElement('p');
+      empty.className = 'text-stats-quantify-empty';
+      empty.textContent = t('stats.quantifyEmpty');
+      block.appendChild(empty);
+      return block;
+    }
+    if (!quantify.missing) {
+      var all = document.createElement('p');
+      all.className = 'text-stats-quantify-empty';
+      all.textContent = t('stats.quantifyAll');
+      block.appendChild(all);
+      return block;
+    }
+
+    var list = document.createElement('div');
+    list.className = 'text-stats-quantify-list';
+    quantify.entries.forEach(function(entry, index) {
+      if (entry.quantified) return;
+      var button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'text-stats-quantify-item';
+      button.setAttribute('data-stats-quantify', String(index));
+      var entryLabel = document.createElement('b');
+      entryLabel.textContent = entry.entry || t(entry.labelKey);
+      var meta = document.createElement('small');
+      meta.textContent = t('stats.quantifyItem');
+      button.appendChild(entryLabel);
+      button.appendChild(meta);
+      list.appendChild(button);
+    });
+    block.appendChild(list);
+    return block;
+  }
+
+  function renderTextStatsPopover(stats, warnings, quantify) {
     var popover = $('text-stats-popover');
     if (!popover) return;
     popover.innerHTML = '';
@@ -2904,6 +2986,7 @@
       sectionList.appendChild(textStatsRow(t('stats.section.' + section.key), section.count));
     });
     popover.appendChild(sectionList);
+    popover.appendChild(textStatsQuantifyBlock(quantify));
 
     var warningHead = document.createElement('div');
     warningHead.className = 'text-stats-warning-head';
@@ -2971,6 +3054,15 @@
     });
     popover.addEventListener('click', function(event) {
       event.stopPropagation();
+      var quantifyRow = event.target.closest('[data-stats-quantify]');
+      if (quantifyRow) {
+        var entry = lastQuantifyEntries[Number(quantifyRow.getAttribute('data-stats-quantify'))];
+        if (!entry || entry.quantified) return;
+        var quantifyField = document.querySelectorAll(entry.selector)[entry.index];
+        closeTextStats();
+        if (quantifyField) focusFormField(quantifyField);
+        return;
+      }
       var row = event.target.closest('[data-stats-warning]');
       if (!row) {
         if (event.target.closest('.text-stats-close')) closeTextStats();
