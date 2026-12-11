@@ -237,7 +237,7 @@
     colors: { main: '#1F3A5F', accent: '#4B5563', light: '#F3F4F6', dark: '#111827' },
     features: { variants: { dateStyle: ['dot', 'month'] } },
     layout: {
-      main: ['education', 'experience', 'projects', 'research', 'campus', 'papers', 'patents', 'copyrights', 'honors', 'certificates', 'skills', 'selfIntro'],
+      main: ['education', 'experience', 'projects', 'research', 'campus', 'papers', 'patents', 'copyrights', 'honors', 'certificates', 'skills', 'languages', 'selfIntro'],
       sidebar: []
     },
     renderPage: renderPage

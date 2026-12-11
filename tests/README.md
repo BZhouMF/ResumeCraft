@@ -1,6 +1,6 @@
 # ResumeCraft 测试
 
-二十八个入口都使用本机无头 Chrome，不依赖开发服务器：
+二十九个入口都使用本机无头 Chrome，不依赖开发服务器：
 
 ```powershell
 node tests/run-layout-tests.mjs
@@ -19,6 +19,7 @@ node tests/run-template-variants-tests.mjs
 node tests/run-education-fields-tests.mjs
 node tests/run-management-scope-tests.mjs
 node tests/run-qualification-tests.mjs
+node tests/run-language-tests.mjs
 node tests/run-research-tests.mjs
 node tests/run-page-plan-tests.mjs
 node tests/run-validation-tests.mjs
@@ -53,6 +54,8 @@ node tests/run-jd-match-tests.mjs
 
 `run-qualification-tests.mjs` 覆盖 D5「执业资质结构化字段」（13 项）：构造带 `name` / `title` / `number` / `issuer` / `validFrom` / `validUntil` / `permanent` / `scope` 的资质，逐套渲染 14 套模板并断言「医师执业证书」「主治医师」「证书编号」「发证机构」「有效期」「执业范围」都出现；空字段不产生空行，勾选「长期有效」后日期位显示「长期有效」且有效期输入禁用；表单默认无空白条目，点击「添加执业资质」后出现完整 2×2 条目，录入后预览同步；预览标题和执业范围分别点回 `qualification-name` / `qualification-scope`；删除最后一条后回到空状态；导出 JSON 保存全部资质字段；英文界面显示 `Certificates & Licenses` / `License no.` / `Scope`，表单标签同步翻译；旧稿或空数组不产生空板块；0 个 JS 异常。脚本会留两张验收截图：`test-img/执业资质/01-表单与预览.png` 与 `02-预览100.png`。
 
+`run-language-tests.mjs` 覆盖 D9「语言能力」（13 项）：导入语言稿后表单出现两条语言卡和预览「语言能力」板块，显示「英语 CET-6 · 580」「日语 N2 · 120」；没有语言数据的稿件不输出空板块；点击「添加语言」追加空白条目并聚焦语言输入，填写后预览同步；删除条目后预览一起移除；语言条目上移后表单与预览顺序一致；把语言板块拖到栏目顺序首位后，主栏第一个内容板块变为「语言能力」；切换稿件不串语言数据，切回恢复；导出 JSON 的 `data.languages` 保存 `name` / `level` / `certificate`；英文界面显示 `Languages`、`Language`、`Level`、`Certificate` 与英文表单标签；390px 下语言卡片三列字段纵向堆叠、无横向溢出；聚焦语言字段时预览能定位并高亮 `languages:0`；0 个 JS 异常。脚本会留四张验收截图：`test-img/语言能力/01-语言能力表单.png`、`02-语言能力预览.png`、`03-英文语言能力.png`、`04-移动端语言能力.png`。
+
 `run-validation-tests.mjs` 覆盖 E3「日期选择与非阻断校验」（15 项）：新建表单日期默认为空且不产生提示；点击只读日期输入打开年月选择浮层，年份范围含当前年 +10 到 1950、月份 01–12，选择后写回 `YYYY-MM` 并自动关闭；日期允许完全留空，结束日期的浮层内有「至今」按钮，点一次写回「至今」、再点一次取消；结束早于开始显示黄色提示且仍可继续填写其他字段，修正后提示与顶部汇总自动清除；同校同专业同日期显示重复提示，工作经历时间重叠显示确认提示；顶部汇总显示待确认数量，点「查看」会滚动到第一条提示；导出 JSON 保留选择结果；英文界面提示、`Present` 标签与年月占位同步翻译；0 个 JS 异常。脚本会留五张验收截图：`test-img/日期校验/00-年月选择器.png`、`01-日期选择与倒置提示.png`、`02-重复与时间重叠.png`、`03-英文校验提示.png`、`04-至今按钮.png`。
 
 `run-entry-order-tests.mjs` 覆盖 E6「可重复条目排序」（21 项）：空白稿没有任何排序工具条；单条时卡片手柄与上移/下移都禁用；加两条教育经历后每条有且只有一个工具条、序号 1/2，首条上移和末条下移禁用；上移后表单顺序与预览顺序同步，`#entry-order-live` 播报「已移到第 1 位」；导出 JSON 保留新顺序；用 `DragEvent + DataTransfer` 拖到另一条下方后顺序改变、插入线与拖拽态清除；取消拖拽不改顺序；从输入框触发 dragstart 不会启动排序；手柄 ArrowUp 可上移；项目条目拖拽后链接标签/URL 仍跟随原条目；中英文界面工具条提示可切换并恢复；用 CDP 真实鼠标按住手柄能启动原生拖拽（headless 鼠标释放不产生 drop，drop 结果由合成事件用例覆盖），松手后清理临时状态。chip 部分覆盖：技能两条时各有且只有一个紧凑工具条、序号与边界正确；技能上移后预览同步；技能拖拽与 ArrowDown 键盘换序；荣誉证书和技能证书各自独立排序并重排序号；导出 JSON 保存三组 chip 的顺序；英文界面工具条翻译；从技能输入框 dragstart 不会启动 chip 排序。脚本会留五张验收截图：`test-img/条目排序/01-排序控件.png`、`02-排序后表单.png`、`03-拖动插入线.png`、`04-技能排序控件.png`、`05-技能排序后.png`。
@@ -69,7 +72,7 @@ node tests/run-jd-match-tests.mjs
 
 `run-sidebar-density-tests.mjs` 覆盖 C9 修订后的「侧栏自然间距」与 C15「页脚安全」（23 项）：直接调 `ResumeLayout.renderResume` 渲染 7 套整列侧栏模板（1/3/4/7/8/12/13）的单页稿，断言侧栏不再带 `data-sidebar-fill="air"`、`justify-content` 不是 `space-between`；模板 1 的荣誉/证书同节条目间距 ≤8px（100%）、≤4px（50%），章节间距 ≤24px（100%）、≤12px（50%），空余留在底部（100% 底部留白 320px、50% 765px）；模板 3/7/8/12/13 在 100% 下最大间距 16–20px、50% 下 8–10px；墨金商务（模板 4）参考间距保持不变；7 套整列侧栏在 50/100/150% 下不溢出、不匀布；英文界面与重复渲染一致。页脚安全部分用作品集长稿 `test-long-14` 在 105% 复现用户截图，断言所有页的 `.resume-block` 底边不超过 `.resume-main` 底边、不进入 `<footer>`；再扫 14 套模板长稿在 100/105/110/150% 下的所有页，正文块与页脚命中均为 0；0 个 JS 异常。同一改动另复跑 `run-pdf-alignment-tests.mjs` 32/32，确认把首块上边距折算成槽位内边距不会让 PDF 正文起点相对预览偏移。脚本使用真实 28 份模板测试稿的 7 份单页稿与 14 份长稿。
 
-`run-section-order-tests.mjs` 覆盖 C8「栏目顺序」（27 项）：表单顶部「栏目顺序」栏默认收起、摘要「默认顺序」、列表覆盖 12 个内容板块且序号连续；旧稿缺少 `sectionOrder` 时按空数组处理；展开面板后默认顺序等于模板设计顺序（教育在前）；预览里已渲染的板块不会被标成置灰，置灰项统一带「该模板不显示」注记；用真实 `DragEvent` + `DataTransfer` 把最后一项拖到首位后，列表顺序与序号重排、摘要变「已自定义」、预览里该板块移到所在栏内容区最前（`profile` / `contact` 为固定头部块，比较时剔除）、表单内容不受影响；导出 JSON 的当前稿 `sectionOrder` 首位即该板块且长度 12；切到另一份稿仍是默认顺序、切回恢复自定义（不串稿）；「恢复默认」清空 `sectionOrder`、列表回到教育在前、预览顺序与拖动前逐项一致；作品集模板（14）在自定义顺序下章节编号按视觉顺序连续（荣誉拖到首位后为 01、项目 02）、默认顺序仍从项目 01 开始；英文界面摘要变 `Custom order`、板块名转 `Summary` / `Education` / `Experience` 等，切回中文恢复；0 个 JS 异常。
+`run-section-order-tests.mjs` 覆盖 C8「栏目顺序」（27 项）：表单顶部「栏目顺序」栏默认收起、摘要「默认顺序」、列表覆盖 13 个内容板块且序号连续；旧稿缺少 `sectionOrder` 时按空数组处理；展开面板后默认顺序等于模板设计顺序（教育在前）；预览里已渲染的板块不会被标成置灰，置灰项统一带「该模板不显示」注记；用真实 `DragEvent` + `DataTransfer` 把最后一项拖到首位后，列表顺序与序号重排、摘要变「已自定义」、预览里该板块移到所在栏内容区最前（`profile` / `contact` 为固定头部块，比较时剔除）、表单内容不受影响；导出 JSON 的当前稿 `sectionOrder` 首位即该板块且长度 13；切到另一份稿仍是默认顺序、切回恢复自定义（不串稿）；「恢复默认」清空 `sectionOrder`、列表回到教育在前、预览顺序与拖动前逐项一致；作品集模板（14）在自定义顺序下章节编号按视觉顺序连续（荣誉拖到首位后为 01、项目 02）、默认顺序仍从项目 01 开始；英文界面摘要变 `Custom order`、板块名转 `Summary` / `Education` / `Experience` 等，切回中文恢复；0 个 JS 异常。
 
 `run-template-capability-tests.mjs` 覆盖 C5「模板能力标记」（17 项）：`template-manifest.js` 的 `features` 字段齐全且结构 / 证件照形状 / 章节顺序取值合法；`structure` 与模板 `layout.sidebar` 是否为空一致；`sidebarExtra` 只有 12 教育、13 技能，且确实在侧栏；`projectGallery` 与模板对象上的同名标志一致且只有 14；`paperNumbering` 只有 11；实测 14 套渲染后头像框圆角与 `photoShape`（圆形 / 圆角 / 方形）一致、画廊块只出现在 14、`[1]` 编号只出现在 11；通用能力实测（14 套中英文都出页、关头像后无残留 `<img>`、英文长稿自动续到 2 页以上）；卡片徽章按能力矩阵派生（1–2 枚、14 套逐张核对）、`title` 写全通用能力、弹窗说明写明「所有模板均支持照片、中英文与自动分页」，切英文后徽章与 `title` 同步翻译。新增用例需要先进入工作区打开新建弹窗，脚本会自己导入 31 份测试稿（28 份模板稿 + 3 份特殊提示稿）。
 

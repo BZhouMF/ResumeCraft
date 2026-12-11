@@ -12,13 +12,13 @@
   var DRAFT_KEYS = [
     'display', 'sectionOrder', 'style', 'pagePlan', 'features', 'fullname', 'age', 'politicalStatus', 'phone', 'email', 'jobIntention',
     'address', 'website', 'avatar', 'education', 'experience', 'projects',
-    'campus', 'research', 'papers', 'patents', 'copyrights', 'qualifications', 'skills', 'honors',
+    'campus', 'research', 'papers', 'patents', 'copyrights', 'qualifications', 'languages', 'skills', 'honors',
     'certificates', 'selfIntro'
   ];
   var SIDEBAR_TEMPLATE_IDS = { '1': true, '3': true, '4': true, '7': true, '8': true, '12': true, '13': true };
   // 可调整先后顺序的内容板块（基本信息与联系方式固定在最前，不参与排序）
   var SECTION_ORDER_KEYS = [
-    'education', 'skills', 'experience', 'projects', 'research', 'campus', 'papers',
+    'education', 'skills', 'languages', 'experience', 'projects', 'research', 'campus', 'papers',
     'patents', 'copyrights', 'honors', 'certificates', 'selfIntro'
   ];
   // 投递显示：低频内容按整块隐藏；论文 / 专利 / 著作权共用「学术成果」开关
@@ -57,7 +57,8 @@
     { section: 'papers', selector: '.paper-item', container: 'paper-container' },
     { section: 'patents', selector: '.patent-item', container: 'patent-container' },
     { section: 'copyrights', selector: '.copyright-item', container: 'copyright-container' },
-    { section: 'qualifications', selector: '.qualification-item', container: 'qualification-container' }
+    { section: 'qualifications', selector: '.qualification-item', container: 'qualification-container' },
+    { section: 'languages', selector: '.language-item', container: 'language-container' }
   ];
 
   var ENTRY_CONFIGS = {
@@ -127,6 +128,12 @@
         ['.qualification-number', 'number'], ['.qualification-issuer', 'issuer'],
         ['.qualification-valid-from', 'validFrom'], ['.qualification-valid-until', 'validUntil'],
         ['.qualification-scope', 'scope']
+      ]
+    },
+    languages: {
+      container: 'language-container', itemClass: 'language-item', addButton: 'add-language',
+      fields: [
+        ['.language-name', 'name'], ['.language-level', 'level'], ['.language-certificate', 'certificate']
       ]
     }
   };
@@ -536,7 +543,7 @@
       features: { skillStyle: '', dateStyle: '', experienceLayout: '' },
       fullname: '', age: '', politicalStatus: '', phone: '', email: '', jobIntention: '',
       address: '', website: '', avatar: null, education: [], experience: [], projects: [],
-      campus: [], research: [], papers: [], patents: [], copyrights: [], qualifications: [], skills: '', honors: '',
+      campus: [], research: [], papers: [], patents: [], copyrights: [], qualifications: [], languages: [], skills: '', honors: '',
       certificates: '', selfIntro: ''
     };
   }
@@ -575,8 +582,12 @@
     prototypes.certificates = document.querySelector('.cert-item').cloneNode(true);
     var qualificationItem = document.querySelector('.qualification-item');
     if (qualificationItem) prototypes.qualifications = qualificationItem.cloneNode(true);
+    var languageItem = document.querySelector('.language-item');
+    if (languageItem) prototypes.languages = languageItem.cloneNode(true);
     var qualificationPrototype = $('qualification-prototype');
     if (qualificationPrototype) qualificationPrototype.remove();
+    var languagePrototype = $('language-prototype');
+    if (languagePrototype) languagePrototype.remove();
     var researchPrototype = $('research-prototype');
     if (researchPrototype) researchPrototype.remove();
   }
@@ -2506,6 +2517,7 @@
       patents: readEntries('patents'),
       copyrights: readEntries('copyrights'),
       qualifications: readEntries('qualifications'),
+      languages: readEntries('languages'),
       skills: readChipValues('skills').join(', '),
       honors: readChipValues('honors').join('\n'),
       certificates: readChipValues('certificates').join('\n'),
@@ -2563,7 +2575,7 @@
     if (!data) return true;
     if (data.features == null || data.pagePlan == null || data.style == null || data.display == null) return true;
     if (!Array.isArray(data.sectionOrder)) return true;
-    return ['education', 'experience', 'projects', 'campus', 'research', 'papers', 'patents', 'copyrights', 'qualifications'].some(function(key) {
+    return ['education', 'experience', 'projects', 'campus', 'research', 'papers', 'patents', 'copyrights', 'qualifications', 'languages'].some(function(key) {
       return !Array.isArray(data[key]);
     });
   }
@@ -4051,6 +4063,7 @@
     fillEntries('patents', data.patents);
     fillEntries('copyrights', data.copyrights);
     fillEntries('qualifications', data.qualifications);
+    fillEntries('languages', data.languages);
     fillChips('skills', data.skills, /[,，、;；\n]/);
     fillChips('honors', data.honors, /\r?\n/);
     fillChips('certificates', data.certificates, /\r?\n/);

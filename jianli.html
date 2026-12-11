@@ -1686,6 +1686,42 @@
       </div>
 
       <div class="bg-white rounded-xl shadow-sm p-6 mb-6">
+        <h2 class="text-xl font-semibold mb-1 flex items-center">
+          <i class="fa fa-language text-primary mr-2"></i>语言能力
+        </h2>
+        <p class="text-xs text-gray-500 mb-4">点击「添加语言」逐条添加；没有语言能力可以留空，不会输出空板块。</p>
+        <div id="language-container"></div>
+        <div class="flex justify-end mt-2">
+          <button id="add-language" class="text-primary text-sm flex items-center hover:text-primary/80 transition-colors">
+            <i class="fa fa-plus-circle mr-1"></i> 添加语言
+          </button>
+        </div>
+        <div id="language-prototype" class="hidden">
+          <div class="language-item border border-gray-200 rounded-lg p-4 mb-3">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">语言</label>
+                <input type="text" class="language-name w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="例如：英语">
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">水平 / 等级</label>
+                <input type="text" class="language-level w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="例如：CET-6 / 流利">
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">证书 / 分数</label>
+                <input type="text" class="language-certificate w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="例如：580 / IELTS 7.0">
+              </div>
+            </div>
+            <div class="flex justify-end mt-2">
+              <button class="remove-item text-red-500 text-sm flex items-center hover:text-red-700 transition-colors">
+                <i class="fa fa-trash-o mr-1"></i> 删除
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-xl shadow-sm p-6 mb-6">
         <h2 class="text-xl font-semibold mb-4 flex items-center">
           <i class="fa fa-comment text-primary mr-2"></i>自我评价
         </h2>

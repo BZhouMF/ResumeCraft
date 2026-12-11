@@ -10,6 +10,7 @@
   var SECTION_TITLES = {
     education: '教育背景',
     skills: '专业技能',
+    languages: '语言能力',
     experience: '实习工作经历',
     projects: '项目经历',
     research: '科研基金与会议',
@@ -27,6 +28,7 @@
   var SECTION_TITLES_EN = {
     education: 'Education',
     skills: 'Skills',
+    languages: 'Languages',
     experience: 'Experience',
     projects: 'Projects',
     research: 'Research Funding & Conferences',
@@ -60,6 +62,7 @@
       patentFallback: '专利',
       copyrightFallback: '著作权',
       qualificationFallback: '执业资质',
+      languageFallback: '语言能力',
       qualificationNumberPrefix: '证书编号：',
       qualificationIssuerPrefix: '发证机构：',
       qualificationScopePrefix: '执业范围：',
@@ -91,6 +94,7 @@
       patentFallback: 'Patent',
       copyrightFallback: 'Copyright',
       qualificationFallback: 'Professional License',
+      languageFallback: 'Language',
       qualificationNumberPrefix: 'License no.: ',
       qualificationIssuerPrefix: 'Issued by: ',
       qualificationScopePrefix: 'Scope: ',
@@ -161,7 +165,7 @@
   }
 
   var DEFAULT_LAYOUT = {
-    main: ['education', 'skills', 'experience', 'projects', 'research', 'campus', 'papers', 'patents', 'copyrights'],
+    main: ['education', 'skills', 'languages', 'experience', 'projects', 'research', 'campus', 'papers', 'patents', 'copyrights'],
     sidebar: ['honors', 'certificates', 'selfIntro']
   };
 
@@ -481,6 +485,7 @@
       patents: normalizeList(source.patents, ['name', 'number', 'date', 'type', 'status', 'inventorOrder']),
       copyrights: normalizeList(source.copyrights, ['name', 'number', 'date']),
       qualifications: normalizeQualifications(source.qualifications),
+      languages: normalizeList(source.languages, ['name', 'level', 'certificate']),
       skills: text(source.skills),
       honors: text(source.honors),
       certificates: text(source.certificates),
@@ -663,6 +668,22 @@
         chipStyle: (features && features.skillStyle) || '',
         splittable: true
       }));
+      return blocks;
+    }
+
+    if (sectionId === 'languages') {
+      records = data.languages;
+      if (!records.length) return blocks;
+      blocks.push(sectionBlock(sectionId, 'main'));
+      records.forEach(function(record, index) {
+        var id = sectionId + ':' + index;
+        var meta = [record.level, record.certificate].filter(Boolean).join(' · ');
+        blocks.push(block(id + ':header', 'entry', 'main', {
+          groupId: id,
+          title: record.name || T.languageFallback,
+          subtitle: meta
+        }));
+      });
       return blocks;
     }
 
