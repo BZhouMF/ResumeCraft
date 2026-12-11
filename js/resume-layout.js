@@ -675,6 +675,19 @@
       records = data.languages;
       if (!records.length) return blocks;
       blocks.push(sectionBlock(sectionId, 'main'));
+      if (records.length >= 5) {
+        var languageItems = records.map(function(record) {
+          return [record.name || T.languageFallback, record.level, record.certificate].filter(Boolean).join(' · ');
+        });
+        blocks.push(block('languages:chips', 'chips', 'main', {
+          groupId: 'languages',
+          contextLabel: sectionTitles(activeLang).languages,
+          items: languageItems,
+          chipStyle: 'columns',
+          splittable: true
+        }));
+        return blocks;
+      }
       records.forEach(function(record, index) {
         var id = sectionId + ':' + index;
         var lineText = [record.name || T.languageFallback, record.level, record.certificate].filter(Boolean).join(' · ');

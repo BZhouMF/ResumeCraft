@@ -57,7 +57,7 @@ const fixture = {
       data: baseData({ fullname: '语言能力对照', languages: [], skills: '' })
     },
     {
-      id: 'lang-3', name: '多语言能力测试稿', templateId: '1',
+      id: 'lang-3', name: '多语言能力测试稿', templateId: '6',
       createdAt: now, updatedAt: now, pageCount: 1, pinned: false,
       data: baseData({
         fullname: '多语言能力测试',
@@ -67,7 +67,11 @@ const fixture = {
           { name: '法语', level: 'B2', certificate: 'DELF B2' },
           { name: '德语', level: 'B1', certificate: 'Goethe B1' },
           { name: '西班牙语', level: 'A2', certificate: 'DELE A2' },
-          { name: '韩语', level: 'TOPIK 4', certificate: 'TOPIK 4' }
+          { name: '韩语', level: 'TOPIK 4', certificate: 'TOPIK 4' },
+          { name: '俄语', level: 'B1', certificate: 'TORFL-1' },
+          { name: '意大利语', level: 'A2', certificate: 'CILS A2' },
+          { name: '葡萄牙语', level: 'A1', certificate: 'CAPLE A1' },
+          { name: '粤语', level: '母语', certificate: '' }
         ]
       })
     }
@@ -412,6 +416,20 @@ try {
   await evaluate(`document.getElementById('language-container').scrollIntoView({ block: 'center' }); true`, false);
   await sleep(500);
   await screenshot('05-多语言紧凑.png');
+
+  const templatePageAudit = await evaluate(`(async function () {
+    var data = ${JSON.stringify(fixture.manuscripts[2].data)};
+    var list = window.templateRegistry || [];
+    var results = [];
+    for (var i = 0; i < list.length; i++) {
+      var render = await window.ResumeLayout.renderResume({ data: data, templateId: list[i].id });
+      results.push({ id: list[i].id, pages: render.pages.length, warnings: (render.warnings || []).length });
+    }
+    return results;
+  })()`, true);
+  record('10 条语言在 14 套模板均保持单页且无排版警告',
+    templatePageAudit.length === 14 && templatePageAudit.every(function (item) { return item.pages === 1 && item.warnings === 0; }),
+    JSON.stringify(templatePageAudit));
 
   record('运行期间无 JavaScript 异常', consoleErrors.length === 0, consoleErrors.slice(0, 3).join(' | '));
 
