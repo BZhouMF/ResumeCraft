@@ -346,9 +346,14 @@
     #avatar-preview-container { width: 92px !important; height: 92px !important; border-width: 1.5px; }
     #avatar-preview-container i { font-size: 19px; margin-bottom: 5px; }
     #avatar-preview-container span { font-size: 11px; line-height: 15px; }
-    #form-panel .education-item, #form-panel .experience-item, #form-panel .project-item, #form-panel .campus-item, #form-panel .paper-item, #form-panel .patent-item, #form-panel .copyright-item {
+    #form-panel .education-item, #form-panel .experience-item, #form-panel .project-item, #form-panel .campus-item, #form-panel .paper-item, #form-panel .patent-item, #form-panel .copyright-item, #form-panel .language-item {
       border: 1px solid #EBEEF2; border-radius: 9px; padding: 11px; margin-bottom: 9px; background: #FCFCFD;
     }
+    #form-panel .language-item { position: relative; }
+    #form-panel .language-item .remove-item { position: absolute; right: 8px; top: 7px; padding: 2px; color: #B7BEC8; }
+    #form-panel .language-item .remove-item:hover { color: #DC2626; }
+    #form-panel .language-item .remove-item i { margin-right: 3px; }
+    #form-panel .language-item .entry-tools { margin-bottom: 7px; }
     #form-panel .entry-tools { display: flex; align-items: center; gap: 3px; margin: -2px 0 8px; color: #94A3B8; }
     #form-panel .entry-tools button { display: inline-flex; align-items: center; justify-content: center; border: 0; background: transparent; color: #94A3B8; border-radius: 6px; transition: background .16s ease, color .16s ease, opacity .16s ease; }
     #form-panel .entry-drag-handle { width: 27px; height: 23px; cursor: grab; }
@@ -1712,11 +1717,9 @@
                 <input type="text" class="language-certificate w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="例如：580 / IELTS 7.0">
               </div>
             </div>
-            <div class="flex justify-end mt-2">
-              <button class="remove-item text-red-500 text-sm flex items-center hover:text-red-700 transition-colors">
-                <i class="fa fa-trash-o mr-1"></i> 删除
-              </button>
-            </div>
+            <button class="remove-item text-red-500 text-sm flex items-center hover:text-red-700 transition-colors" type="button" title="删除" aria-label="删除">
+              <i class="fa fa-trash-o mr-1"></i> 删除
+            </button>
           </div>
         </div>
       </div>

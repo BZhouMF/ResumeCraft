@@ -55,6 +55,21 @@ const fixture = {
       id: 'lang-2', name: '语言能力对照稿', templateId: '1',
       createdAt: now, updatedAt: now, pageCount: 1, pinned: false,
       data: baseData({ fullname: '语言能力对照', languages: [], skills: '' })
+    },
+    {
+      id: 'lang-3', name: '多语言能力测试稿', templateId: '1',
+      createdAt: now, updatedAt: now, pageCount: 1, pinned: false,
+      data: baseData({
+        fullname: '多语言能力测试',
+        languages: [
+          { name: '英语', level: 'CET-6', certificate: '580' },
+          { name: '日语', level: 'N2', certificate: '120' },
+          { name: '法语', level: 'B2', certificate: 'DELF B2' },
+          { name: '德语', level: 'B1', certificate: 'Goethe B1' },
+          { name: '西班牙语', level: 'A2', certificate: 'DELE A2' },
+          { name: '韩语', level: 'TOPIK 4', certificate: 'TOPIK 4' }
+        ]
+      })
     }
   ]
 };
@@ -391,6 +406,12 @@ try {
   await evaluate(`document.getElementById('preview-canvas').scrollIntoView({ block: 'center' }); true`, false);
   await sleep(500);
   await screenshot('02-语言能力预览.png');
+
+  await switchTo('多语言能力测试稿');
+  await sleep(900);
+  await evaluate(`document.getElementById('language-container').scrollIntoView({ block: 'center' }); true`, false);
+  await sleep(500);
+  await screenshot('05-多语言紧凑.png');
 
   record('运行期间无 JavaScript 异常', consoleErrors.length === 0, consoleErrors.slice(0, 3).join(' | '));
 

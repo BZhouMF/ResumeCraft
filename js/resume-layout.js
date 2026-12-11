@@ -677,11 +677,13 @@
       blocks.push(sectionBlock(sectionId, 'main'));
       records.forEach(function(record, index) {
         var id = sectionId + ':' + index;
-        var meta = [record.level, record.certificate].filter(Boolean).join(' · ');
-        blocks.push(block(id + ':header', 'entry', 'main', {
+        var lineText = [record.name || T.languageFallback, record.level, record.certificate].filter(Boolean).join(' · ');
+        blocks.push(block(id + ':line', 'bullet', 'main', {
           groupId: id,
-          title: record.name || T.languageFallback,
-          subtitle: meta
+          contextLabel: sectionTitles(activeLang).languages,
+          text: lineText,
+          muted: true,
+          splittable: true
         }));
       });
       return blocks;
