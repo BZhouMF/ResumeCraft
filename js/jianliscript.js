@@ -11,7 +11,7 @@
   var AVATAR_KEY_PREFIX = 'resumecraft.avatar.';
   var DRAFT_KEYS = [
     'display', 'sectionOrder', 'style', 'pagePlan', 'features', 'fullname', 'age', 'politicalStatus', 'phone', 'email', 'jobIntention',
-    'address', 'website', 'avatar', 'education', 'experience', 'projects',
+    'address', 'website', 'academicHomepage', 'avatar', 'education', 'experience', 'projects',
     'campus', 'research', 'papers', 'patents', 'copyrights', 'qualifications', 'languages', 'skills', 'skillDetails', 'honors',
     'certificates', 'certificateDetails', 'selfIntro'
   ];
@@ -42,11 +42,12 @@
     phone: 'contact',
     email: 'contact',
     website: 'contact',
+    'academic-homepage': 'contact',
     address: 'contact'
   };
   var BASIC_SECTION_FIELD_IDS = {
     profile: ['fullname', 'age', 'political-status', 'job-intention'],
-    contact: ['phone', 'email', 'website', 'address']
+    contact: ['phone', 'email', 'website', 'academic-homepage', 'address']
   };
   var FORM_ITEM_SECTIONS = [
     { section: 'education', selector: '.education-item', container: 'education-container' },
@@ -105,7 +106,8 @@
       container: 'paper-container', itemClass: 'paper-item', addButton: 'add-paper',
       fields: [
         ['.paper-title', 'title'], ['.paper-journal', 'journal'], ['.paper-date', 'date'],
-        ['.paper-author-order', 'authorOrder'], ['.paper-index-type', 'indexType'], ['.paper-doi', 'doi']
+        ['.paper-author-order', 'authorOrder'], ['.paper-index-type', 'indexType'], ['.paper-doi', 'doi'],
+        ['.paper-citation', 'citation'], ['.paper-partition', 'partition'], ['.paper-impact-factor', 'impactFactor']
       ]
     },
     patents: {
@@ -544,7 +546,7 @@
       pagePlan: { mode: 'auto', fitScale: null },
       features: { skillStyle: '', dateStyle: '', experienceLayout: '' },
       fullname: '', age: '', politicalStatus: '', phone: '', email: '', jobIntention: '',
-      address: '', website: '', avatar: null, education: [], experience: [], projects: [],
+      address: '', website: '', academicHomepage: '', avatar: null, education: [], experience: [], projects: [],
       campus: [], research: [], papers: [], patents: [], copyrights: [], qualifications: [], languages: [], skills: '', skillDetails: [], honors: '',
       certificates: '', certificateDetails: [], selfIntro: ''
     };
@@ -1329,6 +1331,10 @@
         input.value = value === undefined || value === null ? '' : String(value);
       });
       if (kind === 'projects') fillProjectExtras(item, record);
+      if (kind === 'papers') {
+        var corresponding = item.querySelector('.paper-corresponding');
+        if (corresponding) corresponding.checked = record && record.corresponding === true;
+      }
       syncDateInputs(item);
       container.appendChild(item);
     });
@@ -1352,6 +1358,10 @@
         record.images = readProjectImages(item);
         record.links = readProjectLinks(item);
         if (record.images.length || record.links.length) hasValue = true;
+      }
+      if (kind === 'papers') {
+        var corresponding = item.querySelector('.paper-corresponding');
+        record.corresponding = Boolean(corresponding && corresponding.checked);
       }
       if (kind === 'qualifications') {
         var permanent = item.querySelector('.qualification-permanent');
@@ -2698,6 +2708,7 @@
       jobIntention: fieldValue('job-intention'),
       address: fieldValue('address'),
       website: fieldValue('website'),
+      academicHomepage: fieldValue('academic-homepage'),
       avatar: $('avatar-preview').classList.contains('hidden') ? null : $('avatar-preview').getAttribute('src'),
       education: readEntries('education'),
       experience: readEntries('experience'),
@@ -4246,6 +4257,7 @@
     setFieldValue('job-intention', data.jobIntention);
     setFieldValue('address', data.address);
     setFieldValue('website', data.website);
+    setFieldValue('academic-homepage', data.academicHomepage);
     setFieldValue('self-intro', data.selfIntro);
     setAvatar(data.avatar);
 

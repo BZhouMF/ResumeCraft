@@ -1,6 +1,6 @@
 # ResumeCraft 测试
 
-三十一个入口都使用本机无头 Chrome，不依赖开发服务器：
+三十二个入口都使用本机无头 Chrome，不依赖开发服务器：
 
 ```powershell
 node tests/run-layout-tests.mjs
@@ -22,6 +22,7 @@ node tests/run-qualification-tests.mjs
 node tests/run-language-tests.mjs
 node tests/run-skill-detail-tests.mjs
 node tests/run-certificate-detail-tests.mjs
+node tests/run-paper-detail-tests.mjs
 node tests/run-research-tests.mjs
 node tests/run-page-plan-tests.mjs
 node tests/run-validation-tests.mjs
@@ -61,6 +62,8 @@ node tests/run-jd-match-tests.mjs
 `run-skill-detail-tests.mjs` 覆盖 D2「技能分类与熟练度」（12 项）：导入 4 条带详情的技能稿后，表单仍是 4 行紧凑 chip，「详情」默认收起，预览显示「前端 · Vue · 熟练」「前端 · React · 掌握」「语言 · TypeScript · 熟练」「后端 · Node.js · 了解」；点第一条「详情」展开分类与熟练度并回填原值，修改为「前端开发 / 精通」后预览即时更新；点「添加专业技能」新增 Python，填写「后端 / 熟练」后预览同步；导出 JSON 同时保留旧 `data.skills` 字符串和新的 `data.skillDetails[]`，且详情顺序与技能顺序一致；把第一条下移后详情跟随条目移动，预览顺序同步；切到没有 `skillDetails` 的旧稿仍按简单技能字符串渲染，不显示分类或熟练度；英文界面「详情」变 `Details`、熟练度变 `Expert / Proficient / Familiar / Basic`，预览用英文等级；390px 窄屏展开详情后分类和熟练度两列纵向堆叠、无横向溢出；另用 4 条和 12 条带详情技能逐套渲染 14 套模板，全部 1 页 / 0 排版警告；0 个 JS 异常。脚本会留五张验收截图：`test-img/技能详情/01-技能详情表单.png`、`02-技能详情展开.png`、`03-技能详情预览.png`、`04-英文技能详情.png`、`05-移动端技能详情.png`；另附压力截图 `06-十二条技能单页.png`（12 条详情技能在模板 6 仍为单页）。
 
 `run-certificate-detail-tests.mjs` 覆盖 D11「证书结构化信息」（14 项）：导入 4 条带详情的证书稿后，表单仍是 4 行紧凑 chip，「详情」默认收起，预览显示「CET-6 · 教育部考试中心 · 2023」等，证书编号不出现；点第一条「详情」展开带可见标签的发证机构、证书编号、发证年份并回填原值；点年份输入框后浮层只显示年份、隐藏月份，选择 2024 后写回 `YYYY`，修改机构后预览即时更新；点「添加技能证书」新增一条，填写名称、机构、编号、年份后预览出现新标签；导出 JSON 同时保留旧 `certificates` 字符串和新的 `certificateDetails[]`，编号仍只存档；把第一条下移后详情跟随条目移动；切到没有 `certificateDetails` 的旧稿仍按简单证书字符串渲染；英文界面「详情」变 `Details`，字段标签与占位变为 `Issuing authority` / `Certificate no. (optional)` / `Year issued`；390px 窄屏详情单列且无横向溢出；另用 4 条和 12 条带详情证书逐套渲染 14 套模板，全部 1 页 / 0 排版警告；在工作台打开 12 条证书稿仍为 1 页；0 个 JS 异常。脚本会留六张验收截图：`test-img/证书详情/01-证书详情表单.png`、`02-证书详情展开.png`、`03-证书详情预览.png`、`04-英文证书详情.png`、`05-移动端证书详情.png`、`06-十二条证书单页.png`。
+
+`run-paper-detail-tests.mjs` 覆盖 D7「论文信息完整化」（11 项）：导入 4 篇带引用格式、期刊分区、影响因子和通讯作者的论文稿后，模板 11 预览显示「引用：…」「中科院1区」「IF 10.7」「通讯作者」与「学术主页」；作者排序已经写「通讯作者」时不重复追加；修改引用格式、分区、影响因子和学术主页后预览同步；新增论文并填写新增字段后出现第 5 条；导出 JSON 的 `papers[]` 保存 `citation` / `partition` / `impactFactor` / `corresponding`，基本信息保存 `academicHomepage`；切到没有新字段的旧稿不出现空引用、空分区或空通讯作者；英文界面显示 `Citation` / `Journal quartile` / `Impact factor` / `Corresponding author` / `Academic homepage`；390px 窄屏引用输入框与学术主页不横向溢出；另用 4 篇和 8 篇带引用格式的论文逐套渲染 14 套模板，全部 1 页 / 0 排版警告，在工作台打开 8 篇论文稿仍为 1 页；0 个 JS 异常。脚本会留五张验收截图：`test-img/论文详情/01-论文详情表单.png`、`02-论文详情预览.png`、`03-英文论文详情.png`、`04-移动端论文详情.png`、`05-八篇论文单页.png`。
 
 `run-validation-tests.mjs` 覆盖 E3「日期选择与非阻断校验」（15 项）：新建表单日期默认为空且不产生提示；点击只读日期输入打开年月选择浮层，年份范围含当前年 +10 到 1950、月份 01–12，选择后写回 `YYYY-MM` 并自动关闭；日期允许完全留空，结束日期的浮层内有「至今」按钮，点一次写回「至今」、再点一次取消；结束早于开始显示黄色提示且仍可继续填写其他字段，修正后提示与顶部汇总自动清除；同校同专业同日期显示重复提示，工作经历时间重叠显示确认提示；顶部汇总显示待确认数量，点「查看」会滚动到第一条提示；导出 JSON 保留选择结果；英文界面提示、`Present` 标签与年月占位同步翻译；0 个 JS 异常。脚本会留五张验收截图：`test-img/日期校验/00-年月选择器.png`、`01-日期选择与倒置提示.png`、`02-重复与时间重叠.png`、`03-英文校验提示.png`、`04-至今按钮.png`。
 

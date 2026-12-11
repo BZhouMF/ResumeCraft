@@ -59,6 +59,8 @@
       researchConferenceFallback: '学术会议',
       campusFallback: '校园经历',
       paperFallback: '论文',
+      paperCitationPrefix: '引用：',
+      correspondingAuthor: '通讯作者',
       patentFallback: '专利',
       copyrightFallback: '著作权',
       qualificationFallback: '执业资质',
@@ -71,6 +73,7 @@
       phone: '电话',
       email: '邮箱',
       website: '网站',
+      academicHomepage: '学术主页',
       address: '地址',
       skillLevels: { expert: '精通', proficient: '熟练', familiar: '掌握', basic: '了解' },
       rangeSeparator: ' - '
@@ -92,6 +95,8 @@
       researchConferenceFallback: 'Academic conference',
       campusFallback: 'Campus Experience',
       paperFallback: 'Publication',
+      paperCitationPrefix: 'Citation: ',
+      correspondingAuthor: 'Corresponding author',
       patentFallback: 'Patent',
       copyrightFallback: 'Copyright',
       qualificationFallback: 'Professional License',
@@ -104,6 +109,7 @@
       phone: 'Phone',
       email: 'Email',
       website: 'Website',
+      academicHomepage: 'Academic homepage',
       address: 'Address',
       skillLevels: { expert: 'Expert', proficient: 'Proficient', familiar: 'Familiar', basic: 'Basic' },
       rangeSeparator: ' – '
@@ -191,6 +197,32 @@
       })
       .filter(function(record) {
         return fields.some(function(field) { return hasText(record[field]); });
+      });
+  }
+
+  function normalizePapers(input) {
+    if (!Array.isArray(input)) return [];
+    return input
+      .map(function(record) {
+        var source = record || {};
+        var normalized = {
+          title: text(source.title),
+          journal: text(source.journal),
+          date: text(source.date),
+          authorOrder: text(source.authorOrder),
+          indexType: text(source.indexType),
+          doi: text(source.doi),
+          citation: text(source.citation),
+          partition: text(source.partition),
+          impactFactor: text(source.impactFactor),
+          corresponding: source.corresponding === true || source.corresponding === 'true' || source.corresponding === 1 || source.corresponding === '1'
+        };
+        return normalized;
+      })
+      .filter(function(record) {
+        return ['title', 'journal', 'date', 'authorOrder', 'indexType', 'doi', 'citation', 'partition', 'impactFactor'].some(function(field) {
+          return hasText(record[field]);
+        });
       });
   }
 
@@ -564,13 +596,14 @@
       jobIntention: text(source.jobIntention),
       address: text(source.address),
       website: text(source.website),
+      academicHomepage: text(source.academicHomepage),
       avatar: text(source.avatar),
       education: normalizeList(source.education, ['start', 'end', 'school', 'major', 'gpa', 'rank', 'courses', 'courseGrades']),
       experience: normalizeList(source.experience, ['start', 'end', 'company', 'position', 'description', 'teamSize', 'reportsTo', 'budget', 'revenue']),
       projects: normalizeProjects(source.projects),
       campus: normalizeList(source.campus, ['name', 'start', 'end', 'role', 'description']),
       research: normalizeResearch(source.research),
-      papers: normalizeList(source.papers, ['title', 'journal', 'date', 'authorOrder', 'indexType', 'doi']),
+      papers: normalizePapers(source.papers),
       patents: normalizeList(source.patents, ['name', 'number', 'date', 'type', 'status', 'inventorOrder']),
       copyrights: normalizeList(source.copyrights, ['name', 'number', 'date']),
       qualifications: normalizeQualifications(source.qualifications),
@@ -911,13 +944,33 @@
       blocks.push(sectionBlock(sectionId, 'main'));
       records.forEach(function(record, index) {
         var id = sectionId + ':' + index;
-        var meta = [record.journal, formatDate(record.date, activeLang), record.authorOrder, record.indexType].filter(Boolean).join(' · ');
+        var metaParts = [
+          record.journal,
+          formatDate(record.date, activeLang),
+          record.partition,
+          record.impactFactor ? 'IF ' + record.impactFactor : '',
+          record.authorOrder,
+          record.indexType
+        ];
+        if (record.corresponding && !/通讯|corresponding/i.test(record.authorOrder || '')) {
+          metaParts.push(T.correspondingAuthor);
+        }
+        var meta = metaParts.filter(Boolean).join(' · ');
         blocks.push(block(id + ':header', 'entry', 'main', {
           groupId: id,
           title: record.title || T.paperFallback,
           subtitle: meta,
-          keepWithNext: Boolean(record.doi)
+          keepWithNext: Boolean(record.citation || record.doi)
         }));
+        if (record.citation) {
+          blocks.push(block(id + ':citation', 'paragraph', 'main', {
+            groupId: id,
+            text: T.paperCitationPrefix + record.citation,
+            contextLabel: record.title,
+            splittable: true,
+            muted: true
+          }));
+        }
         if (record.doi) {
           blocks.push(block(id + ':link', 'link', 'main', {
             groupId: id,
@@ -1131,6 +1184,7 @@
       data.phone ? { label: T.phone, kind: 'phone', value: data.phone } : null,
       data.email ? { label: T.email, kind: 'email', value: data.email } : null,
       data.website ? { label: T.website, kind: 'website', value: data.website, link: true } : null,
+      data.academicHomepage ? { label: T.academicHomepage, kind: 'website', value: data.academicHomepage, link: true } : null,
       data.address ? { label: T.address, kind: 'address', value: data.address } : null
     ].filter(Boolean);
     if (contactItems.length) {
