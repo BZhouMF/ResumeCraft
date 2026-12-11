@@ -1,6 +1,6 @@
 # ResumeCraft 测试
 
-二十九个入口都使用本机无头 Chrome，不依赖开发服务器：
+三十个入口都使用本机无头 Chrome，不依赖开发服务器：
 
 ```powershell
 node tests/run-layout-tests.mjs
@@ -20,6 +20,7 @@ node tests/run-education-fields-tests.mjs
 node tests/run-management-scope-tests.mjs
 node tests/run-qualification-tests.mjs
 node tests/run-language-tests.mjs
+node tests/run-skill-detail-tests.mjs
 node tests/run-research-tests.mjs
 node tests/run-page-plan-tests.mjs
 node tests/run-validation-tests.mjs
@@ -55,6 +56,8 @@ node tests/run-jd-match-tests.mjs
 `run-qualification-tests.mjs` 覆盖 D5「执业资质结构化字段」（13 项）：构造带 `name` / `title` / `number` / `issuer` / `validFrom` / `validUntil` / `permanent` / `scope` 的资质，逐套渲染 14 套模板并断言「医师执业证书」「主治医师」「证书编号」「发证机构」「有效期」「执业范围」都出现；空字段不产生空行，勾选「长期有效」后日期位显示「长期有效」且有效期输入禁用；表单默认无空白条目，点击「添加执业资质」后出现完整 2×2 条目，录入后预览同步；预览标题和执业范围分别点回 `qualification-name` / `qualification-scope`；删除最后一条后回到空状态；导出 JSON 保存全部资质字段；英文界面显示 `Certificates & Licenses` / `License no.` / `Scope`，表单标签同步翻译；旧稿或空数组不产生空板块；0 个 JS 异常。脚本会留两张验收截图：`test-img/执业资质/01-表单与预览.png` 与 `02-预览100.png`。
 
 `run-language-tests.mjs` 覆盖 D9「语言能力」（14 项）：导入语言稿后表单出现两条语言卡和预览「语言能力」板块，显示「英语 CET-6 · 580」「日语 N2 · 120」；没有语言数据的稿件不输出空板块；点击「添加语言」追加空白条目并聚焦语言输入，填写后预览同步；把语言板块拖到栏目顺序首位后，主栏第一个内容板块变为「语言能力」；切换稿件不串语言数据，切回恢复；导出 JSON 的 `data.languages` 保存 `name` / `level` / `certificate`；英文界面显示 `Languages`、`Language`、`Level`、`Certificate` 与英文表单标签；390px 下语言卡片三列字段纵向堆叠、无横向溢出；聚焦语言字段时预览能定位并高亮 `languages:0`；另用 10 条语言逐套渲染 14 套模板，断言全部 1 页、0 排版警告，覆盖此前会分页的杂志衬线模板；0 个 JS 异常。测试夹具带一份十语言稿件，用于生成多条时预览标签流与表单紧凑截图。脚本会留五张验收截图：`test-img/语言能力/01-语言能力表单.png`、`02-语言能力预览.png`、`03-英文语言能力.png`、`04-移动端语言能力.png`、`05-多语言紧凑.png`。
+
+`run-skill-detail-tests.mjs` 覆盖 D2「技能分类与熟练度」（12 项）：导入 4 条带详情的技能稿后，表单仍是 4 行紧凑 chip，「详情」默认收起，预览显示「前端 · Vue · 熟练」「前端 · React · 掌握」「语言 · TypeScript · 熟练」「后端 · Node.js · 了解」；点第一条「详情」展开分类与熟练度并回填原值，修改为「前端开发 / 精通」后预览即时更新；点「添加专业技能」新增 Python，填写「后端 / 熟练」后预览同步；导出 JSON 同时保留旧 `data.skills` 字符串和新的 `data.skillDetails[]`，且详情顺序与技能顺序一致；把第一条下移后详情跟随条目移动，预览顺序同步；切到没有 `skillDetails` 的旧稿仍按简单技能字符串渲染，不显示分类或熟练度；英文界面「详情」变 `Details`、熟练度变 `Expert / Proficient / Familiar / Basic`，预览用英文等级；390px 窄屏展开详情后分类和熟练度两列纵向堆叠、无横向溢出；另用 4 条和 12 条带详情技能逐套渲染 14 套模板，全部 1 页 / 0 排版警告；0 个 JS 异常。脚本会留五张验收截图：`test-img/技能详情/01-技能详情表单.png`、`02-技能详情展开.png`、`03-技能详情预览.png`、`04-英文技能详情.png`、`05-移动端技能详情.png`；另附压力截图 `06-十二条技能单页.png`（12 条详情技能在模板 6 仍为单页）。
 
 `run-validation-tests.mjs` 覆盖 E3「日期选择与非阻断校验」（15 项）：新建表单日期默认为空且不产生提示；点击只读日期输入打开年月选择浮层，年份范围含当前年 +10 到 1950、月份 01–12，选择后写回 `YYYY-MM` 并自动关闭；日期允许完全留空，结束日期的浮层内有「至今」按钮，点一次写回「至今」、再点一次取消；结束早于开始显示黄色提示且仍可继续填写其他字段，修正后提示与顶部汇总自动清除；同校同专业同日期显示重复提示，工作经历时间重叠显示确认提示；顶部汇总显示待确认数量，点「查看」会滚动到第一条提示；导出 JSON 保留选择结果；英文界面提示、`Present` 标签与年月占位同步翻译；0 个 JS 异常。脚本会留五张验收截图：`test-img/日期校验/00-年月选择器.png`、`01-日期选择与倒置提示.png`、`02-重复与时间重叠.png`、`03-英文校验提示.png`、`04-至今按钮.png`。
 

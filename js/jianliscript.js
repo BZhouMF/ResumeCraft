@@ -12,7 +12,7 @@
   var DRAFT_KEYS = [
     'display', 'sectionOrder', 'style', 'pagePlan', 'features', 'fullname', 'age', 'politicalStatus', 'phone', 'email', 'jobIntention',
     'address', 'website', 'avatar', 'education', 'experience', 'projects',
-    'campus', 'research', 'papers', 'patents', 'copyrights', 'qualifications', 'languages', 'skills', 'honors',
+    'campus', 'research', 'papers', 'patents', 'copyrights', 'qualifications', 'languages', 'skills', 'skillDetails', 'honors',
     'certificates', 'selfIntro'
   ];
   var SIDEBAR_TEMPLATE_IDS = { '1': true, '3': true, '4': true, '7': true, '8': true, '12': true, '13': true };
@@ -143,6 +143,7 @@
     honors: { container: 'honors-container', itemClass: 'honor-item', inputClass: 'honor-input', removeClass: 'remove-honor' },
     certificates: { container: 'certificates-container', itemClass: 'cert-item', inputClass: 'cert-input', removeClass: 'remove-cert' }
   };
+  var SKILL_LEVEL_KEYS = { expert: true, proficient: true, familiar: true, basic: true };
 
   // E3 日期控件：所有日期仍写回原字段字符串，旧草稿、导出和排版层不需要迁移。
   var DATE_INPUT_SELECTORS = [
@@ -543,7 +544,7 @@
       features: { skillStyle: '', dateStyle: '', experienceLayout: '' },
       fullname: '', age: '', politicalStatus: '', phone: '', email: '', jobIntention: '',
       address: '', website: '', avatar: null, education: [], experience: [], projects: [],
-      campus: [], research: [], papers: [], patents: [], copyrights: [], qualifications: [], languages: [], skills: '', honors: '',
+      campus: [], research: [], papers: [], patents: [], copyrights: [], qualifications: [], languages: [], skills: '', skillDetails: [], honors: '',
       certificates: '', selfIntro: ''
     };
   }
@@ -1470,6 +1471,88 @@
       '<button type="button" class="chip-move-down" title="下移" aria-label="下移"><i class="fa fa-chevron-down" aria-hidden="true"></i></button>';
     item.insertBefore(tools, item.firstChild);
     if (translate !== false) localize(tools);
+    if (kind === 'skills') decorateSkillDetail(item);
+  }
+
+  // D2：技能详情默认收起，保留原来的紧凑 chip 列表；展开后才出现分类与熟练度。
+  function updateSkillDetailState(item) {
+    if (!item) return;
+    var toggle = item.querySelector('.skill-detail-toggle');
+    var category = item.querySelector('.skill-category');
+    var level = item.querySelector('.skill-level');
+    if (!toggle) return;
+    var hasValue = Boolean(
+      (category && String(category.value || '').trim()) ||
+      (level && String(level.value || '').trim())
+    );
+    toggle.classList.toggle('has-value', hasValue);
+  }
+
+  function decorateSkillDetail(item) {
+    if (!item || item.getAttribute('data-skill-detail-bound') === '1') return;
+    var toggle = item.querySelector('.skill-detail-toggle');
+    var panel = item.querySelector('.skill-detail');
+    if (!toggle || !panel) return;
+    item.setAttribute('data-skill-detail-bound', '1');
+    toggle.addEventListener('click', function() {
+      var opening = panel.classList.contains('hidden');
+      panel.classList.toggle('hidden', !opening);
+      toggle.classList.toggle('is-open', opening);
+      toggle.setAttribute('aria-expanded', opening ? 'true' : 'false');
+      if (opening) {
+        var category = panel.querySelector('.skill-category');
+        if (category) {
+          try { category.focus({ preventScroll: true }); } catch (error) { category.focus(); }
+        }
+      }
+    });
+    ['input', 'change'].forEach(function(type) {
+      panel.addEventListener(type, function() {
+        updateSkillDetailState(item);
+        onFormMutation();
+      });
+    });
+    updateSkillDetailState(item);
+  }
+
+  function readSkillDetails() {
+    var details = [];
+    chipItems('skills').forEach(function(item) {
+      var input = item.querySelector('.skill-input');
+      var name = input ? String(input.value || '').trim() : '';
+      if (!name) return;
+      var category = item.querySelector('.skill-category');
+      var level = item.querySelector('.skill-level');
+      var levelValue = level ? String(level.value || '').trim() : '';
+      details.push({
+        name: name,
+        category: category ? String(category.value || '').trim() : '',
+        level: SKILL_LEVEL_KEYS[levelValue] ? levelValue : ''
+      });
+    });
+    return details;
+  }
+
+  function applySkillDetails(details) {
+    var list = Array.isArray(details) ? details : [];
+    chipItems('skills').forEach(function(item, index) {
+      var detail = list[index] && typeof list[index] === 'object' ? list[index] : {};
+      var category = item.querySelector('.skill-category');
+      var level = item.querySelector('.skill-level');
+      if (category) category.value = detail.category || '';
+      if (level) level.value = SKILL_LEVEL_KEYS[detail.level] ? detail.level : '';
+      updateSkillDetailState(item);
+    });
+  }
+
+  // 只导入/恢复了 skillDetails 而没有 skills 字符串时，仍能把技能填回表单。
+  function skillTextForForm(data) {
+    var value = text(data && data.skills);
+    if (value) return value;
+    if (Array.isArray(data && data.skillDetails)) {
+      return data.skillDetails.map(function(detail) { return text(detail && detail.name); }).filter(Boolean).join(', ');
+    }
+    return '';
   }
 
   function syncChipTools(kind) {
@@ -2519,6 +2602,7 @@
       qualifications: readEntries('qualifications'),
       languages: readEntries('languages'),
       skills: readChipValues('skills').join(', '),
+      skillDetails: readSkillDetails(),
       honors: readChipValues('honors').join('\n'),
       certificates: readChipValues('certificates').join('\n'),
       selfIntro: fieldValue('self-intro')
@@ -2575,6 +2659,7 @@
     if (!data) return true;
     if (data.features == null || data.pagePlan == null || data.style == null || data.display == null) return true;
     if (!Array.isArray(data.sectionOrder)) return true;
+    if (!Array.isArray(data.skillDetails)) return true;
     return ['education', 'experience', 'projects', 'campus', 'research', 'papers', 'patents', 'copyrights', 'qualifications', 'languages'].some(function(key) {
       return !Array.isArray(data[key]);
     });
@@ -4064,7 +4149,8 @@
     fillEntries('copyrights', data.copyrights);
     fillEntries('qualifications', data.qualifications);
     fillEntries('languages', data.languages);
-    fillChips('skills', data.skills, /[,，、;；\n]/);
+    fillChips('skills', skillTextForForm(data), /[,，、;；\n]/);
+    applySkillDetails(data.skillDetails);
     fillChips('honors', data.honors, /\r?\n/);
     fillChips('certificates', data.certificates, /\r?\n/);
     applyEntryMode(manuscript.entryMode);

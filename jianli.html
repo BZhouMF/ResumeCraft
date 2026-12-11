@@ -384,7 +384,19 @@
     #form-panel .remove-skill, #form-panel .remove-honor, #form-panel .remove-cert { color: #B7BEC8; padding: 6px; }
     #form-panel .remove-skill:hover, #form-panel .remove-honor:hover, #form-panel .remove-cert:hover { color: #DC2626; }
     #form-panel .skill-item, #form-panel .honor-item, #form-panel .cert-item { margin-bottom: 7px; gap: 6px; }
+    #form-panel .skill-item { flex-wrap: wrap; }
     #form-panel .skill-item input, #form-panel .honor-item input, #form-panel .cert-item input { flex: 1; }
+    #form-panel .skill-detail-toggle { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 3px; height: 30px; padding: 0 7px; border: 1px solid #E2E8F0; border-radius: 7px; background: #FFF; color: #64748B; font-size: 11.5px; transition: background .16s ease, color .16s ease, border-color .16s ease; }
+    #form-panel .skill-detail-toggle:hover { color: #165DFF; border-color: #BFD3FF; background: #EFF6FF; }
+    #form-panel .skill-detail-toggle.is-open { color: #165DFF; border-color: #BFD3FF; background: #EFF6FF; }
+    #form-panel .skill-detail-toggle::after { content: ''; width: 5px; height: 5px; margin-left: 1px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: translateY(-1px) rotate(45deg); transition: transform .16s ease; }
+    #form-panel .skill-detail-toggle.is-open::after { transform: translateY(1px) rotate(-135deg); }
+    #form-panel .skill-detail-toggle.has-value::before { content: ''; width: 5px; height: 5px; border-radius: 50%; background: #165DFF; }
+    #form-panel .skill-detail { flex: 1 0 100%; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: 6px; padding: 7px; border: 1px dashed #D8E0EA; border-radius: 8px; background: #F8FAFC; }
+    #form-panel .skill-detail.hidden { display: none; }
+    #form-panel .skill-detail input, #form-panel .skill-detail select { width: 100%; flex: none; min-width: 0; padding: 6px 9px; border: 1px solid #D6DEE8; border-radius: 7px; background: #FFF; color: #334155; font-size: 12px; line-height: 18px; }
+    #form-panel .skill-detail select { cursor: pointer; }
+    @media (max-width: 520px) { #form-panel .skill-detail { grid-template-columns: 1fr; } }
     #form-panel .md\:col-span-2.flex.justify-end { margin-top: 1px; }
     #form-panel button.text-primary { font-size: 12.5px; }
     #form-panel .management-toggle { font-size: 12px; }
@@ -1578,7 +1590,7 @@
         <h2 class="text-xl font-semibold mb-1 flex items-center">
           <i class="fa fa-star text-primary mr-2"></i>技能与证书
         </h2>
-        <p class="text-xs text-gray-500 mb-4">点击「添加专业技能」「添加荣誉证书」「添加技能证书」逐条添加；空行不会输出。</p>
+        <p class="text-xs text-gray-500 mb-4">点击「添加专业技能」「添加荣誉证书」「添加技能证书」逐条添加；技能右侧「详情」可标注分类与熟练度，空行不会输出。</p>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <!-- 专业技能 -->
           <div>
@@ -1586,9 +1598,22 @@
             <div id="skills-container">
               <div class="skill-item flex gap-2 mb-2">
                 <input type="text" class="skill-input flex-1 w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="例如：JavaScript">
+                <button type="button" class="skill-detail-toggle" aria-expanded="false" title="技能详情">
+                  <span>详情</span>
+                </button>
                 <button class="remove-skill text-red-500 hover:text-red-700 transition-colors p-2 hidden">
                   <i class="fa fa-trash-o"></i>
                 </button>
+                <div class="skill-detail hidden">
+                  <input type="text" class="skill-category" placeholder="分类，例如：前端" aria-label="分类">
+                  <select class="skill-level" aria-label="熟练度">
+                    <option value="">不标注</option>
+                    <option value="expert">精通</option>
+                    <option value="proficient">熟练</option>
+                    <option value="familiar">掌握</option>
+                    <option value="basic">了解</option>
+                  </select>
+                </div>
               </div>
             </div>
             <div class="flex justify-end mt-2">

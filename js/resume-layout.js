@@ -72,6 +72,7 @@
       email: '邮箱',
       website: '网站',
       address: '地址',
+      skillLevels: { expert: '精通', proficient: '熟练', familiar: '掌握', basic: '了解' },
       rangeSeparator: ' - '
     },
     en: {
@@ -104,6 +105,7 @@
       email: 'Email',
       website: 'Website',
       address: 'Address',
+      skillLevels: { expert: 'Expert', proficient: 'Proficient', familiar: 'Familiar', basic: 'Basic' },
       rangeSeparator: ' – '
     }
   };
@@ -190,6 +192,56 @@
       .filter(function(record) {
         return fields.some(function(field) { return hasText(record[field]); });
       });
+  }
+
+  // D2：技能详情与旧 skills 字符串并存。旧稿没有 skillDetails 时继续走原来的 chip 列表；
+  // 一旦有详情，就以详情顺序为准，并补齐只填了技能名的条目，避免丢技能。
+  function normalizeSkillLevel(value) {
+    var key = text(value).toLowerCase();
+    var aliases = {
+      expert: 'expert', '精通': 'expert',
+      proficient: 'proficient', '熟练': 'proficient',
+      familiar: 'familiar', '掌握': 'familiar',
+      basic: 'basic', '了解': 'basic'
+    };
+    return aliases[key] || '';
+  }
+
+  function splitSkillNames(value) {
+    return text(value).split(/[,，、;；\n]+/).map(text).filter(Boolean);
+  }
+
+  function normalizeSkillDetails(input, skillsValue) {
+    if (!Array.isArray(input) || !input.length) return [];
+    var rows = normalizeList(input, ['name', 'category', 'level']);
+    var names = splitSkillNames(skillsValue);
+    var details = [];
+    var count = Math.max(rows.length, names.length);
+    for (var i = 0; i < count; i += 1) {
+      var row = rows[i] || {};
+      var name = text(row.name) || names[i] || '';
+      if (!name) continue;
+      details.push({
+        name: name,
+        category: text(row.category),
+        level: normalizeSkillLevel(row.level)
+      });
+    }
+    return details;
+  }
+
+  function skillChipLabels(data) {
+    var T = langText(activeLang);
+    var details = data.skillDetails || [];
+    var labels = [];
+    details.forEach(function(record) {
+      var name = text(record && record.name);
+      if (!name) return;
+      var level = T.skillLevels[normalizeSkillLevel(record.level)] || '';
+      labels.push([text(record.category), name, level].filter(Boolean).join(' · '));
+    });
+    if (!labels.length) labels = splitSkillNames(data.skills);
+    return labels;
   }
 
   // D6 科研基金 / 学术会议：两类共用一个数组，kind 只允许 grant / conference；
@@ -487,6 +539,7 @@
       qualifications: normalizeQualifications(source.qualifications),
       languages: normalizeList(source.languages, ['name', 'level', 'certificate']),
       skills: text(source.skills),
+      skillDetails: normalizeSkillDetails(source.skillDetails, source.skills),
       honors: text(source.honors),
       certificates: text(source.certificates),
       selfIntro: text(source.selfIntro)
@@ -657,7 +710,7 @@
     }
 
     if (sectionId === 'skills') {
-      var skills = data.skills.split(/[,，\n]+/).map(text).filter(Boolean);
+      var skills = skillChipLabels(data);
       if (!skills.length) return blocks;
       blocks.push(sectionBlock(sectionId, 'main'));
       blocks.push(block('skills:chips', 'chips', 'main', {
@@ -957,7 +1010,7 @@
       return educationBlocks;
     }
     if (sectionId === 'skills') {
-      var skills = data.skills.split(/[,，\n]+/).map(text).filter(Boolean);
+      var skills = skillChipLabels(data);
       if (!skills.length) return [];
       return [
         sectionBlock(sectionId, 'sidebar'),
