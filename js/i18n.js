@@ -275,11 +275,12 @@
 
     // 表单：技能 / 证书 / 自评
     '技能与证书': 'Skills & certificates',
-    '点击「添加专业技能」「添加荣誉证书」「添加技能证书」逐条添加；技能右侧「详情」可标注分类与熟练度，空行不会输出。': 'Use “Add skill”, “Add honor” and “Add certificate” to add rows; open “Details” beside a skill to set its category and proficiency. Empty rows are not rendered.',
+    '点击「添加专业技能」「添加荣誉证书」「添加技能证书」逐条添加；技能和证书右侧「详情」可补充分类、熟练度或发证机构、编号、年份，空行不会输出。': 'Use “Add skill”, “Add honor” and “Add certificate” to add rows; open “Details” beside a skill or certificate to add a category, proficiency, issuer, number or year. Empty rows are not rendered.',
     '专业技能': 'Skills',
     '例如：JavaScript': 'e.g. JavaScript',
     '添加专业技能': 'Add skill',
     '技能详情': 'Skill details',
+    '证书详情': 'Certificate details',
     '详情': 'Details',
     '分类，例如：前端': 'Category, e.g. Frontend',
     '分类': 'Category',
@@ -295,6 +296,12 @@
     '技能证书': 'Certificates',
     '例如：大学英语六级（CET-6）': 'e.g. CET-6',
     '添加技能证书': 'Add certificate',
+    '发证机构，例如：教育部考试中心': 'Issuing authority, e.g. Ministry of Education',
+    '证书编号（可选）': 'Certificate no. (optional)',
+    '证书编号（选填）': 'Certificate no. (optional)',
+    '发证年份': 'Year issued',
+    '编号': 'No.',
+    '年份（可选）': 'Year (optional)',
     '语言能力': 'Languages',
     '点击「添加语言」逐条添加；没有语言能力可以留空，不会输出空板块。': 'Use “Add language” to add rows; leave it blank if not applicable — empty entries are not rendered.',
     '添加语言': 'Add language',
@@ -396,6 +403,7 @@
     '内容与页数会按新模板重新排版': 'Content is re-flowed and paginated for the new template',
     '使用此模板': 'Use this template',
     '选择年月': 'Choose month',
+    '选择年份': 'Choose year',
     '年份': 'Year',
     '月份': 'Month',
     '年': 'Year',
@@ -408,6 +416,7 @@
     '上移': 'Move up',
     '下移': 'Move down',
     '点击选择年月（可留空）': 'Click to choose a month (optional)',
+    '点击选择年份（可留空）': 'Click to choose a year (optional)',
     '日期均可不填；点击输入框选择年月，结束时间可选「至今」。':
       'All dates are optional. Click a date field to choose a month; choose Present for an end date that is ongoing.'
   };
@@ -756,7 +765,10 @@
     'form.removeProjectLink': { zh: '移除链接', en: 'Remove link' },
     'form.projectLinkLabelPlaceholder': { zh: '链接名称（可选）', en: 'Link label (optional)' },
     'form.deleteEntry': { zh: '确定要删除这条记录吗？', en: 'Remove this entry?' },
+    'date.title': { zh: '选择年月', en: 'Choose month' },
+    'date.yearTitle': { zh: '选择年份', en: 'Choose year' },
     'date.placeholder': { zh: '点击选择年月（可留空）', en: 'Click to choose a month (optional)' },
+    'date.yearPlaceholder': { zh: '点击选择年份（可留空）', en: 'Click to choose a year (optional)' },
     'date.present': { zh: '至今', en: 'Present' },
     'validation.summary': { zh: '有 {n} 处日期或重复条目待确认', en: '{n} date or duplicate item(s) to review' },
     'validation.rangeOrder': { zh: '结束时间早于开始时间', en: 'End date is earlier than start date' },

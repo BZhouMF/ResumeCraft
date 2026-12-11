@@ -13,7 +13,7 @@
     'display', 'sectionOrder', 'style', 'pagePlan', 'features', 'fullname', 'age', 'politicalStatus', 'phone', 'email', 'jobIntention',
     'address', 'website', 'avatar', 'education', 'experience', 'projects',
     'campus', 'research', 'papers', 'patents', 'copyrights', 'qualifications', 'languages', 'skills', 'skillDetails', 'honors',
-    'certificates', 'selfIntro'
+    'certificates', 'certificateDetails', 'selfIntro'
   ];
   var SIDEBAR_TEMPLATE_IDS = { '1': true, '3': true, '4': true, '7': true, '8': true, '12': true, '13': true };
   // 可调整先后顺序的内容板块（基本信息与联系方式固定在最前，不参与排序）
@@ -153,7 +153,8 @@
     '.campus-start', '.campus-end',
     '.research-start', '.research-end',
     '.qualification-valid-from', '.qualification-valid-until',
-    '.paper-date', '.patent-date', '.copyright-date'
+    '.paper-date', '.patent-date', '.copyright-date',
+    '.cert-year'
   ];
   var DATE_END_SELECTORS = {
     '.education-end': true,
@@ -545,7 +546,7 @@
       fullname: '', age: '', politicalStatus: '', phone: '', email: '', jobIntention: '',
       address: '', website: '', avatar: null, education: [], experience: [], projects: [],
       campus: [], research: [], papers: [], patents: [], copyrights: [], qualifications: [], languages: [], skills: '', skillDetails: [], honors: '',
-      certificates: '', selfIntro: ''
+      certificates: '', certificateDetails: [], selfIntro: ''
     };
   }
   function createManuscript(name, templateId, data, jdText, jdKeywords, entryMode) {
@@ -605,6 +606,11 @@
     });
   }
 
+  // 证书年份复用同一个年月浮层，但只展示年份；值仍写回 YYYY 字符串。
+  function isYearOnlyDateInput(input) {
+    return Boolean(input && input.getAttribute('data-date-mode') === 'year');
+  }
+
   function syncDateInput(input) {
     if (!input || !input.matches('[data-date-input]')) return;
     var present = isPresentValue(input.value);
@@ -628,7 +634,7 @@
         input.setAttribute('inputmode', 'none');
         input.setAttribute('aria-haspopup', 'dialog');
         input.setAttribute('aria-expanded', 'false');
-        input.placeholder = t('date.placeholder');
+        input.placeholder = t(isYearOnlyDateInput(input) ? 'date.yearPlaceholder' : 'date.placeholder');
         input.classList.add('date-input');
 
         var warning = document.createElement('p');
@@ -700,12 +706,19 @@
     if (activeDateInput && activeDateInput !== input) activeDateInput.setAttribute('aria-expanded', 'false');
     activeDateInput = input;
     input.setAttribute('aria-expanded', 'true');
+    var yearOnly = isYearOnlyDateInput(input);
     var parsed = window.ResumeValidation ? window.ResumeValidation.parseDate(input.value) : null;
     var yearSelect = $('date-popover-year');
     var monthSelect = $('date-popover-month');
+    var fields = $('date-popover-fields');
+    var title = $('date-popover-title');
     yearSelect.value = parsed && parsed.year ? String(parsed.year) : '';
     monthSelect.value = parsed && parsed.month ? (parsed.month < 10 ? '0' + parsed.month : String(parsed.month)) : '';
-    monthSelect.disabled = !yearSelect.value;
+    monthSelect.disabled = yearOnly || !yearSelect.value;
+    monthSelect.classList.toggle('hidden', yearOnly);
+    if (fields) fields.classList.toggle('is-year-only', yearOnly);
+    if (title) title.textContent = t(yearOnly ? 'date.yearTitle' : 'date.title');
+    popover.setAttribute('aria-label', t(yearOnly ? 'date.yearTitle' : 'date.title'));
     var presentButton = $('date-popover-present');
     if (presentButton) {
       var canPresent = isEndDateInput(input);
@@ -767,7 +780,7 @@
         if (!activeDateInput) return;
         var year = yearSelect.value;
         var month = monthSelect.value;
-        var value = year ? year + (month ? '-' + month : '') : '';
+        var value = year ? (isYearOnlyDateInput(activeDateInput) ? year : year + (month ? '-' + month : '')) : '';
         setDateInputValue(activeDateInput, value, true);
         closeDatePopover();
       });
@@ -1472,6 +1485,7 @@
     item.insertBefore(tools, item.firstChild);
     if (translate !== false) localize(tools);
     if (kind === 'skills') decorateSkillDetail(item);
+    if (kind === 'certificates') decorateCertificateDetail(item);
   }
 
   // D2：技能详情默认收起，保留原来的紧凑 chip 列表；展开后才出现分类与熟练度。
@@ -1551,6 +1565,100 @@
     if (value) return value;
     if (Array.isArray(data && data.skillDetails)) {
       return data.skillDetails.map(function(detail) { return text(detail && detail.name); }).filter(Boolean).join(', ');
+    }
+    return '';
+  }
+
+  // D11：证书详情默认收起，证书名仍走原来的 chip；展开后才出现发证机构、编号与年份。
+  function updateCertificateDetailState(item) {
+    if (!item) return;
+    var toggle = item.querySelector('.cert-detail-toggle');
+    if (!toggle) return;
+    var issuer = item.querySelector('.cert-issuer');
+    var number = item.querySelector('.cert-number');
+    var year = item.querySelector('.cert-year');
+    toggle.classList.toggle('has-value', Boolean(
+      (issuer && text(issuer.value)) ||
+      (number && text(number.value)) ||
+      (year && text(year.value))
+    ));
+  }
+
+  function decorateCertificateDetail(item) {
+    if (!item || item.getAttribute('data-cert-detail-bound') === '1') return;
+    var toggle = item.querySelector('.cert-detail-toggle');
+    var panel = item.querySelector('.cert-detail');
+    if (!toggle || !panel) return;
+    item.setAttribute('data-cert-detail-bound', '1');
+    enhanceDateInputs(item);
+    toggle.addEventListener('click', function() {
+      var opening = panel.classList.contains('hidden');
+      panel.classList.toggle('hidden', !opening);
+      toggle.classList.toggle('is-open', opening);
+      toggle.setAttribute('aria-expanded', opening ? 'true' : 'false');
+      if (opening) {
+        var issuer = panel.querySelector('.cert-issuer');
+        if (issuer) {
+          try { issuer.focus({ preventScroll: true }); } catch (error) { issuer.focus(); }
+        }
+      }
+    });
+    ['input', 'change'].forEach(function(type) {
+      panel.addEventListener(type, function() {
+        updateCertificateDetailState(item);
+        onFormMutation();
+      });
+    });
+    updateCertificateDetailState(item);
+  }
+
+  function readCertificateDetails() {
+    var details = [];
+    chipItems('certificates').forEach(function(item) {
+      var input = item.querySelector('.cert-input');
+      var name = input ? text(input.value) : '';
+      if (!name) return;
+      var issuer = item.querySelector('.cert-issuer');
+      var number = item.querySelector('.cert-number');
+      var year = item.querySelector('.cert-year');
+      details.push({
+        name: name,
+        issuer: issuer ? text(issuer.value) : '',
+        number: number ? text(number.value) : '',
+        year: year ? text(year.value) : ''
+      });
+    });
+    return details;
+  }
+
+  function applyCertificateDetails(details) {
+    var list = Array.isArray(details) ? details : [];
+    var pool = list.filter(function(detail) { return detail && typeof detail === 'object'; }).map(function(detail) { return Object.assign({}, detail); });
+    chipItems('certificates').forEach(function(item, index) {
+      var input = item.querySelector('.cert-input');
+      var name = input ? text(input.value) : '';
+      var detailIndex = -1;
+      if (name) {
+        detailIndex = pool.findIndex(function(detail) { return text(detail.name) === name; });
+      }
+      if (detailIndex < 0 && index < pool.length) detailIndex = index;
+      var detail = detailIndex >= 0 ? pool.splice(detailIndex, 1)[0] : {};
+      var issuer = item.querySelector('.cert-issuer');
+      var number = item.querySelector('.cert-number');
+      var year = item.querySelector('.cert-year');
+      if (issuer) issuer.value = text(detail.issuer);
+      if (number) number.value = text(detail.number);
+      if (year) year.value = text(detail.year);
+      updateCertificateDetailState(item);
+    });
+  }
+
+  // 只有 certificateDetails、没有 certificates 字符串的导入稿，也能把证书名填回表单。
+  function certificateTextForForm(data) {
+    var value = text(data && data.certificates);
+    if (value) return value;
+    if (Array.isArray(data && data.certificateDetails)) {
+      return data.certificateDetails.map(function(detail) { return text(detail && detail.name); }).filter(Boolean).join('\n');
     }
     return '';
   }
@@ -2605,6 +2713,7 @@
       skillDetails: readSkillDetails(),
       honors: readChipValues('honors').join('\n'),
       certificates: readChipValues('certificates').join('\n'),
+      certificateDetails: readCertificateDetails(),
       selfIntro: fieldValue('self-intro')
     };
     return data;
@@ -2660,6 +2769,7 @@
     if (data.features == null || data.pagePlan == null || data.style == null || data.display == null) return true;
     if (!Array.isArray(data.sectionOrder)) return true;
     if (!Array.isArray(data.skillDetails)) return true;
+    if (!Array.isArray(data.certificateDetails)) return true;
     return ['education', 'experience', 'projects', 'campus', 'research', 'papers', 'patents', 'copyrights', 'qualifications', 'languages'].some(function(key) {
       return !Array.isArray(data[key]);
     });
@@ -4152,7 +4262,8 @@
     fillChips('skills', skillTextForForm(data), /[,，、;；\n]/);
     applySkillDetails(data.skillDetails);
     fillChips('honors', data.honors, /\r?\n/);
-    fillChips('certificates', data.certificates, /\r?\n/);
+    fillChips('certificates', certificateTextForForm(data), /\r?\n/);
+    applyCertificateDetails(data.certificateDetails);
     applyEntryMode(manuscript.entryMode);
 
     resetValidation();

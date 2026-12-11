@@ -244,6 +244,43 @@
     return labels;
   }
 
+  // D11：证书详情与旧 certificates 字符串并存。详情按证书名优先配对，
+  // 名字对不上时按原顺序兜底，最后补齐只写在字符串里的证书，避免丢条目。
+  function normalizeCertificateDetails(input, certificatesValue) {
+    if (!Array.isArray(input) || !input.length) return [];
+    var rows = normalizeList(input, ['name', 'issuer', 'number', 'year']);
+    var remaining = splitLines(certificatesValue);
+    var details = [];
+    rows.forEach(function(row) {
+      var name = text(row.name);
+      var nameIndex = name ? remaining.indexOf(name) : -1;
+      if (nameIndex !== -1) name = remaining.splice(nameIndex, 1)[0];
+      else if (!name && remaining.length) name = remaining.shift();
+      if (!name) return;
+      details.push({
+        name: name,
+        issuer: text(row.issuer),
+        number: text(row.number),
+        year: text(row.year)
+      });
+    });
+    remaining.forEach(function(name) {
+      details.push({ name: name, issuer: '', number: '', year: '' });
+    });
+    return details;
+  }
+
+  function certificateChipLabels(data) {
+    var details = data.certificateDetails || [];
+    var labels = details.map(function(record) {
+      return [text(record && record.name), text(record && record.issuer), text(record && record.year)]
+        .filter(Boolean)
+        .join(' · ');
+    }).filter(Boolean);
+    if (!labels.length) labels = splitLines(data.certificates);
+    return labels;
+  }
+
   // D6 科研基金 / 学术会议：两类共用一个数组，kind 只允许 grant / conference；
   // 空记录不进入排版，旧稿没有 research 时按空数组处理。
   function normalizeResearch(input) {
@@ -542,6 +579,7 @@
       skillDetails: normalizeSkillDetails(source.skillDetails, source.skills),
       honors: text(source.honors),
       certificates: text(source.certificates),
+      certificateDetails: normalizeCertificateDetails(source.certificateDetails, source.certificates),
       selfIntro: text(source.selfIntro)
     };
   }
@@ -941,7 +979,7 @@
     }
 
     if (sectionId === 'certificates') {
-      var certificateItems = splitLines(data.certificates);
+      var certificateItems = certificateChipLabels(data);
       var showQualifications = !display || !display.sections || display.sections.qualifications !== false;
       var qualificationItems = showQualifications ? (data.qualifications || []) : [];
       if (!certificateItems.length && !qualificationItems.length) return blocks;
@@ -1023,7 +1061,7 @@
       ];
     }
     if (sectionId === 'certificates') {
-      var certificateItems = splitLines(data.certificates);
+      var certificateItems = certificateChipLabels(data);
       var showQualifications = !display || !display.sections || display.sections.qualifications !== false;
       var qualificationItems = showQualifications ? (data.qualifications || []) : [];
       if (!certificateItems.length && !qualificationItems.length) return [];
