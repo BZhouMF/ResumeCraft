@@ -14,6 +14,8 @@
     papers: true,
     patents: true,
     copyrights: true,
+    research: true,
+    languages: true,
     skills: true,
     honors: true,
     certificates: true,

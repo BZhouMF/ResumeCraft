@@ -4,6 +4,9 @@
 // 另外追加 3 份「特殊提示稿」，只写入工作台测试稿，不进入定位夹具：
 // 日期重复/倒置/重叠、七类超长文本、日期格式兼容与本地头像导入提示。
 // 每份稿件补 display.sections 默认全显示，导入后投递显示的六项可选板块均勾选。
+// 28 份模板稿再按稿件分配最新功能：技能详情、语言能力、证书详情、论文引用/分区/IF/
+// 通讯作者、学术主页、管理幅度、科研基金/会议、教育 GPA/排名/成绩、项目链接、
+// 应届模式、岗位对照、页面目标、栏目顺序、模板变体、强调色/字号与投递显示开关。
 // 头像统一用样稿里的证件照内嵌 data URL，避免 file:// 下 canvas 污染。
 // 运行：node tests/build-template-fixture.mjs
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -403,8 +406,318 @@ LONG_BY_TEMPLATE['14'].projects.push({
 LONG_BY_TEMPLATE['14'].honors += '\nYoung Guns 21 入围（2023）\n上海设计 100 新锐设计师（2022）';
 LONG_BY_TEMPLATE['14'].certificates += '\nGoogle UX Design 专业证书（2022）';
 
+// ---------- 最新功能展示素材 ----------
+// 测试稿不只保留早期模板样例，还要让 D1/D2/D3/D4/D6/D7/D9/D10/D11/E1/E4/C2/C8/C10-A
+// 等能力在导入工作台后可直接看到。素材只写入测试稿，不影响模板封面样稿。
+const SHOWCASE_JD_TEXT = [
+  '岗位职责：',
+  '1. 负责商家后台前端开发，使用 Vue 3 / TypeScript 构建表格、表单与权限模块；',
+  '2. 推动组件库与工程化建设，优化 Vite 构建、首屏性能与埋点监控；',
+  '3. 参与 CI/CD 流程，使用 Playwright 编写关键链路测试。',
+  '任职要求：熟悉 JavaScript、HTML/CSS、Node.js，了解 Webpack 与性能优化，有跨团队协作经验。'
+].join('\n');
+
+const SHOWCASE_JD_KEYWORDS = [
+  { label: 'Vue 3', target: 'skills', aliases: ['Vue', 'Vue3'] },
+  { label: 'TypeScript', target: 'skills', aliases: ['TS'] },
+  { label: 'Vite', target: 'skills', aliases: ['构建工具'] },
+  { label: 'CI/CD', target: 'experience', aliases: ['持续集成', '持续交付'] },
+  { label: 'Playwright', target: 'skills', aliases: ['端到端测试'] },
+  { label: '组件库', target: 'projects', aliases: ['组件规范'] },
+  { label: '性能优化', target: 'experience', aliases: ['首屏性能'] },
+  { label: 'Node.js', target: 'skills', aliases: ['Node'] },
+  { label: 'Webpack', target: 'skills', aliases: ['打包'] },
+  { label: '埋点监控', target: 'experience', aliases: ['错误监控'] }
+];
+
+const SHOWCASE_SKILLS_4 = [
+  { name: 'Vue', category: '前端框架', level: 'expert' },
+  { name: 'TypeScript', category: '开发语言', level: 'proficient' },
+  { name: 'Vite', category: '工程化', level: 'proficient' },
+  { name: 'Playwright', category: '测试', level: 'familiar' }
+];
+
+const SHOWCASE_SKILLS_12 = [
+  { name: '低压电气维修', category: '电气维修', level: 'expert' },
+  { name: '高压设备巡检', category: '电气维修', level: 'proficient' },
+  { name: 'PLC（西门子 S7-200/1200）', category: '自动化', level: 'proficient' },
+  { name: '变频器调试', category: '自动化', level: 'expert' },
+  { name: '液压气动', category: '设备维护', level: 'familiar' },
+  { name: '电气识图', category: '电气维修', level: 'expert' },
+  { name: '二次回路', category: '电气维修', level: 'proficient' },
+  { name: '焊工', category: '特种作业', level: 'basic' },
+  { name: '设备点检', category: '设备管理', level: 'proficient' },
+  { name: '备件管理', category: '设备管理', level: 'familiar' },
+  { name: '安全用电', category: '安全生产', level: 'expert' },
+  { name: '团队带教', category: '班组管理', level: 'familiar' }
+];
+
+const SHOWCASE_CERTS_3_ACADEMIC = [
+  { name: '大学英语六级（CET-6，621）', issuer: '教育部考试中心', number: 'CET6-2020-621', year: '2020' },
+  { name: '全国计算机等级考试三级（数据库技术）', issuer: '教育部考试中心', number: 'NCRE-2021-0301', year: '2021' },
+  { name: '高校教师资格证（高等教育学）', issuer: '教育部', number: 'JS-2023-0871', year: '2023' }
+];
+
+const SHOWCASE_CERTS_12_SKILLED = [
+  { name: '低压电工作业证（安监局，复审有效）', issuer: '成都市应急管理局', number: 'T510100202300118', year: '2023' },
+  { name: '高压电工作业证', issuer: '成都市应急管理局', number: 'T510100202200876', year: '2022' },
+  { name: '熔化焊接与热切割作业证', issuer: '成都市应急管理局', number: 'T510100202100654', year: '2021' },
+  { name: '特种设备作业人员证（叉车）', issuer: '成都市市场监督管理局', number: 'TS510100202000321', year: '2020' },
+  { name: 'ISO 9001 内审员', issuer: '中国质量认证中心', number: 'ISO9001-2021-088', year: '2021' },
+  { name: '建（构）筑物消防员（初级）', issuer: '四川省消防救援总队', number: 'XF-2022-0198', year: '2022' },
+  { name: '电工高级技师（一级）', issuer: '四川省人力资源和社会保障厅', number: 'SCS-2023-1188', year: '2023' },
+  { name: '西门子 S7-1200 认证工程师', issuer: '西门子工业自动化', number: 'SIE-2022-0456', year: '2022' },
+  { name: '变频器维修工程师', issuer: '台达电子', number: 'DELTA-2021-089', year: '2021' },
+  { name: '安全生产管理人员证', issuer: '成都市应急管理局', number: 'AQ-2020-1122', year: '2020' },
+  { name: '特种设备安全管理证', issuer: '成都市市场监督管理局', number: 'TSA-2019-077', year: '2019' },
+  { name: '企业内训师（中级）', issuer: '成都市人力资源和社会保障局', number: 'PX-2024-033', year: '2024' }
+];
+
+const SHOWCASE_LANGS_10 = [
+  { name: '英语', level: 'CET-6 · 621', certificate: '可技术文档写作' },
+  { name: '日语', level: 'N2', certificate: 'JLPT N2' },
+  { name: '法语', level: 'B2', certificate: 'DELF B2' },
+  { name: '德语', level: 'B1', certificate: 'Goethe B1' },
+  { name: '西班牙语', level: 'A2', certificate: 'DELE A2' },
+  { name: '韩语', level: 'TOPIK 4', certificate: 'TOPIK 4' },
+  { name: '俄语', level: 'B1', certificate: 'TORFL-1' },
+  { name: '意大利语', level: 'A2', certificate: 'CILS A2' },
+  { name: '葡萄牙语', level: 'A1', certificate: 'CAPLE A1' },
+  { name: '粤语', level: '母语', certificate: '' }
+];
+
+const SHOWCASE_LANGS_4 = [
+  { name: '英语', level: 'CET-6 · 621', certificate: '学术写作' },
+  { name: '日语', level: 'N2', certificate: 'JLPT N2' },
+  { name: '德语', level: 'B1', certificate: 'Goethe B1' },
+  { name: '法语', level: 'A2', certificate: 'DELF A2' }
+];
+
+const SHOWCASE_LANGS_3 = [
+  { name: '英语', level: 'CET-6', certificate: '580' },
+  { name: '日语', level: 'N2', certificate: '120' },
+  { name: '法语', level: 'B1', certificate: 'DELF B1' }
+];
+
+// D7：给短稿 1 篇、长稿 8 篇论文补全引用、分区、影响因子与通讯作者。
+const SHOWCASE_PAPER_META = [
+  {
+    citation: 'Chen Z., Zhang Y., Li M. Cross-Scale Pseudo-Label Correction for Weakly Supervised Medical Image Segmentation. IEEE TMI, 2025, 44(3): 1120-1133.',
+    partition: 'Q1', impactFactor: '10.6', corresponding: true
+  },
+  {
+    citation: 'Chen Z., Wang H. Missing-Modality Robust Learning for Lung Nodule Follow-Up. MICCAI 2024, LNCS 15001: 245-254.',
+    partition: 'CCF-B', impactFactor: '', corresponding: false
+  },
+  {
+    citation: 'Chen Z., Liu X., et al. Scribble-Supervised Segmentation with Uncertainty-Aware Consistency. CVPR 2023: 8891-8900.',
+    partition: 'CCF-A', impactFactor: '', corresponding: true
+  },
+  {
+    citation: 'Chen Z., et al. A Benchmark for Multi-Modal Medical Image Registration. NeurIPS 2022 Datasets & Benchmarks.',
+    partition: 'CCF-A', impactFactor: '', corresponding: false
+  },
+  {
+    citation: 'Chen Z., et al. Uncertainty-Guided Annotation for 3D Medical Segmentation. Medical Image Analysis, 2024, 94: 103456.',
+    partition: 'Q1', impactFactor: '11.2', corresponding: true
+  },
+  {
+    citation: 'Chen Z., et al. Towards Clinical Deployment of Weakly Supervised Nodule Detection. MICCAI 2023, LNCS 14220: 334-343.',
+    partition: 'CCF-B', impactFactor: '', corresponding: false
+  },
+  {
+    citation: 'Chen Z., et al. Federated Learning for Multi-Hospital Medical Image Segmentation. IEEE JBHI, 2025, 29(1): 88-99.',
+    partition: 'Q1', impactFactor: '7.7', corresponding: true
+  },
+  {
+    citation: 'Chen Z., et al. A Lightweight Framework for Real-Time Polyp Detection. CMIG, 2022, 99: 102077.',
+    partition: 'Q2', impactFactor: '5.4', corresponding: false
+  }
+];
+
+const SHOWCASE_EXTRA_PAPERS = [
+  {
+    title: 'Federated Learning for Multi-Hospital Medical Image Segmentation',
+    journal: 'IEEE Journal of Biomedical and Health Informatics',
+    date: '2025-01',
+    authorOrder: '通讯作者',
+    indexType: 'SCI Q1',
+    doi: 'https://doi.org/10.1109/JBHI.2025.0007'
+  },
+  {
+    title: 'A Lightweight Framework for Real-Time Polyp Detection',
+    journal: 'Computerized Medical Imaging and Graphics',
+    date: '2022-05',
+    authorOrder: '第三作者',
+    indexType: 'SCI Q2',
+    doi: 'https://doi.org/10.1016/j.compmedimag.2022.102077'
+  }
+];
+
+const SHOWCASE_RESEARCH_ACADEMIC = [
+  {
+    kind: 'grant', name: '国家自然科学基金面上项目（多模态医学影像弱监督分割）', role: '参与',
+    organization: '国家自然科学基金委员会', start: '2022-01', end: '2025-12',
+    description: '负责跨尺度伪标签校正与缺失模态鲁棒训练，项目经费 58 万元。'
+  },
+  {
+    kind: 'conference', name: 'MICCAI 2024 医学影像分会', role: '口头报告',
+    organization: 'MICCAI Society', start: '2024-10', end: '2024-10',
+    description: '报告肺结节随访的缺失模态鲁棒学习工作。'
+  }
+];
+
+const SHOWCASE_RESEARCH_SKILLED = [
+  {
+    kind: 'grant', name: '成都市技能大师工作室建设资助', role: '负责人',
+    organization: '成都市人力资源和社会保障局', start: '2022-01', end: '2024-12',
+    description: '牵头冲压线与焊装线电气改造，带教 6 名青年技师，完成 12 项点检标准。'
+  },
+  {
+    kind: 'conference', name: '四川省高技能人才技术交流会', role: '报告人',
+    organization: '四川省人力资源和社会保障厅', start: '2023-10', end: '2023-10',
+    description: '分享《老设备变频改造与备件国产化》案例。'
+  }
+];
+
 function clone(value) {
   return JSON.parse(JSON.stringify(value));
+}
+
+function applySkillDetails(data, rows, replaceSkills) {
+  data.skillDetails = rows.map(function(row) {
+    return { name: row.name, category: row.category, level: row.level };
+  });
+  if (replaceSkills) data.skills = rows.map(function(row) { return row.name; }).join(', ');
+}
+
+function applyCertificateDetails(data, rows) {
+  data.certificates = rows.map(function(row) { return row.name; }).join('\n');
+  data.certificateDetails = rows.map(function(row) {
+    return { name: row.name, issuer: row.issuer, number: row.number, year: row.year };
+  });
+}
+
+function applyLanguages(data, rows) {
+  data.languages = rows.map(function(row) {
+    return { name: row.name, level: row.level, certificate: row.certificate };
+  });
+}
+
+function applyPaperDetails(data, targetCount) {
+  if (!Array.isArray(data.papers)) data.papers = [];
+  SHOWCASE_EXTRA_PAPERS.forEach(function(paper) {
+    if (data.papers.length < targetCount && !data.papers.some(function(item) { return item.title === paper.title; })) {
+      data.papers.push(clone(paper));
+    }
+  });
+  data.papers = data.papers.map(function(paper, index) {
+    var meta = SHOWCASE_PAPER_META[index];
+    return meta ? Object.assign({}, paper, meta) : paper;
+  });
+}
+
+// 按稿件分配最新功能，避免把全部字段堆到同一份稿上。
+// 侧栏间距回归会读取 test-short-1/3/4/7/8/12/13，这些短稿保持原数据不动。
+function applyFeatureShowcase(draftId, data) {
+  switch (draftId) {
+    case 'test-short-2':
+      // C10-A：极简黑白灰支持单行技能。
+      data.features = { skillStyle: 'inline', dateStyle: '', experienceLayout: '' };
+      break;
+    case 'test-short-5':
+      // D10 + C2：应届模式、零实习，隐藏年龄/政治面貌；头像留给能力矩阵做形状校验。
+      data.experience = [];
+      data.display.age = false;
+      data.display.politicalStatus = false;
+      break;
+    case 'test-short-6':
+      // D9 压力样例 + C10-A：10 条语言与杂志衬线的双列技能/时间线。
+      data.languages = SHOWCASE_LANGS_10.map(clone);
+      data.features = { skillStyle: 'columns', dateStyle: '', experienceLayout: 'timeline' };
+      break;
+    case 'test-short-10':
+      // D2 普通样例：4 条技能详情，其余技能仍走旧字符串回退。
+      applySkillDetails(data, SHOWCASE_SKILLS_4, false);
+      break;
+    case 'test-short-11':
+      // D7 + D11 + C10 + 学术主页：短学术稿展示引用、证书详情与强调色。
+      data.academicHomepage = 'https://orcid.org/0000-0002-1825-0097';
+      data.style = { accent: '#1D4ED8', fontScale: 0.98 };
+      applyCertificateDetails(data, SHOWCASE_CERTS_3_ACADEMIC);
+      applyPaperDetails(data, 1);
+      break;
+    case 'test-long-2':
+      // C10-A：极简模板的单行技能。
+      data.features = { skillStyle: 'inline', dateStyle: '', experienceLayout: '' };
+      break;
+    case 'test-long-3':
+      // D1 + D3 + D4 + D9 + C8：奶油暖棕作为综合展示稿。
+      if (data.education[0]) {
+        data.education[0].gpa = '3.8/4.0';
+        data.education[0].rank = '5/120';
+        data.education[0].courseGrades = '数据结构 95、操作系统 92、计算机网络 90';
+      }
+      if (data.experience[0]) {
+        data.experience[0].teamSize = '12 人';
+        data.experience[0].reportsTo = '技术总监';
+        data.experience[0].budget = '800 万元';
+        data.experience[0].revenue = '4,200 万元';
+      }
+      if (data.projects[0]) data.projects[0].links = [{ label: 'GitHub', url: 'https://github.com/zhoumingyuan/resume-craft' }];
+      if (data.projects[1]) data.projects[1].links = [{ label: '在线演示', url: 'https://resume.example.com/demo' }];
+      applyLanguages(data, SHOWCASE_LANGS_3);
+      data.sectionOrder = ['languages', 'skills', 'education', 'experience', 'projects', 'research', 'campus', 'papers', 'patents', 'copyrights', 'honors', 'certificates', 'selfIntro'];
+      break;
+    case 'test-long-4':
+      // E1：目标一页提示，不改变实际分页。
+      data.pagePlan = { mode: 'warn', fitScale: null };
+      break;
+    case 'test-long-5':
+      // C2：隐藏照片、执业资质与校园经历，验证整块开关。
+      data.display.avatar = false;
+      data.display.sections.qualifications = false;
+      data.display.sections.campus = false;
+      break;
+    case 'test-long-11':
+      // D7 + D6 + D9 + C10-A + D3：学术长稿 8 篇论文、学术主页、基金会议与项目链接。
+      data.academicHomepage = 'https://orcid.org/0000-0002-1825-0097';
+      data.research = SHOWCASE_RESEARCH_ACADEMIC.map(clone);
+      applyLanguages(data, SHOWCASE_LANGS_4);
+      if (data.projects[0]) data.projects[0].links = [{ label: '开源工具箱', url: 'https://github.com/chenzhiyuan/weakly-supervised-toolbox' }];
+      data.features = { skillStyle: '', dateStyle: 'dot', experienceLayout: '' };
+      applyPaperDetails(data, 8);
+      break;
+    case 'test-long-12':
+      // D4 + C10-A：高管稿的管理幅度、单行技能与点分日期。
+      if (data.experience[0]) {
+        data.experience[0].teamSize = '120 人';
+        data.experience[0].reportsTo = '集团 CEO';
+        data.experience[0].budget = '2.4 亿元';
+        data.experience[0].revenue = '18 亿元';
+      }
+      data.features = { skillStyle: 'inline', dateStyle: 'dot', experienceLayout: '' };
+      break;
+    case 'test-long-13':
+      // D2 + D9 + D11 + C10-A：12 条技能、3 条语言与 8 条证书详情。
+      // 证书压力上限由 D11 单测覆盖；工作台保留 8 条，确保 150% 字号下不压页脚。
+      applySkillDetails(data, SHOWCASE_SKILLS_12, true);
+      applyCertificateDetails(data, SHOWCASE_CERTS_12_SKILLED.slice(0, 8));
+      applyLanguages(data, SHOWCASE_LANGS_3);
+      data.research = SHOWCASE_RESEARCH_SKILLED.map(clone);
+      data.features = { skillStyle: 'inline', dateStyle: '', experienceLayout: '' };
+      break;
+    default:
+      break;
+  }
+  return data;
+}
+
+// 只写入稿件元数据，不进入 data，不改变预览与分页。
+function featureMetadata(draftId) {
+  if (draftId === 'test-short-1') return { jdText: SHOWCASE_JD_TEXT, jdKeywords: SHOWCASE_JD_KEYWORDS.map(clone) };
+  if (draftId === 'test-short-5') return { entryMode: true };
+  return {};
 }
 
 // 生成固定长度的文本，用于超长提示夹具；只用于测试数据，不追求语义完整。
@@ -695,14 +1008,14 @@ function longData(templateId) {
   return data;
 }
 
-// 时间戳沿用原夹具，避免每次生成都产生无意义 diff
+// 时间戳：创建时间沿用旧夹具，更新时间统一到本次功能覆盖版本
 const previous = new Map();
 try {
   const old = JSON.parse(readFileSync(sampleOut, 'utf8'));
   for (const item of old.manuscripts || []) previous.set(item.id, item);
 } catch {}
 
-const STAMP = '2026-11-23T19:30:00+08:00';
+const STAMP = '2026-12-11T12:00:00+08:00';
 const SPECIAL_STAMP = '2026-12-05T21:30:00+08:00';
 const manuscripts = [];
 for (const tmpl of registry) {
@@ -712,12 +1025,14 @@ for (const tmpl of registry) {
     const before = previous.get(draftId);
     const data = kind === 'short' ? shortData(id) : longData(id);
     data.display = defaultDisplay();
+    applyFeatureShowcase(draftId, data);
     manuscripts.push({
       id: draftId,
       name: `${kind === 'short' ? '单页' : '多页'} · ${data.fullname} · ${tmpl.name}`,
       templateId: id,
+      ...featureMetadata(draftId),
       createdAt: (before && before.createdAt) || STAMP,
-      updatedAt: (before && before.updatedAt) || STAMP,
+      updatedAt: STAMP,
       data
     });
   }
@@ -754,7 +1069,7 @@ const specialManuscripts = [
 const sample = {
   format: 'resumecraft-workspace',
   version: 2,
-  savedAt: '2026-12-05T21:30:00+08:00',
+  savedAt: STAMP,
   activeId: 'test-short-1',
   manuscripts: manuscripts.concat(specialManuscripts)
 };
