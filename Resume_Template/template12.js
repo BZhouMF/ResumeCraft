@@ -106,7 +106,7 @@
         ? '<a href="' + S.escapeHtml(S.safeUrl(item.value)) + '" target="_blank" rel="noopener noreferrer" class="underline decoration-white/25 underline-offset-2 break-all" style="color:rgba(255,255,255,0.8);">' +
             S.escapeHtml(item.value) +
           '</a>'
-        : '<span class="break-all" style="color:rgba(255,255,255,0.8);">' + S.escapeHtml(item.value) + '</span>';
+        : '<span class="break-words" style="color:rgba(255,255,255,0.8);">' + S.escapeHtml(item.value) + '</span>';
       return '<div class="flex items-start gap-1.5 mb-1 text-[10.5px] leading-4">' +
         '<span class="flex-shrink-0" style="color:' + GOLD + ';">—</span>' +
         '<span class="min-w-0 flex-1">' + value + '</span>' +

@@ -86,14 +86,14 @@
     var textColor = inHeader ? 'rgba(255,255,255,.9)' : BODY;
     var linkDeco = inHeader ? 'rgba(255,255,255,.4)' : '#E3C2C2';
     var topBorder = inHeader ? 'rgba(255,255,255,.25)' : LINE;
-    var icons = { phone: 'fa-phone', email: 'fa-envelope', website: 'fa-globe', address: 'fa-map-marker' };
+    var icons = { phone: 'fa-phone', email: 'fa-envelope', website: 'fa-globe', address: 'fa-map-marker', preference: 'fa-briefcase' };
     var rows = block.items.map(function(item) {
       var icon = icons[item.kind] || 'fa-circle';
       var value = item.link && S.safeUrl(item.value)
         ? '<a href="' + S.escapeHtml(S.safeUrl(item.value)) + '" target="_blank" rel="noopener noreferrer" class="underline underline-offset-2 break-all" style="color:' + textColor + ';text-decoration-color:' + linkDeco + ';">' +
             S.escapeHtml(item.value) +
           '</a>'
-        : '<span class="break-all" style="color:' + textColor + ';">' + S.escapeHtml(item.value) + '</span>';
+        : '<span class="break-words" style="color:' + textColor + ';">' + S.escapeHtml(item.value) + '</span>';
       return '<div class="flex items-start gap-1.5 text-[11px] leading-[17px] min-w-0">' +
         '<i class="fa ' + icon + ' text-[9px] flex-shrink-0" style="color:' + iconColor + ';margin-top:4px;"></i>' +
         '<span class="min-w-0">' + value + '</span>' +

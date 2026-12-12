@@ -343,6 +343,9 @@
     #form-panel .basic-grid { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 14px; align-items: start; }
     #form-panel .basic-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
     #form-panel .basic-fields > .md\:col-span-2 { grid-column: 1 / -1; }
+    #form-panel .job-preference-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    #form-panel .job-preference-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+    #form-panel .job-preference-field > span { font-size: 11px; line-height: 14px; font-weight: 500; color: #64748B; }
     #form-panel .basic-grid > div:first-child { min-width: 0; }
     #avatar-preview-container { width: 92px !important; height: 92px !important; border-width: 1.5px; }
     #avatar-preview-container i { font-size: 19px; margin-bottom: 5px; }
@@ -419,6 +422,9 @@
       #form-panel .basic-fields { grid-template-columns: 1fr; }
       #form-panel .basic-grid { grid-template-columns: 88px minmax(0, 1fr); }
       #avatar-preview-container { width: 80px !important; height: 80px !important; }
+    }
+    @media (max-width: 767px) {
+      #form-panel .job-preference-grid { grid-template-columns: 1fr; }
     }
 
     .preview-stage { flex: 1; min-height: 0; overflow: auto; display: flex; align-items: flex-start; justify-content: flex-start; padding: 18px; background-image: radial-gradient(rgba(100,116,139,.16) 1px, transparent 1px); background-size: 18px 18px; }
@@ -1105,6 +1111,24 @@
               <label class="block text-sm font-medium text-gray-700 mb-1">求职意向</label>
               <input type="text" id="job-intention" class="w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="请输入您的求职意向，例如：前端开发工程师">
               <p class="error-message hidden" id="job-intention-error">请输入求职意向</p>
+            </div>
+            <div class="md:col-span-2">
+              <label class="block text-sm font-medium text-gray-700 mb-1">求职期望（可选）</label>
+              <div class="job-preference-grid">
+                <label class="job-preference-field" for="expected-city">
+                  <span>期望城市</span>
+                  <input type="text" id="expected-city" class="w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="如：成都">
+                </label>
+                <label class="job-preference-field" for="expected-salary">
+                  <span>期望薪资</span>
+                  <input type="text" id="expected-salary" class="w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="如：15-20K / 面议">
+                </label>
+                <label class="job-preference-field" for="available-from">
+                  <span>到岗时间</span>
+                  <input type="text" id="available-from" class="w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="如：一个月内">
+                </label>
+              </div>
+              <p class="text-xs text-gray-500 mt-1">留空不会显示在简历中。</p>
             </div>
             <div class="md:col-span-2">
               <label class="block text-sm font-medium text-gray-700 mb-1">地址</label>

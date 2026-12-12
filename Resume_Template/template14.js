@@ -102,7 +102,7 @@
     var parts = block.items.map(function(item) {
       var inner = item.link && S.safeUrl(item.value)
         ? '<a href="' + S.escapeHtml(S.safeUrl(item.value)) + '" target="_blank" rel="noopener noreferrer" class="break-all underline decoration-1 underline-offset-2" style="color:' + (inMain ? BODY : 'rgba(255,255,255,0.82)') + ';">' + S.escapeHtml(item.value) + '</a>'
-        : '<span class="break-all" style="color:' + (inMain ? BODY : 'rgba(255,255,255,0.82)') + ';">' + S.escapeHtml(item.value) + '</span>';
+        : '<span class="break-words" style="color:' + (inMain ? BODY : 'rgba(255,255,255,0.82)') + ';">' + S.escapeHtml(item.value) + '</span>';
       return '<span class="inline-flex items-baseline gap-1.5 max-w-full">' +
         '<span class="flex-shrink-0 text-[9px] font-bold tracking-[0.12em] uppercase" style="color:' + ACCENT + ';">' + S.escapeHtml(item.label) + '</span>' +
         '<span class="text-[10px] leading-4">' + inner + '</span>' +

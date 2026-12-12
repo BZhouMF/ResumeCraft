@@ -80,6 +80,7 @@
       website: '网站',
       academicHomepage: '学术主页',
       address: '地址',
+      jobPreference: '求职期望',
       skillLevels: { expert: '精通', proficient: '熟练', familiar: '掌握', basic: '了解' },
       rangeSeparator: ' - '
     },
@@ -119,6 +120,7 @@
       website: 'Website',
       academicHomepage: 'Academic homepage',
       address: 'Address',
+      jobPreference: 'Job preference',
       skillLevels: { expert: 'Expert', proficient: 'Proficient', familiar: 'Familiar', basic: 'Basic' },
       rangeSeparator: ' – '
     }
@@ -628,6 +630,9 @@
       phone: text(source.phone),
       email: text(source.email),
       jobIntention: text(source.jobIntention),
+      expectedCity: text(source.expectedCity),
+      expectedSalary: text(source.expectedSalary),
+      availableFrom: text(source.availableFrom),
       address: text(source.address),
       website: text(source.website),
       academicHomepage: text(source.academicHomepage),
@@ -1269,11 +1274,16 @@
     }));
 
     var T = langText(activeLang);
+    var preferenceParts = [data.expectedCity, data.expectedSalary, data.availableFrom].filter(Boolean);
+    var preferenceText = preferenceParts.length
+      ? T.jobPreference + (activeLang === 'en' ? ': ' : '：') + preferenceParts.join(' · ')
+      : '';
     var contactItems = [
       data.phone ? { label: T.phone, kind: 'phone', value: data.phone } : null,
       data.email ? { label: T.email, kind: 'email', value: data.email } : null,
       data.website ? { label: T.website, kind: 'website', value: data.website, link: true } : null,
       data.academicHomepage ? { label: T.academicHomepage, kind: 'website', value: data.academicHomepage, link: true } : null,
+      preferenceText ? { label: '', kind: 'preference', value: preferenceText } : null,
       data.address ? { label: T.address, kind: 'address', value: data.address } : null
     ].filter(Boolean);
     if (contactItems.length) {

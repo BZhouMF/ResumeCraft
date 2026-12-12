@@ -52,7 +52,7 @@
         ? '<a href="' + escapeHtml(safeUrl(item.value)) + '" target="_blank" rel="noopener noreferrer" class="underline decoration-white/30 underline-offset-2 break-all">' +
             escapeHtml(item.value) +
           '</a>'
-        : '<span class="break-all">' + escapeHtml(item.value) + '</span>';
+        : '<span class="break-words">' + escapeHtml(item.value) + '</span>';
       return '<div class="flex items-start gap-1.5 text-[11px] leading-[17px] text-white/85">' +
         '<span class="text-white/35 flex-shrink-0">·</span>' +
         '<span class="min-w-0 flex-1">' + value + '</span>' +

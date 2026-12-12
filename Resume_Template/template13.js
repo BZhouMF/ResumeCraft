@@ -89,13 +89,13 @@
   }
 
   function renderContact(block) {
-    var icons = { phone: 'fa-phone', email: 'fa-envelope', website: 'fa-globe', address: 'fa-map-marker' };
+    var icons = { phone: 'fa-phone', email: 'fa-envelope', website: 'fa-globe', address: 'fa-map-marker', preference: 'fa-briefcase' };
     var rows = block.items.map(function(item) {
       var value = item.link && S.safeUrl(item.value)
         ? '<a href="' + S.escapeHtml(S.safeUrl(item.value)) + '" target="_blank" rel="noopener noreferrer" class="underline decoration-white/25 underline-offset-2 break-all" style="color:rgba(255,255,255,0.86);">' +
             S.escapeHtml(item.value) +
           '</a>'
-        : '<span class="break-all" style="color:rgba(255,255,255,0.86);">' + S.escapeHtml(item.value) + '</span>';
+        : '<span class="break-words" style="color:rgba(255,255,255,0.86);">' + S.escapeHtml(item.value) + '</span>';
       return '<div class="flex items-start gap-2 mb-1 text-[10.5px] leading-4">' +
         '<i class="fa ' + (icons[item.kind] || 'fa-circle') + ' flex-shrink-0" style="width:11px;color:' + ORANGE + ';font-size:10px;line-height:16px;"></i>' +
         '<span class="min-w-0 flex-1">' + value + '</span>' +

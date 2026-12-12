@@ -84,14 +84,14 @@
     var chipBg = inHeader ? 'rgba(255,255,255,0.09)' : '#FFF7ED';
     var textColor = inHeader ? 'rgba(255,255,255,0.9)' : INK;
     var linkDeco = inHeader ? 'rgba(255,255,255,0.3)' : '#FDBA74';
-    var icons = { phone: 'fa-phone', email: 'fa-envelope', website: 'fa-globe', address: 'fa-map-marker' };
+    var icons = { phone: 'fa-phone', email: 'fa-envelope', website: 'fa-globe', address: 'fa-map-marker', preference: 'fa-briefcase' };
     var chips = block.items.map(function(item) {
       var icon = icons[item.kind] || 'fa-circle';
       var inner = item.link && S.safeUrl(item.value)
         ? '<a href="' + S.escapeHtml(S.safeUrl(item.value)) + '" target="_blank" rel="noopener noreferrer" class="break-all underline underline-offset-2" style="color:' + textColor + ';text-decoration-color:' + linkDeco + ';">' +
             S.escapeHtml(item.value) +
           '</a>'
-        : '<span class="break-all" style="color:' + textColor + ';">' + S.escapeHtml(item.value) + '</span>';
+        : '<span class="break-words" style="color:' + textColor + ';">' + S.escapeHtml(item.value) + '</span>';
       return '<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] leading-4 max-w-full" style="background:' + chipBg + ';">' +
         '<i class="fa ' + icon + ' text-[10px] flex-shrink-0" style="color:' + ORANGE + ';"></i>' +
         '<span class="min-w-0">' + inner + '</span>' +

@@ -78,7 +78,7 @@
         ? '<a href="' + S.escapeHtml(S.safeUrl(item.value)) + '" target="_blank" rel="noopener noreferrer" class="break-all underline decoration-1 underline-offset-2" style="color:' + MUTED + ';">' +
             S.escapeHtml(item.value) +
           '</a>'
-        : '<span class="break-all" style="color:' + MUTED + ';">' + S.escapeHtml(item.value) + '</span>';
+        : '<span class="break-words" style="color:' + MUTED + ';">' + S.escapeHtml(item.value) + '</span>';
       return '<span class="inline-flex items-baseline gap-1 max-w-full">' +
         '<span class="flex-shrink-0" style="color:' + ACCENT + ';">' + S.escapeHtml(item.label) + '</span>' + inner +
       '</span>';

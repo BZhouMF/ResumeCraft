@@ -57,7 +57,7 @@
         ? '<a href="' + S.escapeHtml(S.safeUrl(item.value)) + '" target="_blank" rel="noopener noreferrer" class="text-gray-600 break-all">' +
             S.escapeHtml(item.value) +
           '</a>'
-        : '<span class="break-all text-gray-600">' + S.escapeHtml(item.value) + '</span>';
+        : '<span class="break-words text-gray-600">' + S.escapeHtml(item.value) + '</span>';
       return '<div class="flex items-baseline gap-2 justify-end text-[11px] leading-[18px]">' +
         '<span class="text-gray-300 tracking-[0.15em] text-[9.5px] flex-shrink-0">' + S.escapeHtml(item.label) + '</span>' +
         '<span class="min-w-0">' + value + '</span>' +

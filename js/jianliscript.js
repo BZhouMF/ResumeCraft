@@ -11,6 +11,7 @@
   var AVATAR_KEY_PREFIX = 'resumecraft.avatar.';
   var DRAFT_KEYS = [
     'display', 'sectionOrder', 'style', 'pagePlan', 'features', 'fullname', 'age', 'politicalStatus', 'phone', 'email', 'jobIntention',
+    'expectedCity', 'expectedSalary', 'availableFrom',
     'address', 'website', 'academicHomepage', 'avatar', 'education', 'experience', 'projects',
     'campus', 'research', 'papers', 'patents', 'copyrights', 'qualifications', 'languages', 'transitionSkills', 'trainings', 'careerGap', 'skills', 'skillDetails', 'honors',
     'certificates', 'certificateDetails', 'selfIntro'
@@ -40,6 +41,9 @@
     age: 'profile',
     'political-status': 'profile',
     'job-intention': 'profile',
+    'expected-city': 'contact',
+    'expected-salary': 'contact',
+    'available-from': 'contact',
     phone: 'contact',
     email: 'contact',
     website: 'contact',
@@ -48,7 +52,7 @@
   };
   var BASIC_SECTION_FIELD_IDS = {
     profile: ['fullname', 'age', 'political-status', 'job-intention'],
-    contact: ['phone', 'email', 'website', 'academic-homepage', 'address']
+    contact: ['phone', 'email', 'website', 'academic-homepage', 'expected-city', 'expected-salary', 'available-from', 'address']
   };
   var FORM_ITEM_SECTIONS = [
     { section: 'education', selector: '.education-item', container: 'education-container' },
@@ -564,6 +568,7 @@
       pagePlan: { mode: 'auto', fitScale: null },
       features: { skillStyle: '', dateStyle: '', experienceLayout: '' },
       fullname: '', age: '', politicalStatus: '', phone: '', email: '', jobIntention: '',
+      expectedCity: '', expectedSalary: '', availableFrom: '',
       address: '', website: '', academicHomepage: '', avatar: null, education: [], experience: [], projects: [],
       campus: [], research: [], papers: [], patents: [], copyrights: [], qualifications: [], languages: [], transitionSkills: [], trainings: [], careerGap: '', skills: '', skillDetails: [], honors: '',
       certificates: '', certificateDetails: [], selfIntro: ''
@@ -2828,6 +2833,9 @@
       phone: fieldValue('phone'),
       email: fieldValue('email'),
       jobIntention: fieldValue('job-intention'),
+      expectedCity: fieldValue('expected-city'),
+      expectedSalary: fieldValue('expected-salary'),
+      availableFrom: fieldValue('available-from'),
       address: fieldValue('address'),
       website: fieldValue('website'),
       academicHomepage: fieldValue('academic-homepage'),
@@ -4385,6 +4393,9 @@
     setFieldValue('phone', data.phone);
     setFieldValue('email', data.email);
     setFieldValue('job-intention', data.jobIntention);
+    setFieldValue('expected-city', data.expectedCity);
+    setFieldValue('expected-salary', data.expectedSalary);
+    setFieldValue('available-from', data.availableFrom);
     setFieldValue('address', data.address);
     setFieldValue('website', data.website);
     setFieldValue('academic-homepage', data.academicHomepage);

@@ -67,14 +67,14 @@
   }
 
   function renderContact(block) {
-    var icons = { phone: 'fa-phone', email: 'fa-envelope', website: 'fa-globe', address: 'fa-map-marker' };
+    var icons = { phone: 'fa-phone', email: 'fa-envelope', website: 'fa-globe', address: 'fa-map-marker', preference: 'fa-briefcase' };
     var rows = block.items.map(function(item) {
       var icon = icons[item.kind] || 'fa-circle';
       var value = item.link && S.safeUrl(item.value)
         ? '<a href="' + S.escapeHtml(S.safeUrl(item.value)) + '" target="_blank" rel="noopener noreferrer" class="underline underline-offset-2 break-all" style="color:' + TEXT + ';text-decoration-color:' + DIM + ';">' +
             S.escapeHtml(item.value) +
           '</a>'
-        : '<span class="break-all">' + S.escapeHtml(item.value) + '</span>';
+        : '<span class="break-words">' + S.escapeHtml(item.value) + '</span>';
       return '<div class="flex items-start gap-2 text-[11px] leading-[17px]" style="color:' + TEXT + ';">' +
         '<i class="fa ' + icon + ' text-[10px] flex-shrink-0" style="color:' + DIM + ';margin-top:3px;"></i>' +
         '<span class="min-w-0 flex-1">' + value + '</span>' +
