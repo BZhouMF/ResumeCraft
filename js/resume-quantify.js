@@ -93,6 +93,8 @@
     FIELDS.forEach(function(config) {
       var list = Array.isArray(root[config.kind]) ? root[config.kind] : [];
       list.forEach(function(record, index) {
+        // D16：隐藏条目不提示量化，也不计入统计。
+        if (record && typeof record === 'object' && (record.hidden === true || record.hidden === 'true' || record.hidden === 1 || record.hidden === '1')) return;
         var text = String(record && record[config.field] || '').trim();
         if (text.length < MIN_LENGTH) return;
         var metrics = findMetrics(text);

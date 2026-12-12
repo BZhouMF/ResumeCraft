@@ -413,7 +413,11 @@
       return;
     }
     if (Array.isArray(value)) {
-      value.forEach(function(item) { collectResumeText(item, key, output); });
+      value.forEach(function(item) {
+        // D16：隐藏条目不参与岗位关键词覆盖，避免把没投出去的内容算成已覆盖。
+        if (item && typeof item === 'object' && (item.hidden === true || item.hidden === 'true' || item.hidden === 1 || item.hidden === '1')) return;
+        collectResumeText(item, key, output);
+      });
       return;
     }
     if (typeof value === 'object') {

@@ -891,21 +891,107 @@
   }
 
   // 条目没有统一标题栏，排序工具条由 JS 注入；newEntry 里调用，保证科研/资质原型也覆盖。
+  function entryDisplayName(item, kind) {
+    var selectors = {
+      education: '.education-school', experience: '.experience-company', projects: '.project-name',
+      campus: '.campus-name', research: '.research-name', papers: '.paper-title',
+      patents: '.patent-name', copyrights: '.copyright-name', qualifications: '.qualification-name',
+      languages: '.language-name', trainings: '.training-name'
+    };
+    var input = selectors[kind] ? item.querySelector(selectors[kind]) : null;
+    var value = input ? String(input.value || '').trim() : '';
+    if (value) return value;
+    var ordinal = item.querySelector('.entry-ordinal');
+    return ordinal ? ordinal.textContent : '';
+  }
+
+  function syncEntryVisibility(item) {
+    if (!item) return;
+    var button = item.querySelector(':scope > .entry-tools > .entry-visibility');
+    var hidden = item.classList.contains('is-entry-hidden');
+    if (button) {
+      var label = t(hidden ? 'form.entryShow' : 'form.entryHide');
+      button.classList.toggle('is-active', hidden);
+      button.setAttribute('aria-pressed', hidden ? 'true' : 'false');
+      button.title = label;
+      button.setAttribute('aria-label', label);
+      button.innerHTML = '<i class="fa ' + (hidden ? 'fa-eye-slash' : 'fa-eye') + '" aria-hidden="true"></i>';
+    }
+    var tools = item.querySelector(':scope > .entry-tools');
+    var badge = tools ? tools.querySelector('.entry-hidden-badge') : null;
+    if (hidden && tools) {
+      if (!badge) {
+        badge = document.createElement('span');
+        badge.className = 'entry-hidden-badge';
+        badge.setAttribute('data-i18n-skip', '');
+        badge.innerHTML = '<i class="fa fa-eye-slash" aria-hidden="true"></i><span></span>';
+        tools.appendChild(badge);
+      }
+      var text = badge.querySelector('span');
+      if (text) text.textContent = t('form.entryHiddenBadge');
+    } else if (badge) {
+      badge.remove();
+    }
+  }
+
+  function setEntryHidden(item, hidden) {
+    if (!item) return;
+    item.classList.toggle('is-entry-hidden', Boolean(hidden));
+    item.removeAttribute('data-hidden-hint');
+    syncEntryVisibility(item);
+  }
+
+  function syncAllEntryVisibilityCopy() {
+    document.querySelectorAll('.entry-card').forEach(syncEntryVisibility);
+  }
+
+  function toggleEntryVisibility(item) {
+    if (!item) return;
+    var kind = item.getAttribute('data-entry-kind') || '';
+    var name = entryDisplayName(item, kind);
+    var hidden = !item.classList.contains('is-entry-hidden');
+    setEntryHidden(item, hidden);
+    syncEntryTools(item.parentElement);
+    showToast(t(hidden ? 'toast.entryHidden' : 'toast.entryShown', { name: name || t('form.entryHiddenBadge') }));
+    onFormMutation();
+  }
+
+  function ensureEntryVisibility(item) {
+    var tools = item.querySelector(':scope > .entry-tools');
+    if (!tools) return;
+    var button = tools.querySelector('.entry-visibility');
+    if (!button) {
+      button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'entry-visibility';
+      button.setAttribute('data-i18n-skip', '');
+      tools.appendChild(button);
+    }
+    if (button.getAttribute('data-visibility-bound') !== '1') {
+      button.setAttribute('data-visibility-bound', '1');
+      button.addEventListener('click', function() { toggleEntryVisibility(item); });
+    }
+    syncEntryVisibility(item);
+  }
+
   function decorateEntryCard(item, kind, translate) {
     if (!item || !kind) return;
     item.classList.add('entry-card');
     item.setAttribute('data-entry-kind', kind);
-    if (item.querySelector(':scope > .entry-tools')) return;
-    var tools = document.createElement('div');
-    tools.className = 'entry-tools';
-    tools.innerHTML =
-      '<button type="button" class="entry-drag-handle" draggable="true" title="拖动排序" aria-label="拖动排序" aria-keyshortcuts="ArrowUp ArrowDown"><i class="fa fa-bars" aria-hidden="true"></i></button>' +
-      '<span class="entry-ordinal" aria-hidden="true"></span>' +
-      '<button type="button" class="entry-move-up" title="上移" aria-label="上移"><i class="fa fa-chevron-up" aria-hidden="true"></i></button>' +
-      '<button type="button" class="entry-move-down" title="下移" aria-label="下移"><i class="fa fa-chevron-down" aria-hidden="true"></i></button>';
-    if (item.firstChild) item.insertBefore(tools, item.firstChild);
-    else item.appendChild(tools);
-    if (translate !== false) localize(tools);
+    var tools = item.querySelector(':scope > .entry-tools');
+    if (!tools) {
+      tools = document.createElement('div');
+      tools.className = 'entry-tools';
+      tools.innerHTML =
+        '<button type="button" class="entry-drag-handle" draggable="true" title="拖动排序" aria-label="拖动排序" aria-keyshortcuts="ArrowUp ArrowDown"><i class="fa fa-bars" aria-hidden="true"></i></button>' +
+        '<span class="entry-ordinal" aria-hidden="true"></span>' +
+        '<button type="button" class="entry-move-up" title="上移" aria-label="上移"><i class="fa fa-chevron-up" aria-hidden="true"></i></button>' +
+        '<button type="button" class="entry-move-down" title="下移" aria-label="下移"><i class="fa fa-chevron-down" aria-hidden="true"></i></button>';
+      if (item.firstChild) item.insertBefore(tools, item.firstChild);
+      else item.appendChild(tools);
+      if (translate !== false) localize(tools);
+    }
+    ensureEntryVisibility(item);
   }
 
   function syncEntryTools(container) {
@@ -914,6 +1000,7 @@
     items.forEach(function(item, index) {
       var ordinal = item.querySelector('.entry-ordinal');
       if (ordinal) ordinal.textContent = String(index + 1);
+      syncEntryVisibility(item);
       var up = item.querySelector('.entry-move-up');
       var down = item.querySelector('.entry-move-down');
       var handle = item.querySelector('.entry-drag-handle');
@@ -1327,6 +1414,7 @@
         if (permanent) permanent.checked = Boolean(record && record.permanent);
         syncQualificationPermanent(item);
         syncDateInputs(item);
+        setEntryHidden(item, record && record.hidden);
         container.appendChild(item);
       });
       scheduleEntryTools(container);
@@ -1342,6 +1430,7 @@
           input.value = value === undefined || value === null ? '' : String(value);
         });
         syncDateInputs(item);
+        setEntryHidden(item, record && record.hidden);
         container.appendChild(item);
       });
       scheduleEntryTools(container);
@@ -1362,6 +1451,7 @@
         if (corresponding) corresponding.checked = record && record.corresponding === true;
       }
       syncDateInputs(item);
+      setEntryHidden(item, record && record.hidden);
       container.appendChild(item);
     });
     if (kind === 'experience') updateAllManagementSummaries();
@@ -1394,6 +1484,9 @@
         record.permanent = Boolean(permanent && permanent.checked);
         if (record.permanent) record.validUntil = '';
       }
+      // D16：隐藏只作用于“实际投递”，空隐藏条目不进入数据；
+      // 有内容时写 hidden:true，恢复显示则不再写字段，保持导出干净。
+      if (hasValue && item.classList.contains('is-entry-hidden')) record.hidden = true;
       if (hasValue) list.push(record);
     });
     return list;
@@ -3030,7 +3123,10 @@
     });
     var count = 0;
     VALIDATION_SECTIONS.forEach(function(config) {
-      var items = Array.prototype.slice.call(document.querySelectorAll(config.selector));
+      // D16：隐藏条目不进入实际投递，不参与重复/时间重叠校验。
+      var items = Array.prototype.slice.call(document.querySelectorAll(config.selector)).filter(function(item) {
+        return !item.classList.contains('is-entry-hidden');
+      });
       var records = items.map(function(item) { return readValidationRecord(item, config); });
       var warnings = window.ResumeValidation.validateRecords(records, config);
       warnings.forEach(function(warning) {
@@ -3483,8 +3579,8 @@
   // 只调整表单里的提示、空状态和快捷入口，不改简历 data、预览排版与导出内容。
   function entryModeCounts() {
     return {
-      projects: document.querySelectorAll('.project-item.entry-card').length,
-      campus: document.querySelectorAll('.campus-item.entry-card').length,
+      projects: document.querySelectorAll('.project-item.entry-card:not(.is-entry-hidden)').length,
+      campus: document.querySelectorAll('.campus-item.entry-card:not(.is-entry-hidden)').length,
       skills: readChipValues('skills').length
     };
   }
@@ -3515,7 +3611,7 @@
     if (section) section.classList.toggle('is-entry-mode', enabled);
     if (coach) coach.classList.toggle('hidden', !enabled);
     if (empty) {
-      var hasExperience = document.querySelectorAll('.experience-item.entry-card').length > 0;
+      var hasExperience = document.querySelectorAll('.experience-item.entry-card:not(.is-entry-hidden)').length > 0;
       empty.classList.toggle('hidden', !enabled || hasExperience);
     }
     updateEntryModeCopy(enabled);
@@ -5015,6 +5111,7 @@
     updateAutoSaveUI();
     updateDisplaySummary();
     updateAllManagementSummaries();
+    syncAllEntryVisibilityCopy();
     renderSectionOrderPanel();
     renderStylePanel();
     renderTextStats();
@@ -5760,6 +5857,15 @@
 
   function handleFormFocusIn(event) {
     if (locatingFromPreview) return;
+    // D16：隐藏条目不参与预览，聚焦时不再退回到板块标题，避免看起来像定位成功。
+    var card = event.target.closest ? event.target.closest('.entry-card.is-entry-hidden') : null;
+    if (card && event.target.closest('input, textarea, select')) {
+      if (card.getAttribute('data-hidden-hint') !== '1') {
+        card.setAttribute('data-hidden-hint', '1');
+        showToast(t('toast.entryHiddenLocate'));
+      }
+      return;
+    }
     var context = formFieldContext(event.target);
     if (context) syncPreviewToContext(context);
   }

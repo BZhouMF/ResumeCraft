@@ -193,6 +193,20 @@
     return text(value) !== '';
   }
 
+  // D16：条目级“不投递”开关。旧稿没有 hidden 时按可见处理；
+  // 只接受明确的布尔/字符串真值，避免把 'false' 当成隐藏。
+  function isHidden(source) {
+    if (!source || typeof source !== 'object') return false;
+    var value = source.hidden;
+    return value === true || value === 'true' || value === 1 || value === '1';
+  }
+
+  function visibleRecords(list) {
+    return (Array.isArray(list) ? list : []).filter(function(record) {
+      return !isHidden(record);
+    });
+  }
+
   function normalizeList(input, fields) {
     if (!Array.isArray(input)) return [];
     return input
@@ -201,6 +215,7 @@
         fields.forEach(function(field) {
           normalized[field] = text(record && record[field]);
         });
+        normalized.hidden = isHidden(record);
         return normalized;
       })
       .filter(function(record) {
@@ -228,7 +243,8 @@
           citation: text(source.citation),
           partition: text(source.partition),
           impactFactor: text(source.impactFactor),
-          corresponding: source.corresponding === true || source.corresponding === 'true' || source.corresponding === 1 || source.corresponding === '1'
+          corresponding: source.corresponding === true || source.corresponding === 'true' || source.corresponding === 1 || source.corresponding === '1',
+          hidden: isHidden(source)
         };
         return normalized;
       })
@@ -340,7 +356,8 @@
           organization: text(source.organization),
           start: text(source.start),
           end: text(source.end),
-          description: text(source.description)
+          description: text(source.description),
+          hidden: isHidden(source)
         };
       })
       .filter(function(record) {
@@ -364,7 +381,8 @@
           validFrom: text(source.validFrom),
           validUntil: text(source.validUntil),
           permanent: source.permanent === true || source.permanent === 'true',
-          scope: text(source.scope)
+          scope: text(source.scope),
+          hidden: isHidden(source)
         };
       })
       .filter(function(record) {
@@ -399,6 +417,7 @@
               };
             }).filter(function(link) { return link.url; })
           : [];
+        normalized.hidden = isHidden(record);
         return normalized;
       })
       .filter(function(record) {
@@ -1219,6 +1238,17 @@
     return [];
   }
 
+  // D16：排版只看本次实际投递的条目。隐藏条目不删除数据，
+  // 但在生成块计划前统一剔除，板块空了就不输出标题，页数也随之重算。
+  function visibleResumeData(data) {
+    var source = data || {};
+    var visible = Object.assign({}, source);
+    ['education', 'experience', 'projects', 'campus', 'research', 'papers', 'patents', 'copyrights', 'qualifications', 'languages', 'trainings'].forEach(function(key) {
+      visible[key] = visibleRecords(source[key]);
+    });
+    return visible;
+  }
+
   function buildBlockPlan(data, template, features) {
     var layout = template.layout || DEFAULT_LAYOUT;
     var sidebar = [];
@@ -1738,12 +1768,13 @@
     var template = resolveTemplate(options.templateId);
     var templateKey = String(template.id || (options && options.templateId) || '');
     var data = normalizeResumeData(options.data);
+    var visibleData = visibleResumeData(data);
     var features = resolveFeatures(data.features, template);
-    var blockPlan = buildBlockPlan(data, template, features);
+    var blockPlan = buildBlockPlan(visibleData, template, features);
     var imageSources = [];
     if (data.display.avatar !== false && data.avatar) imageSources.push(data.avatar);
     if (template.features && template.features.projectGallery) {
-      data.projects.forEach(function(project) {
+      visibleData.projects.forEach(function(project) {
         (project.images || []).forEach(function(image) {
           if (image.src) imageSources.push(image.src);
         });

@@ -37,12 +37,21 @@
     return Array.from(String(value).replace(/\s+/g, '')).length;
   }
 
+  function isHidden(record) {
+    if (!record || typeof record !== 'object') return false;
+    var value = record.hidden;
+    return value === true || value === 'true' || value === 1 || value === '1';
+  }
+
   function countNode(value, key) {
     if (value == null) return 0;
     if (SKIP_KEYS[key]) return 0;
     if (typeof value === 'string') return count(value);
     if (Array.isArray(value)) {
-      return value.reduce(function(sum, item) { return sum + countNode(item, key); }, 0);
+      return value.reduce(function(sum, item) {
+        // D16：隐藏条目不计入正文字数。
+        return isHidden(item) ? sum : sum + countNode(item, key);
+      }, 0);
     }
     if (typeof value === 'object') {
       return Object.keys(value).reduce(function(sum, childKey) {
@@ -90,6 +99,7 @@
       }
       var list = Array.isArray(root[config.kind]) ? root[config.kind] : [];
       list.forEach(function(record, index) {
+        if (isHidden(record)) return;
         var length = count(record && record[config.field]);
         if (length > config.limit) {
           warnings.push(warningFor(config, length, index, entryLabel(config.kind, record)));
