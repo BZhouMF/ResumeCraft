@@ -306,6 +306,47 @@ try {
     t13Small.geom && t13Small.geom.air === null && t13Small.geom.max <= 12,
     'max=' + (t13Small.geom && t13Small.geom.max));
 
+  // 侧栏溢出到续页时，第一个溢出章节的标题与「补充信息」合并，不能再出现
+  // 「补充信息」+「荣誉证书」两个同级连续标题。
+  const supplementTitles = await evaluate(`(async function () {
+    var result = await window.__sd.render('13', 1, 'zh', 'long');
+    var host = document.createElement('div');
+    host.style.cssText = 'position:fixed;left:-20000px;top:0;width:800px;visibility:hidden;pointer-events:none;';
+    host.appendChild(result.pages[1].cloneNode(true));
+    document.body.appendChild(host);
+    try {
+      var main = host.querySelector('[data-slot="main"]');
+      var blocks = Array.from(main.querySelectorAll('.resume-block')).map(function (node) {
+        return {
+          type: node.getAttribute('data-resume-type') || '',
+          section: node.getAttribute('data-resume-section') || '',
+          text: (node.textContent || '').replace(/\\s+/g, ' ').trim()
+        };
+      });
+      var sections = blocks.filter(function (item) { return item.type === 'section'; });
+      var adjacent = [];
+      for (var i = 1; i < blocks.length; i += 1) {
+        if (blocks[i - 1].type === 'section' && blocks[i].type === 'section') {
+          adjacent.push(blocks[i - 1].text + ' / ' + blocks[i].text);
+        }
+      }
+      var supplement = sections.filter(function (item) { return item.section === 'supplement'; });
+      return {
+        sections: sections,
+        adjacent: adjacent,
+        supplementCount: supplement.length,
+        supplementText: supplement.length ? supplement[0].text : ''
+      };
+    } finally {
+      host.remove();
+    }
+  })()`, true);
+  record('侧栏溢出到续页时不再出现「补充信息」双标题',
+    supplementTitles.supplementCount === 1 &&
+    supplementTitles.supplementText.indexOf('补充信息 · ') === 0 &&
+    supplementTitles.adjacent.length === 0,
+    'supplement=' + supplementTitles.supplementText + ' adjacent=' + supplementTitles.adjacent.join(' | '));
+
   const t4 = await measure('4', 1);
   record('墨金商务（模板 4）的参考间距保持不变',
     t4.geom && t4.geom.air === null && t4.geom.max <= 20,

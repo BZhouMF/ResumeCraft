@@ -1638,13 +1638,29 @@
 
   function appendSidebarOverflow(mainBlocks, overflowBlocks) {
     if (!overflowBlocks.length) return mainBlocks;
-    var supplement = [block('supplement:title', 'section', 'main', {
-      sectionId: 'supplement',
-      title: langText(activeLang).supplement,
-      keepWithNext: true
-    })];
+    var supplement = [];
+    var mergeFirstSectionTitle = overflowBlocks[0].type === 'section';
+    if (mergeFirstSectionTitle) {
+      // 侧栏溢出时常以「荣誉奖项 / 证书与资质」的章节标题开头。
+      // 直接把「补充信息」和第一个章节标题合成一行，避免续页出现两个同级标题。
+      supplement.push(Object.assign({}, overflowBlocks[0], {
+        id: 'supplement:title',
+        slot: 'main',
+        sectionId: 'supplement',
+        title: langText(activeLang).supplement + ' · ' +
+          (overflowBlocks[0].title || sectionTitles(activeLang)[overflowBlocks[0].sectionId] || ''),
+        keepWithNext: true
+      }));
+    } else {
+      supplement.push(block('supplement:title', 'section', 'main', {
+        sectionId: 'supplement',
+        title: langText(activeLang).supplement,
+        keepWithNext: true
+      }));
+    }
 
     overflowBlocks.forEach(function(item, index) {
+      if (mergeFirstSectionTitle && index === 0) return;
       supplement.push(Object.assign({}, item, {
         id: 'supplement:' + index + ':' + item.id,
         slot: 'main',
