@@ -988,6 +988,10 @@
                 <input type="checkbox" id="display-political" class="display-check" checked>
                 <span>政治面貌</span>
               </label>
+              <label class="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
+                <input type="checkbox" id="display-civil-service" class="display-check" checked>
+                <span>籍贯/出生/民族</span>
+              </label>
             </div>
           </div>
           <button type="button" id="display-intl-btn" class="flex-none text-xs px-3 py-1.5 rounded-lg bg-slate-900 text-white hover:bg-slate-800 transition-colors">
@@ -1097,6 +1101,24 @@
               <label class="block text-sm font-medium text-gray-700 mb-1">政治面貌</label>
               <input type="text" id="political-status" class="w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="如岗位有要求再填写（如中共党员、共青团员、群众等）">
             </div>
+            <div class="md:col-span-2">
+              <label class="block text-sm font-medium text-gray-700 mb-1">体制内信息（可选）</label>
+              <div class="job-preference-grid civil-service-grid" id="civil-service-grid">
+                <label class="job-preference-field" for="native-place">
+                  <span>籍贯</span>
+                  <input type="text" id="native-place" class="w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="如：四川成都">
+                </label>
+                <label class="job-preference-field" for="birth-date">
+                  <span>出生年月</span>
+                  <input type="text" id="birth-date" class="birth-date w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="如：1998.05">
+                </label>
+                <label class="job-preference-field" for="ethnicity">
+                  <span>民族</span>
+                  <input type="text" id="ethnicity" class="w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="如：汉族">
+                </label>
+              </div>
+              <p class="text-xs text-gray-500 mt-1">仅报考体制内岗位时填写，留空不会显示在简历中。</p>
+            </div>
             <div>
               <label class="block text-sm font-medium text-gray-700 mb-1">联系电话 <span class="text-red-500">*</span></label>
               <input type="tel" id="phone" class="w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="请输入您的联系电话">
@@ -1114,7 +1136,7 @@
             </div>
             <div class="md:col-span-2">
               <label class="block text-sm font-medium text-gray-700 mb-1">求职期望（可选）</label>
-              <div class="job-preference-grid">
+              <div class="job-preference-grid" id="job-preference-grid">
                 <label class="job-preference-field" for="expected-city">
                   <span>期望城市</span>
                   <input type="text" id="expected-city" class="w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="如：成都">

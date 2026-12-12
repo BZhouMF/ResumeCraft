@@ -1,6 +1,6 @@
 // C2 端到端回归：投递显示开关（照片 / 年龄 / 政治面貌 + 可选板块）
 // 运行：node tests/run-display-tests.mjs
-// 覆盖：表单顶部入口、三项个人信息独立隐藏、国际投递预设、预览即时生效、
+// 覆盖：表单顶部入口、四项个人信息独立隐藏、国际投递预设、预览即时生效、
 //       执业资质 / 学术成果 / 科研基金与会议 / 转行补充 / 校园经历 / 荣誉奖项 / 自我评价七项板块开关、
 //       每份稿件各自保存、导出 JSON 带 display、旧稿缺省默认全显示、中英文案。
 import { spawn, spawnSync } from 'node:child_process';
@@ -245,17 +245,18 @@ try {
     hasButton: Boolean(document.getElementById('display-settings-btn')),
     popoverHidden: document.getElementById('display-popover').classList.contains('hidden'),
     summary: document.getElementById('display-summary').textContent.trim(),
-    checks: ['display-avatar', 'display-age', 'display-political'].map(function (id) { return document.getElementById(id).checked; }),
+    checks: ['display-avatar', 'display-age', 'display-political', 'display-civil-service'].map(function (id) { return document.getElementById(id).checked; }),
     sectionChecks: ['display-section-qualifications', 'display-section-academic', 'display-section-research', 'display-section-transition', 'display-section-campus', 'display-section-honors', 'display-section-self-intro'].map(function (id) { return document.getElementById(id).checked; }),
     defaults: window.ResumeLayout.normalizeResumeData({ fullname: '旧稿' }).display
   })`, false);
   record('表单顶部有「投递显示」入口', initial.hasButton, '');
-  record('默认三项全显示且面板收起', initial.popoverHidden && initial.summary === '全部显示' &&
-    initial.checks.every(Boolean), initial.summary + ' / ' + initial.checks.join(','));
+  record('默认四项全显示且面板收起', initial.popoverHidden && initial.summary === '全部显示' &&
+    initial.checks.length === 4 && initial.checks.every(Boolean), initial.summary + ' / ' + initial.checks.join(','));
   record('默认七个可选板块全显示', initial.sectionChecks.length === 7 &&
     initial.sectionChecks.every(Boolean), initial.sectionChecks.join(','));
   record('旧稿缺少 display 时默认全显示', initial.defaults.avatar === true &&
     initial.defaults.age === true && initial.defaults.politicalStatus === true &&
+    initial.defaults.civilService === true &&
     Object.keys(initial.defaults.sections).every(function (key) { return initial.defaults.sections[key] === true; }),
     JSON.stringify(initial.defaults));
 
@@ -316,13 +317,13 @@ try {
   await evaluate(`document.getElementById('display-intl-btn').click(); true`, false);
   await evaluate(`window.__displayWait()`, true);
   const intlState = await evaluate(`({
-    checks: ['display-avatar', 'display-age', 'display-political'].map(function (id) { return document.getElementById(id).checked; }),
+    checks: ['display-avatar', 'display-age', 'display-political', 'display-civil-service'].map(function (id) { return document.getElementById(id).checked; }),
     profile: window.__displayProfile(),
     text: document.getElementById('preview-canvas').textContent,
     summary: document.getElementById('display-summary').textContent.trim()
   })`, false);
-  record('「国际投递」一键关闭三项', intlState.checks.every(function (checked) { return !checked; }) &&
-    intlState.summary === '已隐藏 3 项', intlState.checks.join(',') + ' / ' + intlState.summary);
+  record('「国际投递」一键关闭四项', intlState.checks.length === 4 && intlState.checks.every(function (checked) { return !checked; }) &&
+    intlState.summary === '已隐藏 4 项', intlState.checks.join(',') + ' / ' + intlState.summary);
   record('国际投递后预览同步隐藏', intlState.profile.images === 0 &&
     intlState.text.indexOf(AGE_TEXT) === -1 &&
     intlState.text.indexOf(PARTY_TEXT) === -1, '');
@@ -335,10 +336,10 @@ try {
     return other ? other.querySelector('.manuscript-name').textContent.trim() : '';
   })()`, false);
   const switched = await evaluate(`window.__displaySwitchTo(${JSON.stringify(otherName)})`, true);
-  const otherChecks = await evaluate(`['display-avatar', 'display-age', 'display-political'].map(function (id) { return document.getElementById(id).checked; })`, false);
-  record('另一份稿件默认三项全显示（状态不串稿）', switched && otherChecks.every(Boolean), otherName + ' / ' + otherChecks.join(','));
+  const otherChecks = await evaluate(`['display-avatar', 'display-age', 'display-political', 'display-civil-service'].map(function (id) { return document.getElementById(id).checked; })`, false);
+  record('另一份稿件默认四项全显示（状态不串稿）', switched && otherChecks.every(Boolean), otherName + ' / ' + otherChecks.join(','));
   await evaluate(`window.__displaySwitchTo(${JSON.stringify(activeName)})`, true);
-  const backChecks = await evaluate(`['display-avatar', 'display-age', 'display-political'].map(function (id) { return document.getElementById(id).checked; })`, false);
+  const backChecks = await evaluate(`['display-avatar', 'display-age', 'display-political', 'display-civil-service'].map(function (id) { return document.getElementById(id).checked; })`, false);
   record('切回原稿件恢复隐藏状态', backChecks.every(function (checked) { return !checked; }), backChecks.join(','));
 
   // 导出 JSON 携带 display
@@ -364,10 +365,12 @@ try {
   record('导出 JSON 保存当前稿的 display', Boolean(activeEntry) &&
     activeEntry.data.display.avatar === false &&
     activeEntry.data.display.age === false &&
-    activeEntry.data.display.politicalStatus === false,
+    activeEntry.data.display.politicalStatus === false &&
+    activeEntry.data.display.civilService === false,
     JSON.stringify(activeEntry && activeEntry.data.display));
   record('导出 JSON 中其他稿仍为全显示', Boolean(otherEntry) && otherEntry.data.display.avatar === true &&
-    otherEntry.data.display.age === true && otherEntry.data.display.politicalStatus === true,
+    otherEntry.data.display.age === true && otherEntry.data.display.politicalStatus === true &&
+    otherEntry.data.display.civilService === true,
     JSON.stringify(otherEntry && otherEntry.data.display));
 
   // ---------- 可选板块：执业资质 / 学术成果 / 校园经历 / 荣誉奖项 / 自我评价 ----------

@@ -256,6 +256,7 @@
           "avatar": true,
           "age": true,
           "politicalStatus": true,
+          "civilService": true,
           "sections": {
             "qualifications": true,
             "academic": true,
@@ -427,6 +428,7 @@
           "avatar": true,
           "age": true,
           "politicalStatus": true,
+          "civilService": true,
           "sections": {
             "qualifications": true,
             "academic": true,
@@ -499,6 +501,7 @@
           "avatar": true,
           "age": true,
           "politicalStatus": true,
+          "civilService": true,
           "sections": {
             "qualifications": true,
             "academic": true,
@@ -512,7 +515,10 @@
           "skillStyle": "inline",
           "dateStyle": "",
           "experienceLayout": ""
-        }
+        },
+        "expectedCity": "成都",
+        "expectedSalary": "15-20K",
+        "availableFrom": "一个月内"
       }
     },
     {
@@ -653,6 +659,7 @@
           "avatar": true,
           "age": true,
           "politicalStatus": true,
+          "civilService": true,
           "sections": {
             "qualifications": true,
             "academic": true,
@@ -759,6 +766,7 @@
           "avatar": true,
           "age": true,
           "politicalStatus": true,
+          "civilService": true,
           "sections": {
             "qualifications": true,
             "academic": true,
@@ -795,7 +803,10 @@
             "courses": "数据结构、操作系统、计算机网络、数据库系统、软件工程",
             "gpa": "3.8/4.0",
             "rank": "5/120",
-            "courseGrades": "数据结构 95、操作系统 92、计算机网络 90"
+            "courseGrades": "数据结构 95、操作系统 92、计算机网络 90",
+            "degreeType": "regular",
+            "secondDegree": "金融学",
+            "minor": "英语"
           },
           {
             "start": "2023-07",
@@ -949,6 +960,7 @@
           "avatar": true,
           "age": true,
           "politicalStatus": true,
+          "civilService": true,
           "sections": {
             "qualifications": true,
             "academic": true,
@@ -1082,6 +1094,7 @@
           "avatar": true,
           "age": true,
           "politicalStatus": true,
+          "civilService": true,
           "sections": {
             "qualifications": true,
             "academic": true,
@@ -1253,6 +1266,7 @@
           "avatar": true,
           "age": true,
           "politicalStatus": true,
+          "civilService": true,
           "sections": {
             "qualifications": true,
             "academic": true,
@@ -1321,6 +1335,7 @@
           "avatar": true,
           "age": false,
           "politicalStatus": false,
+          "civilService": true,
           "sections": {
             "qualifications": true,
             "academic": true,
@@ -1470,6 +1485,7 @@
           "avatar": false,
           "age": true,
           "politicalStatus": true,
+          "civilService": true,
           "sections": {
             "qualifications": false,
             "academic": true,
@@ -1542,6 +1558,7 @@
           "avatar": true,
           "age": true,
           "politicalStatus": true,
+          "civilService": true,
           "sections": {
             "qualifications": true,
             "academic": true,
@@ -1748,6 +1765,7 @@
           "avatar": true,
           "age": true,
           "politicalStatus": true,
+          "civilService": true,
           "sections": {
             "qualifications": true,
             "academic": true,
@@ -1849,6 +1867,7 @@
           "avatar": true,
           "age": true,
           "politicalStatus": true,
+          "civilService": true,
           "sections": {
             "qualifications": true,
             "academic": true,
@@ -2020,6 +2039,7 @@
           "avatar": true,
           "age": true,
           "politicalStatus": true,
+          "civilService": true,
           "sections": {
             "qualifications": true,
             "academic": true,
@@ -2121,6 +2141,7 @@
           "avatar": true,
           "age": true,
           "politicalStatus": true,
+          "civilService": true,
           "sections": {
             "qualifications": true,
             "academic": true,
@@ -2292,6 +2313,7 @@
           "avatar": true,
           "age": true,
           "politicalStatus": true,
+          "civilService": true,
           "sections": {
             "qualifications": true,
             "academic": true,
@@ -2364,6 +2386,7 @@
           "avatar": true,
           "age": true,
           "politicalStatus": true,
+          "civilService": true,
           "sections": {
             "qualifications": true,
             "academic": true,
@@ -2513,6 +2536,7 @@
           "avatar": true,
           "age": true,
           "politicalStatus": true,
+          "civilService": true,
           "sections": {
             "qualifications": true,
             "academic": true,
@@ -2585,6 +2609,7 @@
           "avatar": true,
           "age": true,
           "politicalStatus": true,
+          "civilService": true,
           "sections": {
             "qualifications": true,
             "academic": true,
@@ -2615,7 +2640,10 @@
             "category": "测试",
             "level": "familiar"
           }
-        ]
+        ],
+        "nativePlace": "四川成都",
+        "birthDate": "1998-05",
+        "ethnicity": "汉族"
       }
     },
     {
@@ -2756,6 +2784,7 @@
           "avatar": true,
           "age": true,
           "politicalStatus": true,
+          "civilService": true,
           "sections": {
             "qualifications": true,
             "academic": true,
@@ -2842,6 +2871,7 @@
           "avatar": true,
           "age": true,
           "politicalStatus": true,
+          "civilService": true,
           "sections": {
             "qualifications": true,
             "academic": true,
@@ -3128,6 +3158,7 @@
           "avatar": true,
           "age": true,
           "politicalStatus": true,
+          "civilService": true,
           "sections": {
             "qualifications": true,
             "academic": true,
@@ -3270,6 +3301,7 @@
           "avatar": true,
           "age": true,
           "politicalStatus": true,
+          "civilService": true,
           "sections": {
             "qualifications": true,
             "academic": true,
@@ -3430,6 +3462,7 @@
           "avatar": true,
           "age": true,
           "politicalStatus": true,
+          "civilService": true,
           "sections": {
             "qualifications": true,
             "academic": true,
@@ -3522,6 +3555,7 @@
           "avatar": true,
           "age": true,
           "politicalStatus": true,
+          "civilService": true,
           "sections": {
             "qualifications": true,
             "academic": true,
@@ -3656,6 +3690,7 @@
           "avatar": true,
           "age": true,
           "politicalStatus": true,
+          "civilService": true,
           "sections": {
             "qualifications": true,
             "academic": true,
@@ -3934,6 +3969,7 @@
           "avatar": true,
           "age": true,
           "politicalStatus": true,
+          "civilService": true,
           "sections": {
             "qualifications": true,
             "academic": true,
@@ -4104,6 +4140,7 @@
           "avatar": true,
           "age": true,
           "politicalStatus": true,
+          "civilService": true,
           "sections": {
             "qualifications": true,
             "academic": true,

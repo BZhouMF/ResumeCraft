@@ -84,7 +84,7 @@
     var chipBg = inHeader ? 'rgba(255,255,255,0.09)' : '#FFF7ED';
     var textColor = inHeader ? 'rgba(255,255,255,0.9)' : INK;
     var linkDeco = inHeader ? 'rgba(255,255,255,0.3)' : '#FDBA74';
-    var icons = { phone: 'fa-phone', email: 'fa-envelope', website: 'fa-globe', address: 'fa-map-marker', preference: 'fa-briefcase' };
+    var icons = { phone: 'fa-phone', email: 'fa-envelope', website: 'fa-globe', address: 'fa-map-marker', preference: 'fa-briefcase', personal: 'fa-id-card' };
     var chips = block.items.map(function(item) {
       var icon = icons[item.kind] || 'fa-circle';
       var inner = item.link && S.safeUrl(item.value)

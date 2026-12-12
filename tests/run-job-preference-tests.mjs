@@ -161,12 +161,12 @@ try {
   await createBlank('求职期望测试');
 
   const initial = await evaluate(`(function () {
-    var grid = document.querySelector('.job-preference-grid');
+    var grid = document.querySelector('#job-preference-grid');
     return {
       fields: ['expected-city', 'expected-salary', 'available-from'].every(function (id) {
         return Boolean(document.getElementById(id));
       }),
-      labels: Array.from(document.querySelectorAll('.job-preference-field > span')).map(function (span) {
+      labels: Array.from(document.querySelectorAll('#job-preference-grid .job-preference-field > span')).map(function (span) {
         return span.textContent.trim();
       }),
       cols: grid ? getComputedStyle(grid).gridTemplateColumns.split(' ').filter(Boolean).length : 0,
@@ -303,7 +303,7 @@ try {
   await sleep(900);
   const english = await evaluate(`(function () {
     return {
-      label: document.querySelector('.job-preference-field > span').textContent.trim(),
+      label: document.querySelector('#job-preference-grid .job-preference-field > span').textContent.trim(),
       placeholder: document.getElementById('expected-city').getAttribute('placeholder'),
       preview: document.getElementById('preview-canvas').textContent.replace(/\\s+/g, '')
     };
@@ -354,8 +354,8 @@ try {
   await evaluate(`document.getElementById('expected-city').scrollIntoView({ block: 'center' }); true`, false);
   await sleep(300);
   const mobile = await evaluate(`(function () {
-    var grid = document.querySelector('.job-preference-grid');
-    var fields = Array.from(document.querySelectorAll('.job-preference-field'));
+    var grid = document.querySelector('#job-preference-grid');
+    var fields = Array.from(document.querySelectorAll('#job-preference-grid .job-preference-field'));
     var rects = fields.map(function (field) { return field.getBoundingClientRect(); });
     return {
       cols: grid ? getComputedStyle(grid).gridTemplateColumns.split(' ').filter(Boolean).length : 0,

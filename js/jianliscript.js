@@ -10,7 +10,8 @@
   var AUTOSAVE_KEY = 'resumecraft.autosave';
   var AVATAR_KEY_PREFIX = 'resumecraft.avatar.';
   var DRAFT_KEYS = [
-    'display', 'sectionOrder', 'style', 'pagePlan', 'features', 'fullname', 'age', 'politicalStatus', 'phone', 'email', 'jobIntention',
+    'display', 'sectionOrder', 'style', 'pagePlan', 'features', 'fullname', 'age', 'politicalStatus',
+    'nativePlace', 'birthDate', 'ethnicity', 'phone', 'email', 'jobIntention',
     'expectedCity', 'expectedSalary', 'availableFrom',
     'address', 'website', 'academicHomepage', 'avatar', 'education', 'experience', 'projects',
     'campus', 'research', 'papers', 'patents', 'copyrights', 'qualifications', 'languages', 'transitionSkills', 'trainings', 'careerGap', 'skills', 'skillDetails', 'honors',
@@ -41,6 +42,9 @@
     age: 'profile',
     'political-status': 'profile',
     'job-intention': 'profile',
+    'native-place': 'contact',
+    'birth-date': 'contact',
+    ethnicity: 'contact',
     'expected-city': 'contact',
     'expected-salary': 'contact',
     'available-from': 'contact',
@@ -52,7 +56,7 @@
   };
   var BASIC_SECTION_FIELD_IDS = {
     profile: ['fullname', 'age', 'political-status', 'job-intention'],
-    contact: ['phone', 'email', 'website', 'academic-homepage', 'expected-city', 'expected-salary', 'available-from', 'address']
+    contact: ['phone', 'email', 'website', 'academic-homepage', 'native-place', 'birth-date', 'ethnicity', 'expected-city', 'expected-salary', 'available-from', 'address']
   };
   var FORM_ITEM_SECTIONS = [
     { section: 'education', selector: '.education-item', container: 'education-container' },
@@ -174,7 +178,7 @@
     '.training-start', '.training-end',
     '.qualification-valid-from', '.qualification-valid-until',
     '.paper-date', '.patent-date', '.copyright-date',
-    '.cert-year'
+    '.cert-year', '.birth-date'
   ];
   var DATE_END_SELECTORS = {
     '.education-end': true,
@@ -563,13 +567,16 @@
         avatar: true,
         age: true,
         politicalStatus: true,
+        civilService: true,
         sections: { qualifications: true, academic: true, research: true, transition: true, campus: true, honors: true, selfIntro: true }
       },
       sectionOrder: [],
       style: { accent: null, fontScale: 1 },
       pagePlan: { mode: 'auto', fitScale: null },
       features: { skillStyle: '', dateStyle: '', experienceLayout: '' },
-      fullname: '', age: '', politicalStatus: '', phone: '', email: '', jobIntention: '',
+      fullname: '', age: '', politicalStatus: '',
+      nativePlace: '', birthDate: '', ethnicity: '',
+      phone: '', email: '', jobIntention: '',
       expectedCity: '', expectedSalary: '', availableFrom: '',
       address: '', website: '', academicHomepage: '', avatar: null, education: [], experience: [], projects: [],
       campus: [], research: [], papers: [], patents: [], copyrights: [], qualifications: [], languages: [], transitionSkills: [], trainings: [], careerGap: '', skills: '', skillDetails: [], honors: '',
@@ -2152,6 +2159,7 @@
       avatar: $('display-avatar') ? $('display-avatar').checked : true,
       age: $('display-age') ? $('display-age').checked : true,
       politicalStatus: $('display-political') ? $('display-political').checked : true,
+      civilService: $('display-civil-service') ? $('display-civil-service').checked : true,
       sections: sections
     };
   }
@@ -2162,6 +2170,7 @@
     if ($('display-avatar')) $('display-avatar').checked = source.avatar !== false;
     if ($('display-age')) $('display-age').checked = source.age !== false;
     if ($('display-political')) $('display-political').checked = source.politicalStatus !== false;
+    if ($('display-civil-service')) $('display-civil-service').checked = source.civilService !== false;
     DISPLAY_SECTION_KEYS.forEach(function(item) {
       var box = $(item.id);
       if (box) box.checked = sections[item.key] !== false;
@@ -2175,6 +2184,7 @@
     if (!settings.avatar) hidden += 1;
     if (!settings.age) hidden += 1;
     if (!settings.politicalStatus) hidden += 1;
+    if (!settings.civilService) hidden += 1;
     DISPLAY_SECTION_KEYS.forEach(function(item) {
       if (!settings.sections[item.key]) hidden += 1;
     });
@@ -2832,6 +2842,9 @@
       fullname: fieldValue('fullname'),
       age: fieldValue('age'),
       politicalStatus: fieldValue('political-status'),
+      nativePlace: fieldValue('native-place'),
+      birthDate: fieldValue('birth-date'),
+      ethnicity: fieldValue('ethnicity'),
       phone: fieldValue('phone'),
       email: fieldValue('email'),
       jobIntention: fieldValue('job-intention'),
@@ -4340,7 +4353,7 @@
     var displayIntlBtn = $('display-intl-btn');
     if (displayIntlBtn) {
       displayIntlBtn.addEventListener('click', function() {
-        ['display-avatar', 'display-age', 'display-political'].forEach(function(id) {
+        ['display-avatar', 'display-age', 'display-political', 'display-civil-service'].forEach(function(id) {
           var box = $(id);
           if (box) box.checked = false;
         });
@@ -4392,6 +4405,9 @@
     setFieldValue('fullname', data.fullname);
     setFieldValue('age', data.age);
     setFieldValue('political-status', data.politicalStatus);
+    setFieldValue('native-place', data.nativePlace);
+    setFieldValue('birth-date', data.birthDate);
+    setFieldValue('ethnicity', data.ethnicity);
     setFieldValue('phone', data.phone);
     setFieldValue('email', data.email);
     setFieldValue('job-intention', data.jobIntention);

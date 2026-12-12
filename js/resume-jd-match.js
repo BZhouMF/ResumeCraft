@@ -8,7 +8,7 @@
     start: true, end: true, date: true, validFrom: true, validUntil: true,
     avatar: true, src: true, url: true,
     phone: true, email: true, website: true, address: true,
-    politicalStatus: true, kind: true, gpa: true, rank: true,
+    politicalStatus: true, nativePlace: true, birthDate: true, ethnicity: true, kind: true, gpa: true, rank: true,
     number: true, doi: true, degreeType: true
   };
 

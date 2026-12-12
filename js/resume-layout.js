@@ -86,6 +86,9 @@
       academicHomepage: '学术主页',
       address: '地址',
       jobPreference: '求职期望',
+      nativePlace: '籍贯',
+      birthDate: '出生年月',
+      ethnicity: '民族',
       skillLevels: { expert: '精通', proficient: '熟练', familiar: '掌握', basic: '了解' },
       rangeSeparator: ' - '
     },
@@ -131,6 +134,9 @@
       academicHomepage: 'Academic homepage',
       address: 'Address',
       jobPreference: 'Job preference',
+      nativePlace: 'Native place',
+      birthDate: 'Date of birth',
+      ethnicity: 'Ethnicity',
       skillLevels: { expert: 'Expert', proficient: 'Proficient', familiar: 'Familiar', basic: 'Basic' },
       rangeSeparator: ' – '
     }
@@ -446,6 +452,7 @@
       avatar: source.avatar === false ? false : true,
       age: source.age === false ? false : true,
       politicalStatus: source.politicalStatus === false ? false : true,
+      civilService: source.civilService === false ? false : true,
       sections: {
         qualifications: sections.qualifications === false ? false : true,
         academic: sections.academic === false ? false : true,
@@ -637,6 +644,9 @@
       fullname: text(source.fullname),
       age: text(source.age),
       politicalStatus: text(source.politicalStatus),
+      nativePlace: text(source.nativePlace),
+      birthDate: text(source.birthDate),
+      ethnicity: text(source.ethnicity),
       phone: text(source.phone),
       email: text(source.email),
       jobIntention: text(source.jobIntention),
@@ -1328,7 +1338,7 @@
       jobIntention: data.jobIntention,
       politicalStatus: data.politicalStatus,
       avatar: data.avatar,
-      display: data.display || { avatar: true, age: true, politicalStatus: true },
+      display: data.display || { avatar: true, age: true, politicalStatus: true, civilService: true },
       keepWithNext: true
     }));
 
@@ -1337,11 +1347,17 @@
     var preferenceText = preferenceParts.length
       ? T.jobPreference + (activeLang === 'en' ? ': ' : '：') + preferenceParts.join(' · ')
       : '';
+    var civilParts = [];
+    if (data.nativePlace) civilParts.push(T.nativePlace + (activeLang === 'en' ? ': ' : '：') + data.nativePlace);
+    if (data.birthDate) civilParts.push(T.birthDate + (activeLang === 'en' ? ': ' : '：') + data.birthDate);
+    if (data.ethnicity) civilParts.push(T.ethnicity + (activeLang === 'en' ? ': ' : '：') + data.ethnicity);
+    var civilText = display.civilService !== false && civilParts.length ? civilParts.join(' · ') : '';
     var contactItems = [
       data.phone ? { label: T.phone, kind: 'phone', value: data.phone } : null,
       data.email ? { label: T.email, kind: 'email', value: data.email } : null,
       data.website ? { label: T.website, kind: 'website', value: data.website, link: true } : null,
       data.academicHomepage ? { label: T.academicHomepage, kind: 'website', value: data.academicHomepage, link: true } : null,
+      civilText ? { label: '', kind: 'personal', value: civilText } : null,
       preferenceText ? { label: '', kind: 'preference', value: preferenceText } : null,
       data.address ? { label: T.address, kind: 'address', value: data.address } : null
     ].filter(Boolean);

@@ -86,7 +86,7 @@
     var textColor = inHeader ? 'rgba(255,255,255,.9)' : BODY;
     var linkDeco = inHeader ? 'rgba(255,255,255,.4)' : '#E3C2C2';
     var topBorder = inHeader ? 'rgba(255,255,255,.25)' : LINE;
-    var icons = { phone: 'fa-phone', email: 'fa-envelope', website: 'fa-globe', address: 'fa-map-marker', preference: 'fa-briefcase' };
+    var icons = { phone: 'fa-phone', email: 'fa-envelope', website: 'fa-globe', address: 'fa-map-marker', preference: 'fa-briefcase', personal: 'fa-id-card' };
     var rows = block.items.map(function(item) {
       var icon = icons[item.kind] || 'fa-circle';
       var value = item.link && S.safeUrl(item.value)

@@ -5,8 +5,9 @@
 // 日期重复/倒置/重叠、七类超长文本、日期格式兼容与本地头像导入提示。
 // 每份稿件补 display.sections 默认全显示，导入后投递显示的七项可选板块均勾选。
 // 28 份模板稿再按稿件分配最新功能：技能详情、语言能力、证书详情、论文引用/分区/IF/
-// 通讯作者、学术主页、管理幅度、科研基金/会议、教育 GPA/排名/成绩、项目链接、
-// 应届模式、岗位对照、页面目标、栏目顺序、模板变体、强调色/字号与投递显示开关。
+// 通讯作者、学术主页、管理幅度、科研基金/会议、教育 GPA/排名/成绩与学习形式/双学位/辅修、
+// 项目链接、应届模式、岗位对照、页面目标、栏目顺序、模板变体、强调色/字号、求职期望、
+// 籍贯/出生年月/民族与投递显示开关。
 // 头像统一用样稿里的证件照内嵌 data URL，避免 file:// 下 canvas 污染。
 // 运行：node tests/build-template-fixture.mjs
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -634,8 +635,11 @@ function applyPaperDetails(data, targetCount) {
 function applyFeatureShowcase(draftId, data) {
   switch (draftId) {
     case 'test-short-2':
-      // C10-A：极简黑白灰支持单行技能。
+      // C10-A：极简黑白灰支持单行技能；D12：求职期望三项。
       data.features = { skillStyle: 'inline', dateStyle: '', experienceLayout: '' };
+      data.expectedCity = '成都';
+      data.expectedSalary = '15-20K';
+      data.availableFrom = '一个月内';
       break;
     case 'test-short-5':
       // D10 + C2：应届模式、零实习，隐藏年龄/政治面貌；头像留给能力矩阵做形状校验。
@@ -649,8 +653,11 @@ function applyFeatureShowcase(draftId, data) {
       data.features = { skillStyle: 'columns', dateStyle: '', experienceLayout: 'timeline' };
       break;
     case 'test-short-10':
-      // D2 普通样例：4 条技能详情，其余技能仍走旧字符串回退。
+      // D2 普通样例：4 条技能详情，其余技能仍走旧字符串回退；D18：体制内信息。
       applySkillDetails(data, SHOWCASE_SKILLS_4, false);
+      data.nativePlace = '四川成都';
+      data.birthDate = '1998-05';
+      data.ethnicity = '汉族';
       break;
     case 'test-short-11':
       // D7 + D11 + C10 + 学术主页：短学术稿展示引用、证书详情与强调色。
@@ -669,6 +676,9 @@ function applyFeatureShowcase(draftId, data) {
         data.education[0].gpa = '3.8/4.0';
         data.education[0].rank = '5/120';
         data.education[0].courseGrades = '数据结构 95、操作系统 92、计算机网络 90';
+        data.education[0].degreeType = 'regular';
+        data.education[0].secondDegree = '金融学';
+        data.education[0].minor = '英语';
       }
       if (data.experience[0]) {
         data.experience[0].teamSize = '12 人';
@@ -936,6 +946,7 @@ function defaultDisplay() {
     avatar: true,
     age: true,
     politicalStatus: true,
+    civilService: true,
     sections: {
       qualifications: true,
       academic: true,
