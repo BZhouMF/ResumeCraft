@@ -167,12 +167,17 @@ try {
       labels: cards.map(function (card) {
         var button = card.querySelector('.entry-visibility');
         return button ? button.textContent.trim() : '';
+      }),
+      widths: cards.map(function (card) {
+        var button = card.querySelector('.entry-visibility');
+        return button ? Math.round(button.getBoundingClientRect().width) : 0;
       })
     };
   })()`, false);
-  record('11 类经历卡片都有文字隐藏开关且默认可见',
+  record('11 类经历卡片都有等宽文字隐藏开关且默认可见',
     allKinds.cards === 11 && allKinds.switches === 11 && allKinds.badges === 0 && allKinds.pressed &&
-      allKinds.labels.every(function (label) { return label === '隐藏'; }),
+      allKinds.labels.every(function (label) { return label === '隐藏'; }) &&
+      allKinds.widths.every(function (width) { return width === 60; }),
     JSON.stringify(allKinds));
 
   // 11 张空卡片不进入数据；直接新建一份可读的教育经历做视觉与逻辑验证。
@@ -215,15 +220,17 @@ try {
       badge: badge ? badge.textContent.trim() : '',
       pressed: button.getAttribute('aria-pressed'),
       label: button.textContent.trim(),
+      width: Math.round(button.getBoundingClientRect().width),
       title: button.title,
       previewA: canvas.indexOf('甲大学') !== -1,
       previewB: canvas.indexOf('乙大学') !== -1,
       education: Boolean(educationTitle)
     };
   })()`, false);
-  record('隐藏第一条后表单保留、按钮变为取消隐藏、预览只剩第二条',
+  record('隐藏第一条后表单保留、按钮等宽变为取消隐藏、预览只剩第二条',
     hidden.count === 2 && hidden.hiddenClass && hidden.badge === '不投递' &&
-      hidden.pressed === 'true' && hidden.label === '取消隐藏' && hidden.title.indexOf('取消隐藏') !== -1 &&
+      hidden.pressed === 'true' && hidden.label === '取消隐藏' && hidden.width === 60 &&
+      hidden.title.indexOf('取消隐藏') !== -1 &&
       !hidden.previewA && hidden.previewB && hidden.education,
     JSON.stringify(hidden));
   await screenshot('01-隐藏单条教育经历.png');
@@ -497,8 +504,8 @@ try {
       badge: Boolean(badge)
     };
   })()`, false);
-  record('390px 取消隐藏按钮和徽标不横向溢出',
-    mobile.label === '取消隐藏' && mobile.width > 30 && mobile.left >= 0 && mobile.right <= 390 &&
+  record('390px 取消隐藏按钮等宽且和徽标不横向溢出',
+    mobile.label === '取消隐藏' && mobile.width === 60 && mobile.left >= 0 && mobile.right <= 390 &&
       mobile.badgeRight <= 390 && mobile.scrollWidth <= 390 && mobile.badge,
     JSON.stringify(mobile));
   await evaluate(`document.getElementById('education-container').scrollIntoView({ block: 'start' }); true`, false);
