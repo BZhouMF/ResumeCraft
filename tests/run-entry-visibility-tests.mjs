@@ -163,11 +163,16 @@ try {
       pressed: cards.every(function (card) {
         var button = card.querySelector('.entry-visibility');
         return button && button.getAttribute('aria-pressed') === 'false';
+      }),
+      labels: cards.map(function (card) {
+        var button = card.querySelector('.entry-visibility');
+        return button ? button.textContent.trim() : '';
       })
     };
   })()`, false);
-  record('11 类经历卡片都有隐藏开关且默认可见',
-    allKinds.cards === 11 && allKinds.switches === 11 && allKinds.badges === 0 && allKinds.pressed,
+  record('11 类经历卡片都有文字隐藏开关且默认可见',
+    allKinds.cards === 11 && allKinds.switches === 11 && allKinds.badges === 0 && allKinds.pressed &&
+      allKinds.labels.every(function (label) { return label === '隐藏'; }),
     JSON.stringify(allKinds));
 
   // 11 张空卡片不进入数据；直接新建一份可读的教育经历做视觉与逻辑验证。
@@ -209,15 +214,16 @@ try {
       hiddenClass: card.classList.contains('is-entry-hidden'),
       badge: badge ? badge.textContent.trim() : '',
       pressed: button.getAttribute('aria-pressed'),
+      label: button.textContent.trim(),
       title: button.title,
       previewA: canvas.indexOf('甲大学') !== -1,
       previewB: canvas.indexOf('乙大学') !== -1,
       education: Boolean(educationTitle)
     };
   })()`, false);
-  record('隐藏第一条后表单保留、预览只剩第二条',
+  record('隐藏第一条后表单保留、按钮变为取消隐藏、预览只剩第二条',
     hidden.count === 2 && hidden.hiddenClass && hidden.badge === '不投递' &&
-      hidden.pressed === 'true' && hidden.title.indexOf('恢复') !== -1 &&
+      hidden.pressed === 'true' && hidden.label === '取消隐藏' && hidden.title.indexOf('取消隐藏') !== -1 &&
       !hidden.previewA && hidden.previewB && hidden.education,
     JSON.stringify(hidden));
   await screenshot('01-隐藏单条教育经历.png');
@@ -441,8 +447,8 @@ try {
       }, 250);
     });
   })()`, true);
-  record('聚焦隐藏条目提示恢复显示，不跳到板块标题',
-    focusHint.pageBefore === focusHint.pageAfter && focusHint.toast.indexOf('隐藏') !== -1,
+  record('聚焦隐藏条目提示取消隐藏，不跳到板块标题',
+    focusHint.pageBefore === focusHint.pageAfter && focusHint.toast.indexOf('取消隐藏') !== -1,
     JSON.stringify(focusHint));
 
   // 英文界面：按钮 title 和徽标文案跟随语言。
@@ -455,39 +461,51 @@ try {
   const english = await evaluate(`(function () {
     var card = document.querySelector('#education-container .education-item.is-entry-hidden');
     return {
+      label: card.querySelector('.entry-visibility').textContent.trim(),
       title: card.querySelector('.entry-visibility').title,
       badge: card.querySelector('.entry-hidden-badge').textContent.trim()
     };
   })()`, false);
   record('英文界面同步隐藏按钮和徽标',
-    english.title.indexOf('Show this entry') !== -1 && english.badge === 'Not submitted',
+    english.label === 'Unhide' && english.title.indexOf('Unhide this entry') !== -1 && english.badge === 'Not submitted',
     JSON.stringify(english));
   await screenshot('02-英文隐藏状态.png');
+
+  // 切回中文后测最宽的「取消隐藏」按钮，再进入 390px。
+  await evaluate(`document.getElementById('settings-btn').click(); true`, false);
+  await sleep(180);
+  await evaluate(`document.querySelector('#settings-lang-switch [data-lang="zh"]').click(); true`, false);
+  await sleep(600);
+  await evaluate(`document.querySelector('#settings-modal [data-close="settings-modal"]').click(); true`, false);
+  await sleep(300);
 
   await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
   await sleep(500);
   const mobile = await evaluate(`(function () {
     var card = document.querySelector('#education-container .education-item.is-entry-hidden');
     var button = card.querySelector('.entry-visibility');
+    var badge = card.querySelector('.entry-hidden-badge');
     var rect = button.getBoundingClientRect();
+    var badgeRect = badge.getBoundingClientRect();
     return {
+      label: button.textContent.trim(),
       width: Math.round(rect.width),
       left: Math.round(rect.left),
       right: Math.round(rect.right),
+      badgeRight: Math.round(badgeRect.right),
       scrollWidth: document.documentElement.scrollWidth,
-      badge: Boolean(card.querySelector('.entry-hidden-badge'))
+      badge: Boolean(badge)
     };
   })()`, false);
-  record('390px 隐藏开关和徽标不横向溢出',
-    mobile.width > 0 && mobile.left >= 0 && mobile.right <= 390 && mobile.scrollWidth <= 390 && mobile.badge,
+  record('390px 取消隐藏按钮和徽标不横向溢出',
+    mobile.label === '取消隐藏' && mobile.width > 30 && mobile.left >= 0 && mobile.right <= 390 &&
+      mobile.badgeRight <= 390 && mobile.scrollWidth <= 390 && mobile.badge,
     JSON.stringify(mobile));
   await evaluate(`document.getElementById('education-container').scrollIntoView({ block: 'start' }); true`, false);
   await sleep(300);
   await screenshot('03-移动端隐藏状态.png');
 
   await send('Emulation.setDeviceMetricsOverride', { width: 1500, height: 1200, deviceScaleFactor: 1, mobile: false });
-  await sleep(300);
-  await evaluate(`document.querySelector('#settings-lang-switch [data-lang="zh"]').click(); true`, false);
   await sleep(500);
   await screenshot('04-恢复中文表单与预览.png');
 

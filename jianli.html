@@ -362,9 +362,9 @@
     #form-panel .entry-drag-handle:hover, #form-panel .entry-move-up:hover:not(:disabled), #form-panel .entry-move-down:hover:not(:disabled) { background: #EFF6FF; color: #165DFF; }
     #form-panel .entry-drag-handle:focus-visible, #form-panel .entry-move-up:focus-visible, #form-panel .entry-move-down:focus-visible, #form-panel .entry-visibility:focus-visible { outline: 2px solid #165DFF; outline-offset: 1px; }
     #form-panel .entry-move-up, #form-panel .entry-move-down { width: 22px; height: 21px; }
-    #form-panel .entry-visibility { width: 22px; height: 21px; }
-    #form-panel .entry-visibility:hover { background: #EFF6FF; color: #165DFF; }
-    #form-panel .entry-visibility.is-active { color: #B45309; background: #FEF3C7; }
+    #form-panel .entry-tools .entry-visibility { width: auto; min-width: 36px; height: 21px; padding: 0 7px; border: 1px solid #CBD5E1; background: #F8FAFC; color: #475569; font-size: 11px; font-weight: 500; line-height: 1; white-space: nowrap; }
+    #form-panel .entry-tools .entry-visibility:hover { border-color: #BFDBFE; background: #EFF6FF; color: #165DFF; }
+    #form-panel .entry-tools .entry-visibility.is-active { border-color: #FCD34D; color: #B45309; background: #FEF3C7; }
     #form-panel .entry-hidden-badge { display: inline-flex; align-items: center; gap: 3px; height: 19px; margin-left: 2px; padding: 0 6px; border-radius: 99px; background: #FEF3C7; color: #B45309; font-size: 10px; line-height: 1; white-space: nowrap; }
     #form-panel .entry-hidden-badge i { font-size: 9px; }
     #form-panel .entry-card.is-entry-hidden { border-style: dashed; border-color: #E2E8F0; background: #F8FAFC; }
@@ -957,7 +957,7 @@
             <span class="text-sm font-semibold text-gray-800">投递显示</span>
             <span id="display-summary" class="text-xs text-gray-500" data-i18n-skip>全部显示</span>
           </div>
-          <p class="text-[11px] leading-4 text-gray-400 mt-0.5">照片、年龄与板块可隐藏；单条经历用工具条闭眼按钮隐藏</p>
+          <p class="text-[11px] leading-4 text-gray-400 mt-0.5">照片、年龄与板块可隐藏；单条经历用工具条「隐藏」按钮隐藏</p>
         </div>
         <button type="button" id="display-settings-btn" class="flex-none text-xs px-3 py-1.5 rounded-lg border border-gray-200 text-gray-600 hover:border-primary hover:text-primary transition-colors" aria-expanded="false" aria-controls="display-popover">
           调整 <i class="fa fa-chevron-down text-[10px] ml-1"></i>

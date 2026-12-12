@@ -121,8 +121,8 @@
     '执业资质': 'Professional licenses',
     '学术成果': 'Academic output',
     '荣誉奖项': 'Honors',
-    '照片、年龄与板块可隐藏；单条经历用工具条闭眼按钮隐藏':
-      'Photo, age and sections can be hidden; hide a single entry with the eye button in its toolbar',
+    '照片、年龄与板块可隐藏；单条经历用工具条「隐藏」按钮隐藏':
+      'Photo, age and sections can be hidden; hide a single entry with the “Hide” button in its toolbar',
     '国际投递：隐藏个人信息': 'International: hide personal info',
     '外企或海外申请通常不附照片、年龄、政治面貌；国内岗位可按需保留。':
       'International employers usually expect no photo, age or political affiliation; keep them when a local posting asks.',
@@ -797,11 +797,13 @@
     'form.projectLinkLabelPlaceholder': { zh: '链接名称（可选）', en: 'Link label (optional)' },
     'form.deleteEntry': { zh: '确定要删除这条记录吗？', en: 'Remove this entry?' },
     'form.entryHide': { zh: '隐藏此条（不投递）', en: 'Hide this entry (not submitted)' },
-    'form.entryShow': { zh: '恢复显示此条', en: 'Show this entry again' },
+    'form.entryShow': { zh: '取消隐藏此条', en: 'Unhide this entry' },
+    'form.entryHideAction': { zh: '隐藏', en: 'Hide' },
+    'form.entryShowAction': { zh: '取消隐藏', en: 'Unhide' },
     'form.entryHiddenBadge': { zh: '不投递', en: 'Not submitted' },
     'toast.entryHidden': { zh: '已隐藏「{name}」，预览与导出不再包含此条', en: 'Hidden “{name}” — preview and export will leave it out' },
-    'toast.entryShown': { zh: '已恢复「{name}」', en: '“{name}” is visible again' },
-    'toast.entryHiddenLocate': { zh: '该条目已隐藏，恢复显示后才能在预览中定位', en: 'This entry is hidden — show it again to locate it in the preview' },
+    'toast.entryShown': { zh: '已取消隐藏「{name}」', en: '“{name}” is visible again' },
+    'toast.entryHiddenLocate': { zh: '该条目已隐藏，取消隐藏后才能在预览中定位', en: 'This entry is hidden — unhide it to locate it in the preview' },
     'date.title': { zh: '选择年月', en: 'Choose month' },
     'date.yearTitle': { zh: '选择年份', en: 'Choose year' },
     'date.placeholder': { zh: '点击选择年月（可留空）', en: 'Click to choose a month (optional)' },

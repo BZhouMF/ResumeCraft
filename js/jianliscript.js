@@ -915,7 +915,7 @@
       button.setAttribute('aria-pressed', hidden ? 'true' : 'false');
       button.title = label;
       button.setAttribute('aria-label', label);
-      button.innerHTML = '<i class="fa ' + (hidden ? 'fa-eye-slash' : 'fa-eye') + '" aria-hidden="true"></i>';
+      button.textContent = t(hidden ? 'form.entryShowAction' : 'form.entryHideAction');
     }
     var tools = item.querySelector(':scope > .entry-tools');
     var badge = tools ? tools.querySelector('.entry-hidden-badge') : null;
