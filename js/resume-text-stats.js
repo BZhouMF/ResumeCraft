@@ -10,7 +10,7 @@
     avatar: true, src: true, url: true,
     phone: true, email: true, website: true, address: true,
     politicalStatus: true, kind: true, gpa: true, rank: true,
-    number: true, doi: true
+    number: true, doi: true, degreeType: true
   };
 
   var SECTIONS = [

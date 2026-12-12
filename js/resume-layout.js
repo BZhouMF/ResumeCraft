@@ -48,6 +48,11 @@
       coursesPrefix: '主修课程：',
       courseGradesPrefix: '课程成绩：',
       rankPrefix: '排名',
+      degreeTypeOpen: '（',
+      degreeTypeClose: '）',
+      degreeTypes: { regular: '统招', selfStudy: '自考', partTime: '在职' },
+      secondDegreePrefix: '双学位：',
+      minorPrefix: '辅修：',
       managementPrefix: '管理幅度：',
       teamLabel: '团队',
       reportsLabel: '汇报',
@@ -88,6 +93,11 @@
       coursesPrefix: 'Courses: ',
       courseGradesPrefix: 'Course grades: ',
       rankPrefix: 'Rank',
+      degreeTypeOpen: ' (',
+      degreeTypeClose: ')',
+      degreeTypes: { regular: 'Full-time', selfStudy: 'Self-taught', partTime: 'Part-time' },
+      secondDegreePrefix: 'Double degree: ',
+      minorPrefix: 'Minor: ',
       managementPrefix: 'Scope: ',
       teamLabel: 'Team',
       reportsLabel: 'Reports to',
@@ -637,7 +647,7 @@
       website: text(source.website),
       academicHomepage: text(source.academicHomepage),
       avatar: text(source.avatar),
-      education: normalizeList(source.education, ['start', 'end', 'school', 'major', 'gpa', 'rank', 'courses', 'courseGrades']),
+      education: normalizeList(source.education, ['start', 'end', 'school', 'major', 'degreeType', 'secondDegree', 'minor', 'gpa', 'rank', 'courses', 'courseGrades']),
       experience: normalizeList(source.experience, ['start', 'end', 'company', 'position', 'description', 'teamSize', 'reportsTo', 'budget', 'revenue']),
       projects: normalizeProjects(source.projects),
       campus: normalizeList(source.campus, ['name', 'start', 'end', 'role', 'description']),
@@ -715,12 +725,41 @@
     });
   }
 
-  // 教育条目副标题：专业 · GPA 3.8/4.0 · 排名 5/120；缺省字段自动省略
+  // 教育条目副标题：专业（学习形式） · GPA 3.8/4.0 · 排名 5/120；缺省字段自动省略
+  function degreeTypeKey(value) {
+    var key = text(value).toLowerCase();
+    var aliases = {
+      regular: 'regular', fulltime: 'regular', 'full-time': 'regular', '全日制': 'regular',
+      '统招': 'regular', '普通全日制': 'regular',
+      selfstudy: 'selfStudy', 'self-taught': 'selfStudy', 'self taught': 'selfStudy',
+      '自考': 'selfStudy', '自学考试': 'selfStudy',
+      parttime: 'partTime', 'part-time': 'partTime', '在职': 'partTime', '非全日制': 'partTime'
+    };
+    return aliases[key] || '';
+  }
+
+  function degreeTypeLabel(value, T) {
+    var key = degreeTypeKey(value);
+    return key ? T.degreeTypes[key] : '';
+  }
+
   function educationSubtitle(record, T) {
     var parts = [];
-    if (record.major) parts.push(record.major);
+    var major = record.major || '';
+    var degreeType = degreeTypeLabel(record.degreeType, T);
+    if (major || degreeType) {
+      parts.push(major && degreeType ? major + T.degreeTypeOpen + degreeType + T.degreeTypeClose : (major || degreeType));
+    }
     if (record.gpa) parts.push('GPA ' + record.gpa);
     if (record.rank) parts.push(T.rankPrefix + ' ' + record.rank);
+    return parts.join(' · ');
+  }
+
+  // 双学位与辅修：单独一条浅色信息行，任一为空自动省略
+  function educationExtra(record, T) {
+    var parts = [];
+    if (record.secondDegree) parts.push(T.secondDegreePrefix + record.secondDegree);
+    if (record.minor) parts.push(T.minorPrefix + record.minor);
     return parts.join(' · ');
   }
 
@@ -793,13 +832,23 @@
       blocks.push(sectionBlock(sectionId, 'main'));
       records.forEach(function(record, index) {
         var id = sectionId + ':' + index;
+        var extra = educationExtra(record, T);
         blocks.push(block(id + ':header', 'entry', 'main', {
           groupId: id,
           title: record.school || T.educationFallback,
           subtitle: educationSubtitle(record, T),
           date: dateRange(record.start, record.end),
-          keepWithNext: Boolean(record.courses || record.courseGrades)
+          keepWithNext: Boolean(extra || record.courses || record.courseGrades)
         }));
+        if (extra) {
+          blocks.push(block(id + ':extra', 'paragraph', 'main', {
+            groupId: id,
+            text: extra,
+            contextLabel: record.school || record.major,
+            muted: true,
+            splittable: true
+          }));
+        }
         if (record.courses) {
           blocks.push(block(id + ':body', 'paragraph', 'main', {
             groupId: id,
@@ -1155,13 +1204,23 @@
       var educationBlocks = [sectionBlock(sectionId, 'sidebar')];
       records.forEach(function(record, index) {
         var id = 'education:' + index;
+        var extra = educationExtra(record, T);
         educationBlocks.push(block(id + ':header', 'entry', 'sidebar', {
           groupId: id,
           title: record.school || T.educationFallback,
           subtitle: educationSubtitle(record, T),
           date: dateRange(record.start, record.end),
-          keepWithNext: Boolean(record.courses || record.courseGrades)
+          keepWithNext: Boolean(extra || record.courses || record.courseGrades)
         }));
+        if (extra) {
+          educationBlocks.push(block(id + ':extra', 'paragraph', 'sidebar', {
+            groupId: id,
+            text: extra,
+            contextLabel: record.school || record.major,
+            muted: true,
+            splittable: true
+          }));
+        }
         if (record.courses) {
           educationBlocks.push(block(id + ':body', 'paragraph', 'sidebar', {
             groupId: id,

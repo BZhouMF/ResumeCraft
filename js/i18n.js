@@ -150,7 +150,7 @@
 
     // 表单：教育 / 经历 / 项目 / 校园
     '教育经历': 'Education',
-    '点击本卡片右下角「添加经历」创建第一条，再填写学校、专业与时间；GPA、排名、课程成绩可选。': 'Use the add button at the bottom right of this card to create the first entry, then fill in school, major and dates; GPA, rank and course grades are optional.',
+    '点击本卡片右下角「添加经历」创建第一条；学习形式、双学位、辅修、GPA 等均可选。': 'Use the add button at the bottom right of this card to create the first entry; study mode, double degree, minor and GPA are all optional.',
     '开始年月': 'Start',
     '例如：2018-09': 'e.g. 2018-09',
     '请输入有效的开始年月（格式：YYYY-MM）': 'Enter a valid start date (YYYY-MM)',
@@ -161,6 +161,14 @@
     '请输入学校名称': 'Enter the school name',
     '专业': 'Major',
     '请输入专业名称': 'Enter the major',
+    '学习形式': 'Study mode',
+    '统招': 'Full-time',
+    '自考': 'Self-taught',
+    '在职': 'Part-time',
+    '双学位专业': 'Double degree',
+    '辅修专业': 'Minor',
+    '例如：金融学（可选）': 'e.g. Finance (optional)',
+    '例如：英语（可选）': 'e.g. English (optional)',
     '主修课程': 'Coursework',
     '请输入主修课程，用逗号分隔': 'Key courses, comma-separated',
     '排名': 'Rank',

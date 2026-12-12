@@ -73,7 +73,9 @@
       container: 'education-container', itemClass: 'education-item', addButton: 'add-education',
       fields: [
         ['.education-start', 'start'], ['.education-end', 'end'], ['.education-school', 'school'],
-        ['.education-major', 'major'], ['.education-gpa', 'gpa'], ['.education-rank', 'rank'],
+        ['.education-major', 'major'], ['.education-degree-type', 'degreeType'],
+        ['.education-second-degree', 'secondDegree'], ['.education-minor', 'minor'],
+        ['.education-gpa', 'gpa'], ['.education-rank', 'rank'],
         ['.education-courses', 'courses'], ['.education-course-grades', 'courseGrades']
       ]
     },
