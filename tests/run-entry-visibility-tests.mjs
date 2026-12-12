@@ -171,13 +171,18 @@ try {
       widths: cards.map(function (card) {
         var button = card.querySelector('.entry-visibility');
         return button ? Math.round(button.getBoundingClientRect().width) : 0;
+      }),
+      rightGaps: cards.map(function (card) {
+        var button = card.querySelector('.entry-visibility');
+        return button ? Math.round(card.getBoundingClientRect().right - button.getBoundingClientRect().right) : 999;
       })
     };
   })()`, false);
   record('11 类经历卡片都有等宽文字隐藏开关且默认可见',
     allKinds.cards === 11 && allKinds.switches === 11 && allKinds.badges === 0 && allKinds.pressed &&
       allKinds.labels.every(function (label) { return label === '隐藏'; }) &&
-      allKinds.widths.every(function (width) { return width === 60; }),
+      allKinds.widths.every(function (width) { return width === 60; }) &&
+      allKinds.rightGaps.every(function (gap) { return gap >= 0 && gap <= 30; }),
     JSON.stringify(allKinds));
 
   // 11 张空卡片不进入数据；直接新建一份可读的教育经历做视觉与逻辑验证。
@@ -221,15 +226,19 @@ try {
       pressed: button.getAttribute('aria-pressed'),
       label: button.textContent.trim(),
       width: Math.round(button.getBoundingClientRect().width),
+      cardRight: Math.round(card.getBoundingClientRect().right),
+      buttonRight: Math.round(button.getBoundingClientRect().right),
+      badgeBeforeButton: badge ? badge.nextElementSibling === button : false,
       title: button.title,
       previewA: canvas.indexOf('甲大学') !== -1,
       previewB: canvas.indexOf('乙大学') !== -1,
       education: Boolean(educationTitle)
     };
   })()`, false);
-  record('隐藏第一条后表单保留、按钮等宽变为取消隐藏、预览只剩第二条',
+  record('隐藏第一条后表单保留、按钮等宽且靠右、预览只剩第二条',
     hidden.count === 2 && hidden.hiddenClass && hidden.badge === '不投递' &&
       hidden.pressed === 'true' && hidden.label === '取消隐藏' && hidden.width === 60 &&
+      hidden.badgeBeforeButton && hidden.cardRight - hidden.buttonRight >= 0 && hidden.cardRight - hidden.buttonRight <= 30 &&
       hidden.title.indexOf('取消隐藏') !== -1 &&
       !hidden.previewA && hidden.previewB && hidden.education,
     JSON.stringify(hidden));
@@ -499,13 +508,16 @@ try {
       width: Math.round(rect.width),
       left: Math.round(rect.left),
       right: Math.round(rect.right),
+      cardRight: Math.round(card.getBoundingClientRect().right),
       badgeRight: Math.round(badgeRect.right),
       scrollWidth: document.documentElement.scrollWidth,
       badge: Boolean(badge)
     };
   })()`, false);
-  record('390px 取消隐藏按钮等宽且和徽标不横向溢出',
-    mobile.label === '取消隐藏' && mobile.width === 60 && mobile.left >= 0 && mobile.right <= 390 &&
+  record('390px 取消隐藏按钮等宽靠右且和徽标不横向溢出',
+    mobile.label === '取消隐藏' && mobile.width === 60 &&
+      mobile.cardRight - mobile.right >= 0 && mobile.cardRight - mobile.right <= 30 &&
+      mobile.badgeRight < mobile.right && mobile.left >= 0 && mobile.right <= 390 &&
       mobile.badgeRight <= 390 && mobile.scrollWidth <= 390 && mobile.badge,
     JSON.stringify(mobile));
   await evaluate(`document.getElementById('education-container').scrollIntoView({ block: 'start' }); true`, false);

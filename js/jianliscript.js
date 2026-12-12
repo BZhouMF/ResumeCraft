@@ -925,7 +925,8 @@
         badge.className = 'entry-hidden-badge';
         badge.setAttribute('data-i18n-skip', '');
         badge.innerHTML = '<i class="fa fa-eye-slash" aria-hidden="true"></i><span></span>';
-        tools.appendChild(badge);
+        if (button) tools.insertBefore(badge, button);
+        else tools.appendChild(badge);
       }
       var text = badge.querySelector('span');
       if (text) text.textContent = t('form.entryHiddenBadge');
