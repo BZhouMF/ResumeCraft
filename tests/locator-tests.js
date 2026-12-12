@@ -16,6 +16,7 @@
     copyrights: true,
     research: true,
     languages: true,
+    transition: true,
     skills: true,
     honors: true,
     certificates: true,

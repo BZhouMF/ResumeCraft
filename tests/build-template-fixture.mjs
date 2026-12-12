@@ -3,7 +3,7 @@
 // 长稿 = 同一个人物的加厚版，用于覆盖多页分页、续页与补充信息。
 // 另外追加 3 份「特殊提示稿」，只写入工作台测试稿，不进入定位夹具：
 // 日期重复/倒置/重叠、七类超长文本、日期格式兼容与本地头像导入提示。
-// 每份稿件补 display.sections 默认全显示，导入后投递显示的六项可选板块均勾选。
+// 每份稿件补 display.sections 默认全显示，导入后投递显示的七项可选板块均勾选。
 // 28 份模板稿再按稿件分配最新功能：技能详情、语言能力、证书详情、论文引用/分区/IF/
 // 通讯作者、学术主页、管理幅度、科研基金/会议、教育 GPA/排名/成绩、项目链接、
 // 应届模式、岗位对照、页面目标、栏目顺序、模板变体、强调色/字号与投递显示开关。
@@ -580,6 +580,18 @@ const SHOWCASE_RESEARCH_SKILLED = [
   }
 ];
 
+// D8：转行支持样例，补在技能长稿第 2 页，用来展示可迁移技能、培训与空窗说明。
+const SHOWCASE_TRANSITION_SKILLED = {
+  transitionSkills: ['跨团队沟通', '数据分析', '项目推进'],
+  trainings: [
+    {
+      name: '数据分析实战训练营', provider: 'Coursera', start: '2024-04', end: '2024-08',
+      description: '完成 6 个真实数据集分析，结业项目获评优秀。'
+    }
+  ],
+  careerGap: '2024 年因家庭原因休息半年，期间完成数据分析培训并持续做开源项目。'
+};
+
 function clone(value) {
   return JSON.parse(JSON.stringify(value));
 }
@@ -705,6 +717,9 @@ function applyFeatureShowcase(draftId, data) {
       applyCertificateDetails(data, SHOWCASE_CERTS_12_SKILLED.slice(0, 8));
       applyLanguages(data, SHOWCASE_LANGS_3);
       data.research = SHOWCASE_RESEARCH_SKILLED.map(clone);
+      data.transitionSkills = SHOWCASE_TRANSITION_SKILLED.transitionSkills.slice();
+      data.trainings = SHOWCASE_TRANSITION_SKILLED.trainings.map(clone);
+      data.careerGap = SHOWCASE_TRANSITION_SKILLED.careerGap;
       data.features = { skillStyle: 'inline', dateStyle: '', experienceLayout: '' };
       break;
     default:

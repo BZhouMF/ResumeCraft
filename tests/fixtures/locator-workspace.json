@@ -3814,6 +3814,21 @@
             "description": "分享《老设备变频改造与备件国产化》案例。"
           }
         ],
+        "transitionSkills": [
+          "跨团队沟通",
+          "数据分析",
+          "项目推进"
+        ],
+        "trainings": [
+          {
+            "name": "数据分析实战训练营",
+            "provider": "Coursera",
+            "start": "2024-04",
+            "end": "2024-08",
+            "description": "完成 6 个真实数据集分析，结业项目获评优秀。"
+          }
+        ],
+        "careerGap": "2024 年因家庭原因休息半年，期间完成数据分析培训并持续做开源项目。",
         "features": {
           "skillStyle": "inline",
           "dateStyle": "",

@@ -11,6 +11,7 @@
     education: '教育背景',
     skills: '专业技能',
     languages: '语言能力',
+    transition: '转行补充',
     experience: '实习工作经历',
     projects: '项目经历',
     research: '科研基金与会议',
@@ -29,6 +30,7 @@
     education: 'Education',
     skills: 'Skills',
     languages: 'Languages',
+    transition: 'Career Transition',
     experience: 'Experience',
     projects: 'Projects',
     research: 'Research Funding & Conferences',
@@ -65,6 +67,9 @@
       copyrightFallback: '著作权',
       qualificationFallback: '执业资质',
       languageFallback: '语言能力',
+      transferableSkills: '可迁移技能',
+      trainingFallback: '培训经历',
+      careerGapPrefix: '职业空窗说明：',
       qualificationNumberPrefix: '证书编号：',
       qualificationIssuerPrefix: '发证机构：',
       qualificationScopePrefix: '执业范围：',
@@ -101,6 +106,9 @@
       copyrightFallback: 'Copyright',
       qualificationFallback: 'Professional License',
       languageFallback: 'Language',
+      transferableSkills: 'Transferable skills',
+      trainingFallback: 'Training',
+      careerGapPrefix: 'Career break: ',
       qualificationNumberPrefix: 'License no.: ',
       qualificationIssuerPrefix: 'Issued by: ',
       qualificationScopePrefix: 'Scope: ',
@@ -173,7 +181,7 @@
   }
 
   var DEFAULT_LAYOUT = {
-    main: ['education', 'skills', 'languages', 'experience', 'projects', 'research', 'campus', 'papers', 'patents', 'copyrights'],
+    main: ['education', 'skills', 'languages', 'transition', 'experience', 'projects', 'research', 'campus', 'papers', 'patents', 'copyrights'],
     sidebar: ['honors', 'certificates', 'selfIntro']
   };
 
@@ -198,6 +206,11 @@
       .filter(function(record) {
         return fields.some(function(field) { return hasText(record[field]); });
       });
+  }
+
+  function normalizeStringList(input) {
+    if (!Array.isArray(input)) return [];
+    return input.map(text).filter(Boolean);
   }
 
   function normalizePapers(input) {
@@ -406,6 +419,7 @@
         qualifications: sections.qualifications === false ? false : true,
         academic: sections.academic === false ? false : true,
         research: sections.research === false ? false : true,
+        transition: sections.transition === false ? false : true,
         campus: sections.campus === false ? false : true,
         honors: sections.honors === false ? false : true,
         selfIntro: sections.selfIntro === false ? false : true
@@ -421,6 +435,7 @@
       return sections.academic !== false;
     }
     if (sectionId === 'research') return sections.research !== false;
+    if (sectionId === 'transition') return sections.transition !== false;
     if (sectionId === 'campus') return sections.campus !== false;
     if (sectionId === 'honors') return sections.honors !== false;
     if (sectionId === 'selfIntro') return sections.selfIntro !== false;
@@ -608,6 +623,9 @@
       copyrights: normalizeList(source.copyrights, ['name', 'number', 'date']),
       qualifications: normalizeQualifications(source.qualifications),
       languages: normalizeList(source.languages, ['name', 'level', 'certificate']),
+      transitionSkills: normalizeStringList(source.transitionSkills),
+      trainings: normalizeList(source.trainings, ['name', 'provider', 'start', 'end', 'description']),
+      careerGap: text(source.careerGap),
       skills: text(source.skills),
       skillDetails: normalizeSkillDetails(source.skillDetails, source.skills),
       honors: text(source.honors),
@@ -823,6 +841,47 @@
           splittable: true
         }));
       });
+      return blocks;
+    }
+
+    // D8 转行支持：可迁移技能、培训经历与职业空窗说明单独成板块，
+    // 只有至少一项有内容时才输出，旧稿不受影响。
+    if (sectionId === 'transition') {
+      var transitionSkills = (data.transitionSkills || []).map(text).filter(Boolean);
+      var trainings = data.trainings || [];
+      var careerGap = text(data.careerGap);
+      if (!transitionSkills.length && !trainings.length && !careerGap) return blocks;
+      blocks.push(sectionBlock(sectionId, 'main'));
+      if (transitionSkills.length) {
+        blocks.push(block('transition:skills', 'chips', 'main', {
+          sectionId: 'transition',
+          groupId: 'transitionSkills',
+          contextLabel: T.transferableSkills,
+          items: transitionSkills,
+          splittable: true
+        }));
+      }
+      trainings.forEach(function(record, index) {
+        var id = 'transition:' + index;
+        blocks.push(block(id + ':header', 'entry', 'main', {
+          groupId: id,
+          title: record.name || T.trainingFallback,
+          subtitle: record.provider,
+          date: dateRange(record.start, record.end),
+          keepWithNext: Boolean(record.description)
+        }));
+        blocks = blocks.concat(bodyBlocks(id, record.description, record.name));
+      });
+      if (careerGap) {
+        blocks.push(block('transition:gap', 'paragraph', 'main', {
+          sectionId: 'transition',
+          groupId: 'transitionGap',
+          text: T.careerGapPrefix + careerGap,
+          contextLabel: sectionTitles(activeLang).transition,
+          muted: true,
+          splittable: true
+        }));
+      }
       return blocks;
     }
 

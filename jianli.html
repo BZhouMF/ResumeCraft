@@ -347,7 +347,7 @@
     #avatar-preview-container { width: 92px !important; height: 92px !important; border-width: 1.5px; }
     #avatar-preview-container i { font-size: 19px; margin-bottom: 5px; }
     #avatar-preview-container span { font-size: 11px; line-height: 15px; }
-    #form-panel .education-item, #form-panel .experience-item, #form-panel .project-item, #form-panel .campus-item, #form-panel .paper-item, #form-panel .patent-item, #form-panel .copyright-item, #form-panel .language-item {
+    #form-panel .education-item, #form-panel .experience-item, #form-panel .project-item, #form-panel .campus-item, #form-panel .paper-item, #form-panel .patent-item, #form-panel .copyright-item, #form-panel .language-item, #form-panel .training-item {
       border: 1px solid #EBEEF2; border-radius: 9px; padding: 11px; margin-bottom: 9px; background: #FCFCFD;
     }
     #form-panel .language-item { position: relative; }
@@ -381,12 +381,12 @@
     #form-panel .entry-card.is-dragging { opacity: .48; border-color: #B9C9E8; }
     #form-panel .entry-drop-line { height: 2px; margin: 5px 2px 7px; border-radius: 99px; background: #165DFF; box-shadow: 0 0 0 3px rgba(22,93,255,.12); pointer-events: none; }
     #form-panel .entry-order-live { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
-    #form-panel .remove-item, #form-panel .remove-skill, #form-panel .remove-honor, #form-panel .remove-cert { font-size: 11.5px; }
-    #form-panel .remove-skill, #form-panel .remove-honor, #form-panel .remove-cert { color: #B7BEC8; padding: 6px; }
-    #form-panel .remove-skill:hover, #form-panel .remove-honor:hover, #form-panel .remove-cert:hover { color: #DC2626; }
-    #form-panel .skill-item, #form-panel .honor-item, #form-panel .cert-item { margin-bottom: 7px; gap: 6px; }
-    #form-panel .skill-item, #form-panel .cert-item { flex-wrap: wrap; }
-    #form-panel .skill-item input, #form-panel .honor-item input, #form-panel .cert-item input { flex: 1; }
+    #form-panel .remove-item, #form-panel .remove-skill, #form-panel .remove-honor, #form-panel .remove-cert, #form-panel .remove-transition-skill { font-size: 11.5px; }
+    #form-panel .remove-skill, #form-panel .remove-honor, #form-panel .remove-cert, #form-panel .remove-transition-skill { color: #B7BEC8; padding: 6px; }
+    #form-panel .remove-skill:hover, #form-panel .remove-honor:hover, #form-panel .remove-cert:hover, #form-panel .remove-transition-skill:hover { color: #DC2626; }
+    #form-panel .skill-item, #form-panel .honor-item, #form-panel .cert-item, #form-panel .transition-skill-item { margin-bottom: 7px; gap: 6px; }
+    #form-panel .skill-item, #form-panel .cert-item, #form-panel .transition-skill-item { flex-wrap: wrap; }
+    #form-panel .skill-item input, #form-panel .honor-item input, #form-panel .cert-item input, #form-panel .transition-skill-item input { flex: 1; }
     #form-panel .skill-detail-toggle, #form-panel .cert-detail-toggle { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 3px; height: 30px; padding: 0 7px; border: 1px solid #E2E8F0; border-radius: 7px; background: #FFF; color: #64748B; font-size: 11.5px; transition: background .16s ease, color .16s ease, border-color .16s ease; }
     #form-panel .skill-detail-toggle:hover, #form-panel .cert-detail-toggle:hover { color: #165DFF; border-color: #BFD3FF; background: #EFF6FF; }
     #form-panel .skill-detail-toggle.is-open, #form-panel .cert-detail-toggle.is-open { color: #165DFF; border-color: #BFD3FF; background: #EFF6FF; }
@@ -1001,6 +1001,10 @@
             <label class="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
               <input type="checkbox" id="display-section-research" class="display-check" checked>
               <span>科研基金与会议</span>
+            </label>
+            <label class="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
+              <input type="checkbox" id="display-section-transition" class="display-check" checked>
+              <span>转行补充</span>
             </label>
             <label class="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
               <input type="checkbox" id="display-section-honors" class="display-check" checked>
@@ -1789,6 +1793,81 @@
               <i class="fa fa-trash-o mr-1"></i> 删除
             </button>
           </div>
+        </div>
+      </div>
+
+      <!-- D8 转行支持 -->
+      <div class="bg-white rounded-xl shadow-sm p-6 mb-6">
+        <h2 class="text-xl font-semibold mb-1 flex items-center">
+          <i class="fa fa-exchange text-primary mr-2"></i>转行支持（可选）
+        </h2>
+        <p class="text-xs text-gray-500 mb-4">跨行业求职时补充可迁移技能、培训经历与职业空窗说明；没有内容可以留空，不会输出空板块。</p>
+
+        <div class="mb-5">
+          <label class="block text-sm font-medium text-gray-700 mb-1">可迁移技能</label>
+          <p class="text-xs text-gray-500 mb-2">写能带到新岗位的能力，例如沟通协作、数据分析、项目推进；与上面的专业技能分开显示。</p>
+          <div id="transition-skills-container" class="flex flex-wrap gap-2"></div>
+          <div class="flex justify-end mt-2">
+            <button id="add-transition-skill" class="text-primary text-sm flex items-center hover:text-primary/80 transition-colors" type="button">
+              <i class="fa fa-plus-circle mr-1"></i> 添加可迁移技能
+            </button>
+          </div>
+          <div id="transition-skill-prototype" class="hidden">
+            <div class="transition-skill-item flex gap-2 mb-2">
+              <input type="text" class="transition-skill-input flex-1 w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="例如：跨团队沟通">
+              <button class="remove-transition-skill text-red-500 hover:text-red-700 transition-colors p-2 hidden" type="button" title="删除" aria-label="删除">
+                <i class="fa fa-trash-o"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="mb-5">
+          <label class="block text-sm font-medium text-gray-700 mb-1">培训经历</label>
+          <p class="text-xs text-gray-500 mb-2">点击右下角「添加培训经历」创建条目；可填写培训名称、机构、时间与内容。</p>
+          <div id="training-container"></div>
+          <div class="flex justify-end mt-2">
+            <button id="add-training" class="text-primary text-sm flex items-center hover:text-primary/80 transition-colors" type="button">
+              <i class="fa fa-plus-circle mr-1"></i> 添加培训经历
+            </button>
+          </div>
+          <div id="training-prototype" class="hidden">
+            <div class="training-item border border-gray-200 rounded-lg p-4 mb-3">
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-sm font-medium text-gray-700 mb-1">培训名称</label>
+                  <input type="text" class="training-name w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="例如：数据分析实战训练营">
+                </div>
+                <div>
+                  <label class="block text-sm font-medium text-gray-700 mb-1">机构 / 平台</label>
+                  <input type="text" class="training-provider w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="例如：Coursera / 某培训中心">
+                </div>
+                <div>
+                  <label class="block text-sm font-medium text-gray-700 mb-1">开始年月</label>
+                  <input type="text" class="training-start w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="例如：2024-03">
+                </div>
+                <div>
+                  <label class="block text-sm font-medium text-gray-700 mb-1">结束年月</label>
+                  <input type="text" class="training-end w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="例如：2024-06">
+                </div>
+                <div class="md:col-span-2">
+                  <label class="block text-sm font-medium text-gray-700 mb-1">培训内容（可选）</label>
+                  <textarea class="training-description w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" rows="2" placeholder="例如：完成 6 个真实数据集分析，结业项目获评优秀"></textarea>
+                </div>
+                <div class="md:col-span-2 flex justify-end">
+                  <button class="remove-item text-red-500 text-sm flex items-center hover:text-red-700 transition-colors" type="button">
+                    <i class="fa fa-trash-o mr-1"></i> 删除
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <label for="career-gap" class="block text-sm font-medium text-gray-700 mb-1">职业空窗说明（可选）</label>
+          <p class="text-xs text-gray-500 mb-2">简短说明空窗原因与这段时间做了什么，避免招聘方猜测；没有空窗可以留空。</p>
+          <textarea id="career-gap" class="w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" rows="3" placeholder="例如：2024 年因家庭原因休息半年，期间完成数据分析培训并持续做开源项目"></textarea>
         </div>
       </div>
 

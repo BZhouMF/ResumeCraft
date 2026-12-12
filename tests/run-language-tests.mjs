@@ -325,7 +325,7 @@ try {
   const orderEntry = (orderDraft.manuscripts || []).filter((item) => item.name === '语言能力测试稿')[0];
   record('栏目顺序和语言数据一起写入导出 JSON',
     Boolean(orderEntry) && orderEntry.data.sectionOrder[0] === 'languages' &&
-    orderEntry.data.sectionOrder.length === 13,
+    orderEntry.data.sectionOrder.length === 14,
     JSON.stringify(orderEntry && orderEntry.data.sectionOrder));
 
   await evaluate(`document.querySelector('#order-popover [data-close="order-popover"]') ? document.querySelector('#order-popover [data-close="order-popover"]').click() : document.getElementById('order-settings-btn').click(); true`, false);

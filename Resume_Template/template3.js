@@ -266,7 +266,7 @@
     description: '圆角卡片侧栏与经历时间线，温暖亲和',
     colors: { main: '#6F4E37', accent: '#B08968', light: '#F6EFE7', dark: '#3E2C20' },
     layout: {
-      main: ['education', 'skills', 'languages', 'experience', 'projects', 'research', 'campus', 'papers', 'patents', 'copyrights'],
+      main: ['education', 'skills', 'languages', 'transition', 'experience', 'projects', 'research', 'campus', 'papers', 'patents', 'copyrights'],
       sidebar: ['honors', 'certificates', 'selfIntro']
     },
     renderPage: renderPage

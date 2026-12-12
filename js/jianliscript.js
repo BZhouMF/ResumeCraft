@@ -12,13 +12,13 @@
   var DRAFT_KEYS = [
     'display', 'sectionOrder', 'style', 'pagePlan', 'features', 'fullname', 'age', 'politicalStatus', 'phone', 'email', 'jobIntention',
     'address', 'website', 'academicHomepage', 'avatar', 'education', 'experience', 'projects',
-    'campus', 'research', 'papers', 'patents', 'copyrights', 'qualifications', 'languages', 'skills', 'skillDetails', 'honors',
+    'campus', 'research', 'papers', 'patents', 'copyrights', 'qualifications', 'languages', 'transitionSkills', 'trainings', 'careerGap', 'skills', 'skillDetails', 'honors',
     'certificates', 'certificateDetails', 'selfIntro'
   ];
   var SIDEBAR_TEMPLATE_IDS = { '1': true, '3': true, '4': true, '7': true, '8': true, '12': true, '13': true };
   // 可调整先后顺序的内容板块（基本信息与联系方式固定在最前，不参与排序）
   var SECTION_ORDER_KEYS = [
-    'education', 'skills', 'languages', 'experience', 'projects', 'research', 'campus', 'papers',
+    'education', 'skills', 'languages', 'transition', 'experience', 'projects', 'research', 'campus', 'papers',
     'patents', 'copyrights', 'honors', 'certificates', 'selfIntro'
   ];
   // 投递显示：低频内容按整块隐藏；论文 / 专利 / 著作权共用「学术成果」开关
@@ -26,6 +26,7 @@
     { key: 'qualifications', id: 'display-section-qualifications' },
     { key: 'academic', id: 'display-section-academic' },
     { key: 'research', id: 'display-section-research' },
+    { key: 'transition', id: 'display-section-transition' },
     { key: 'campus', id: 'display-section-campus' },
     { key: 'honors', id: 'display-section-honors' },
     { key: 'selfIntro', id: 'display-section-self-intro' }
@@ -59,7 +60,8 @@
     { section: 'patents', selector: '.patent-item', container: 'patent-container' },
     { section: 'copyrights', selector: '.copyright-item', container: 'copyright-container' },
     { section: 'qualifications', selector: '.qualification-item', container: 'qualification-container' },
-    { section: 'languages', selector: '.language-item', container: 'language-container' }
+    { section: 'languages', selector: '.language-item', container: 'language-container' },
+    { section: 'transition', selector: '.training-item', container: 'training-container' }
   ];
 
   var ENTRY_CONFIGS = {
@@ -137,13 +139,22 @@
       fields: [
         ['.language-name', 'name'], ['.language-level', 'level'], ['.language-certificate', 'certificate']
       ]
+    },
+    trainings: {
+      container: 'training-container', itemClass: 'training-item', addButton: 'add-training',
+      fields: [
+        ['.training-name', 'name'], ['.training-provider', 'provider'],
+        ['.training-start', 'start'], ['.training-end', 'end'],
+        ['.training-description', 'description']
+      ]
     }
   };
 
   var CHIP_CONFIGS = {
     skills: { container: 'skills-container', itemClass: 'skill-item', inputClass: 'skill-input', removeClass: 'remove-skill' },
     honors: { container: 'honors-container', itemClass: 'honor-item', inputClass: 'honor-input', removeClass: 'remove-honor' },
-    certificates: { container: 'certificates-container', itemClass: 'cert-item', inputClass: 'cert-input', removeClass: 'remove-cert' }
+    certificates: { container: 'certificates-container', itemClass: 'cert-item', inputClass: 'cert-input', removeClass: 'remove-cert' },
+    transitionSkills: { container: 'transition-skills-container', itemClass: 'transition-skill-item', inputClass: 'transition-skill-input', removeClass: 'remove-transition-skill' }
   };
   var SKILL_LEVEL_KEYS = { expert: true, proficient: true, familiar: true, basic: true };
 
@@ -154,6 +165,7 @@
     '.project-start', '.project-end',
     '.campus-start', '.campus-end',
     '.research-start', '.research-end',
+    '.training-start', '.training-end',
     '.qualification-valid-from', '.qualification-valid-until',
     '.paper-date', '.patent-date', '.copyright-date',
     '.cert-year'
@@ -163,7 +175,8 @@
     '.experience-end': true,
     '.project-end': true,
     '.campus-end': true,
-    '.research-end': true
+    '.research-end': true,
+    '.training-end': true
   };
   var VALIDATION_SECTIONS = [
     {
@@ -190,6 +203,11 @@
       selector: '.research-item',
       fields: { start: '.research-start', end: '.research-end', name: '.research-name', kind: '.research-kind', organization: '.research-organization' },
       identity: ['kind', 'name', 'organization'], range: ['start', 'end'], duplicateField: 'name'
+    },
+    {
+      selector: '.training-item',
+      fields: { start: '.training-start', end: '.training-end', name: '.training-name', provider: '.training-provider' },
+      identity: ['name', 'provider'], range: ['start', 'end'], duplicateField: 'name'
     },
     {
       selector: '.qualification-item',
@@ -539,7 +557,7 @@
         avatar: true,
         age: true,
         politicalStatus: true,
-        sections: { qualifications: true, academic: true, research: true, campus: true, honors: true, selfIntro: true }
+        sections: { qualifications: true, academic: true, research: true, transition: true, campus: true, honors: true, selfIntro: true }
       },
       sectionOrder: [],
       style: { accent: null, fontScale: 1 },
@@ -547,7 +565,7 @@
       features: { skillStyle: '', dateStyle: '', experienceLayout: '' },
       fullname: '', age: '', politicalStatus: '', phone: '', email: '', jobIntention: '',
       address: '', website: '', academicHomepage: '', avatar: null, education: [], experience: [], projects: [],
-      campus: [], research: [], papers: [], patents: [], copyrights: [], qualifications: [], languages: [], skills: '', skillDetails: [], honors: '',
+      campus: [], research: [], papers: [], patents: [], copyrights: [], qualifications: [], languages: [], transitionSkills: [], trainings: [], careerGap: '', skills: '', skillDetails: [], honors: '',
       certificates: '', certificateDetails: [], selfIntro: ''
     };
   }
@@ -588,10 +606,18 @@
     if (qualificationItem) prototypes.qualifications = qualificationItem.cloneNode(true);
     var languageItem = document.querySelector('.language-item');
     if (languageItem) prototypes.languages = languageItem.cloneNode(true);
+    var trainingItem = document.querySelector('.training-item');
+    if (trainingItem) prototypes.trainings = trainingItem.cloneNode(true);
+    var transitionSkillItem = document.querySelector('.transition-skill-item');
+    if (transitionSkillItem) prototypes.transitionSkills = transitionSkillItem.cloneNode(true);
     var qualificationPrototype = $('qualification-prototype');
     if (qualificationPrototype) qualificationPrototype.remove();
     var languagePrototype = $('language-prototype');
     if (languagePrototype) languagePrototype.remove();
+    var trainingPrototype = $('training-prototype');
+    if (trainingPrototype) trainingPrototype.remove();
+    var transitionSkillPrototype = $('transition-skill-prototype');
+    if (transitionSkillPrototype) transitionSkillPrototype.remove();
     var researchPrototype = $('research-prototype');
     if (researchPrototype) researchPrototype.remove();
   }
@@ -1928,6 +1954,8 @@
     $('add-skill').addEventListener('click', function() { addChip('skills', ''); onFormMutation(); });
     $('add-honor').addEventListener('click', function() { addChip('honors', ''); onFormMutation(); });
     $('add-cert').addEventListener('click', function() { addChip('certificates', ''); onFormMutation(); });
+    var addTransitionSkill = $('add-transition-skill');
+    if (addTransitionSkill) addTransitionSkill.addEventListener('click', function() { addChip('transitionSkills', ''); onFormMutation(); });
   }
 
   // ---------- 头像 ----------
@@ -2720,6 +2748,9 @@
       copyrights: readEntries('copyrights'),
       qualifications: readEntries('qualifications'),
       languages: readEntries('languages'),
+      transitionSkills: readChipValues('transitionSkills'),
+      trainings: readEntries('trainings'),
+      careerGap: fieldValue('career-gap'),
       skills: readChipValues('skills').join(', '),
       skillDetails: readSkillDetails(),
       honors: readChipValues('honors').join('\n'),
@@ -2781,7 +2812,9 @@
     if (!Array.isArray(data.sectionOrder)) return true;
     if (!Array.isArray(data.skillDetails)) return true;
     if (!Array.isArray(data.certificateDetails)) return true;
-    return ['education', 'experience', 'projects', 'campus', 'research', 'papers', 'patents', 'copyrights', 'qualifications', 'languages'].some(function(key) {
+    if (!Array.isArray(data.transitionSkills)) return true;
+    if (!Array.isArray(data.trainings)) return true;
+    return ['education', 'experience', 'projects', 'campus', 'research', 'papers', 'patents', 'copyrights', 'qualifications', 'languages', 'trainings'].some(function(key) {
       return !Array.isArray(data[key]);
     });
   }
@@ -4259,6 +4292,7 @@
     setFieldValue('website', data.website);
     setFieldValue('academic-homepage', data.academicHomepage);
     setFieldValue('self-intro', data.selfIntro);
+    setFieldValue('career-gap', data.careerGap);
     setAvatar(data.avatar);
 
     fillEntries('education', data.education);
@@ -4271,6 +4305,8 @@
     fillEntries('copyrights', data.copyrights);
     fillEntries('qualifications', data.qualifications);
     fillEntries('languages', data.languages);
+    fillChips('transitionSkills', data.transitionSkills, /\r?\n/);
+    fillEntries('trainings', data.trainings);
     fillChips('skills', skillTextForForm(data), /[,，、;；\n]/);
     applySkillDetails(data.skillDetails);
     fillChips('honors', data.honors, /\r?\n/);
@@ -5488,6 +5524,12 @@
       var certIndex = Array.prototype.indexOf.call(document.querySelectorAll('#form-panel .cert-input'), element);
       return formContext('certificates', 'certificates', element, 'certificates:' + Math.max(0, certIndex));
     }
+    if (element.classList.contains('transition-skill-input')) {
+      return formContext('transition', 'transitionSkills', element);
+    }
+    if (id === 'career-gap') {
+      return formContext('transition', 'transitionGap', element);
+    }
     return null;
   }
 
@@ -5495,6 +5537,17 @@
     if (section === 'profile' || section === 'contact') return basicFieldsForSection(section);
     if (section === 'skills') {
       return Array.prototype.slice.call(document.querySelectorAll('#form-panel .skill-input'));
+    }
+    if (section === 'transition') {
+      if (group === 'transitionSkills') {
+        return Array.prototype.slice.call(document.querySelectorAll('#form-panel .transition-skill-input'));
+      }
+      if (group === 'transitionGap') {
+        var careerGap = $('career-gap');
+        return careerGap ? [careerGap] : [];
+      }
+      var trainingIndex = groupIndex(group);
+      return formControls(formItemForSection('transition', trainingIndex >= 0 ? trainingIndex : 0));
     }
     if (section === 'honors') {
       return Array.prototype.slice.call(document.querySelectorAll('#form-panel .honor-input'));

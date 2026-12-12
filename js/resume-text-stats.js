@@ -18,7 +18,7 @@
     { key: 'educationExperience', fields: ['education', 'experience'] },
     { key: 'projectsCampus', fields: ['projects', 'campus'] },
     { key: 'researchAcademic', fields: ['research', 'papers', 'patents', 'copyrights', 'qualifications'] },
-    { key: 'skillsSummary', fields: ['skills', 'languages', 'honors', 'certificates', 'selfIntro'] }
+    { key: 'skillsSummary', fields: ['skills', 'languages', 'transitionSkills', 'trainings', 'careerGap', 'honors', 'certificates', 'selfIntro'] }
   ];
 
   // 描述类字段的建议长度；超出只提示，不阻断输入与保存。

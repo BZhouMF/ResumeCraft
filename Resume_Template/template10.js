@@ -233,7 +233,7 @@
     description: '青蓝圆形图标章节与细线分隔，HR 经典单栏',
     colors: { main: '#0E7490', accent: '#67C3CF', light: '#F0FAFB', dark: '#164E63' },
     layout: {
-      main: ['education', 'skills', 'languages', 'experience', 'projects', 'research', 'campus', 'papers', 'patents', 'copyrights', 'honors', 'certificates', 'selfIntro'],
+      main: ['education', 'skills', 'languages', 'transition', 'experience', 'projects', 'research', 'campus', 'papers', 'patents', 'copyrights', 'honors', 'certificates', 'selfIntro'],
       sidebar: []
     },
     renderPage: renderPage
