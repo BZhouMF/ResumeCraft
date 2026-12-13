@@ -4,8 +4,8 @@
   'use strict';
 
   var S = window.ResumeTemplateShared;
-  var FONT = "Inter,'PingFang SC','Microsoft YaHei',Arial,sans-serif";
-  var SERIF = "Georgia,'Times New Roman','Songti SC','STSong',serif";
+  var FONT = "system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',Arial,sans-serif";
+  var SERIF = "Georgia,'Times New Roman','Songti SC','STSong','SimSun',serif";
 
   var INK = '#14201D';
   var BODY = '#374151';

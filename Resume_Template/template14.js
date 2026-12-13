@@ -4,8 +4,8 @@
   'use strict';
 
   var S = window.ResumeTemplateShared;
-  var SANS = "'Inter','Helvetica Neue','PingFang SC','Microsoft YaHei',sans-serif";
-  var SERIF = "Georgia,'Times New Roman','Songti SC','SimSun',serif";
+  var SANS = "system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',Arial,sans-serif";
+  var SERIF = "Georgia,'Times New Roman','Songti SC','STSong','SimSun',serif";
 
   var PAPER = '#F7F4EF';
   var CARD = '#FFFFFF';
