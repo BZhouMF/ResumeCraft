@@ -427,6 +427,7 @@
     '放大预览': 'Zoom in',
     '上一页': 'Previous page',
     '下一页': 'Next page',
+    '选择页码': 'Choose page',
 
     // 新建稿件
     '新建一份简历稿件': 'New manuscript',
@@ -485,6 +486,7 @@
     '确认操作': 'Confirm',
     '确认删除': 'Delete',
     '重命名稿件': 'Rename manuscript',
+    '只改左栏显示的名字，不影响简历内容和模板。': 'Changes only the name shown in the left rail, not the résumé content or template.',
     '保存': 'Save',
     '重命名': 'Rename',
     '复制稿件': 'Duplicate',
@@ -631,6 +633,9 @@
     'rail.sortAsc': { zh: '升序', en: 'Ascending' },
     'rail.sortDesc': { zh: '降序', en: 'Descending' },
     'rail.sortDirection': { zh: '切换排序方向', en: 'Toggle sort direction' },
+    'a11y.removeSkill': { zh: '删除技能', en: 'Remove skill' },
+    'a11y.removeHonor': { zh: '删除荣誉', en: 'Remove honor' },
+    'a11y.removeCertificate': { zh: '删除证书', en: 'Remove certificate' },
     'stats.title': { zh: '字数统计', en: 'Text stats' },
     'stats.chars': { zh: '{n} 字', en: '{n} chars' },
     'stats.charOne': { zh: '{n} 字', en: '{n} char' },

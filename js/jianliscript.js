@@ -908,6 +908,8 @@
     syncDateInputs(item);
     localize(item);
     decorateWritingGuides(item);
+    decorateFormAccessibility(item);
+    syncA11yLabels(item);
     return item;
   }
 
@@ -2068,6 +2070,8 @@
     container.appendChild(item);
     decorateChipItem(item, kind, false);
     localize(item);
+    decorateFormAccessibility(item);
+    syncA11yLabels(item);
     if (!batch) {
       updateChipRemoveButtons(kind);
       syncChipTools(kind);
@@ -4303,6 +4307,7 @@
       if (event.target && event.target.id === 'fullname') {
         var nameError = $('fullname-error');
         if (nameError) nameError.classList.toggle('hidden', Boolean(event.target.value.trim()));
+        setAriaInvalid(event.target, !event.target.value.trim());
       }
       if (!activeManuscript()) return;
       setSaveState(autoSave ? t('save.saving') : t('save.sessionOnly'));
@@ -4339,9 +4344,11 @@
       if (this.value.trim() && !isValidChinesePhone(this.value.trim())) {
         error.classList.remove('hidden');
         this.classList.add('form-input-error');
+        setAriaInvalid(this, true);
       } else {
         error.classList.add('hidden');
         this.classList.remove('form-input-error');
+        setAriaInvalid(this, false);
       }
     });
 
@@ -4352,9 +4359,11 @@
       if (this.value.trim() && !valid) {
         error.classList.remove('hidden');
         this.classList.add('form-input-error');
+        setAriaInvalid(this, true);
       } else {
         error.classList.add('hidden');
         this.classList.remove('form-input-error');
+        setAriaInvalid(this, false);
       }
     });
 
@@ -5030,10 +5039,8 @@
     input.value = manuscript.name;
     setRenameNameError('');
     showModal('rename-modal');
-    setTimeout(function() {
-      input.focus();
-      input.select();
-    }, 120);
+    input.focus();
+    input.select();
   }
 
   function manuscriptNameError(name, ignoreId) {
@@ -5054,6 +5061,7 @@
     var error = $('rename-name-error');
     input.classList.toggle('is-error', Boolean(message));
     error.classList.toggle('show', Boolean(message));
+    setAriaInvalid(input, Boolean(message));
     if (message) error.textContent = message;
   }
 
@@ -5354,6 +5362,8 @@
     if (previewCopy) previewCopy.textContent = t('preview.copyDiagnostics');
     var downloadRetry = $('download-retry-btn');
     if (downloadRetry) downloadRetry.textContent = t('download.retryFailed');
+    syncA11yLabels();
+    decorateFormAccessibility($('form-panel'));
   }
 
   function setLanguage(next) {
@@ -5470,6 +5480,7 @@
     var error = $('manuscript-name-error');
     input.classList.toggle('is-error', Boolean(message));
     error.classList.toggle('show', Boolean(message));
+    setAriaInvalid(input, Boolean(message));
     if (message) error.textContent = message;
   }
 
@@ -5491,7 +5502,6 @@
     if ($('create-entry-mode')) $('create-entry-mode').checked = false;
     setCreateNameError('');
     updateCreateSelection();
-    setTimeout(function() { $('manuscript-name-input').focus(); }, 120);
   }
 
   function createManuscriptFromModal() {
@@ -5515,6 +5525,7 @@
     renderRail();
     schedulePreview();
     if (autoSave) writeSnapshotNow();
+    focusElement($('fullname'));
     showToast(t('toast.created', { name: manuscript.name }));
   }
 
@@ -6465,6 +6476,7 @@
     renderRail();
     schedulePreview();
     if (autoSave) writeSnapshotNow();
+    focusElement($('fullname'));
     // 头像指向本地文件（非 data:/blob:）时，file:// 下无法把像素写进 PDF，
     // 提前提示用户重新上传，避免导出后头像位空白却不知道为什么
     var pathAvatars = items.filter(function(item) {
@@ -6943,15 +6955,128 @@
   }
 
   // ---------- 弹窗 / 提示 ----------
+  // 弹窗统一用栈管理：打开时记录触发焦点，键盘 Tab 限制在最上层，
+  // 关闭后把焦点还给原按钮；背景用 inert 从 Tab 顺序与读屏树中移出。
+  var modalStack = [];
+  var MODAL_BACKGROUND_IDS = ['welcome-screen', 'app-shell'];
+  var a11yErrorSeq = 0;
+
+  function modalPanelOf(modal) {
+    return modal ? modal.querySelector('.modal-panel') : null;
+  }
+
+  function topModalEntry() {
+    return modalStack.length ? modalStack[modalStack.length - 1] : null;
+  }
+
+  function elementIsVisible(el) {
+    if (!el || !el.isConnected) return false;
+    if (el.closest('[inert]')) return false;
+    if (el.getAttribute && el.getAttribute('aria-hidden') === 'true') return false;
+    if (el.getClientRects && !el.getClientRects().length) return false;
+    var style = window.getComputedStyle(el);
+    return style.display !== 'none' && style.visibility !== 'hidden';
+  }
+
+  function modalFocusables(panel) {
+    if (!panel) return [];
+    var selector = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+    return Array.prototype.filter.call(panel.querySelectorAll(selector), function(el) {
+      if (el.closest('[inert]')) return false;
+      if (el.type === 'radio' && el.name) {
+        var group = panel.querySelectorAll('input[type="radio"][name="' + el.name.replace(/"/g, '\\"') + '"]');
+        var checked = Array.prototype.some.call(group, function(radio) { return radio.checked; });
+        if (checked && !el.checked) return false;
+        if (!checked && group.length && group[0] !== el) return false;
+      }
+      return elementIsVisible(el);
+    });
+  }
+
+  function focusElement(el) {
+    if (!el || !el.focus) return false;
+    try {
+      el.focus({ preventScroll: false });
+      return document.activeElement === el;
+    } catch (error) {
+      return false;
+    }
+  }
+
+  function initialModalFocus(panel) {
+    var preferred = panel ? panel.querySelector('[data-modal-autofocus]') : null;
+    if (preferred && elementIsVisible(preferred)) return focusElement(preferred);
+    return focusElement(panel);
+  }
+
+  function syncModalInert() {
+    var hasModal = modalStack.length > 0;
+    MODAL_BACKGROUND_IDS.forEach(function(id) {
+      var el = $(id);
+      if (el) el.inert = hasModal;
+    });
+    modalStack.forEach(function(entry, index) {
+      if (entry.panel) entry.panel.inert = index < modalStack.length - 1;
+    });
+  }
+
+  function modalFallbackFocus() {
+    var candidates = ['new-manuscript-btn', 'fullname', 'welcome-create-btn'];
+    for (var i = 0; i < candidates.length; i += 1) {
+      var el = $(candidates[i]);
+      if (elementIsVisible(el)) return focusElement(el);
+    }
+    return false;
+  }
+
+  function restoreModalFocus(entry) {
+    var top = topModalEntry();
+    if (top) {
+      if (entry.opener && top.panel && top.panel.contains(entry.opener) && elementIsVisible(entry.opener)) {
+        focusElement(entry.opener);
+        return;
+      }
+      if (top.panel) {
+        initialModalFocus(top.panel);
+        return;
+      }
+    }
+    if (entry.opener && elementIsVisible(entry.opener)) {
+      focusElement(entry.opener);
+      return;
+    }
+    modalFallbackFocus();
+  }
+
   function showModal(id) {
     var modal = $(id);
-    if (modal) modal.classList.remove('hidden');
+    if (!modal) return;
+    var panel = modalPanelOf(modal);
+    var existing = null;
+    modalStack.forEach(function(entry) { if (entry.id === id) existing = entry; });
+    if (!existing) {
+      var opener = document.activeElement;
+      if (opener && panel && panel.contains(opener)) opener = null;
+      existing = { id: id, panel: panel, opener: opener };
+      modalStack.push(existing);
+    }
+    modal.classList.remove('hidden');
+    syncModalInert();
+    if (!modalStack.length || topModalEntry().id === id) {
+      initialModalFocus(panel || modal);
+    }
   }
 
   function hideModal(id) {
     if (id === 'download-modal' && downloadBusy) return;
     var modal = $(id);
     if (modal) modal.classList.add('hidden');
+    var index = -1;
+    var entry = null;
+    modalStack.forEach(function(item, i) {
+      if (item.id === id) { index = i; entry = item; }
+    });
+    if (index !== -1) modalStack.splice(index, 1);
     if (id === 'create-modal') createOrigin = 'workspace';
     if (id === 'settings-modal') shortcutRecording = null;
     if (id === 'import-modal') pendingImport = null;
@@ -6961,6 +7086,8 @@
       templateSwitchId = null;
       templateSwitchTemplate = null;
     }
+    syncModalInert();
+    if (entry) restoreModalFocus(entry);
   }
 
   function openConfirm(options) {
@@ -6975,14 +7102,123 @@
   }
 
   function closeConfirm(triggerCancel) {
-    var modal = $('confirm-modal');
-    if (modal) modal.classList.add('hidden');
+    hideModal('confirm-modal');
     var action = confirmAction;
     var cancel = confirmCancelAction;
     confirmAction = null;
     confirmCancelAction = null;
     if (triggerCancel && cancel) cancel();
     else if (!triggerCancel && action) action();
+  }
+
+  function trapModalTab(event) {
+    var top = topModalEntry();
+    var panel = top ? top.panel : null;
+    if (!panel) return false;
+    var focusables = modalFocusables(panel);
+    var active = document.activeElement;
+    if (!focusables.length) {
+      event.preventDefault();
+      focusElement(panel);
+      return true;
+    }
+    var index = focusables.indexOf(active);
+    var nextIndex;
+    if (event.shiftKey) {
+      nextIndex = index === -1 ? focusables.length - 1 : (index <= 0 ? focusables.length - 1 : index - 1);
+    } else {
+      nextIndex = index === -1 || index >= focusables.length - 1 ? 0 : index + 1;
+    }
+    event.preventDefault();
+    focusElement(focusables[nextIndex]);
+    return true;
+  }
+
+  // 给表单控件补可读名称：静态基础字段优先用 for/id；动态卡片没有 label for，
+  // 在每次渲染后从最近的字段标签/占位符生成 aria-label，切语言时重算。
+  function cleanA11yText(value) {
+    return String(value || '')
+      .replace(/[\s\u00a0]+/g, ' ')
+      .replace(/\s*[*＊]\s*/g, ' ')
+      .replace(/[：:]\s*$/, '')
+      .trim();
+  }
+
+  function a11yLabelForControl(control) {
+    if (control.labels && control.labels.length) {
+      for (var i = 0; i < control.labels.length; i += 1) {
+        var explicit = cleanA11yText(control.labels[i].innerText || control.labels[i].textContent);
+        if (explicit) return explicit;
+      }
+    }
+    var node = control.parentElement;
+    for (var depth = 0; node && depth < 4; depth += 1, node = node.parentElement) {
+      var labels = node.querySelectorAll('label, .field-label');
+      for (var j = 0; j < labels.length; j += 1) {
+        var label = labels[j];
+        if (label.contains(control)) continue;
+        var text = cleanA11yText(label.innerText || label.textContent);
+        if (text && text.length <= 80) return text;
+      }
+      if (node.classList && node.classList.contains('entry-card')) break;
+    }
+    return cleanA11yText(control.getAttribute('placeholder') || control.getAttribute('title') || '');
+  }
+
+  function a11yErrorIdForControl(control) {
+    var node = control.parentElement;
+    for (var depth = 0; node && depth < 3; depth += 1, node = node.parentElement) {
+      var errors = node.querySelectorAll('.error-message, .field-error');
+      for (var i = 0; i < errors.length; i += 1) {
+        var error = errors[i];
+        if (error.contains(control)) continue;
+        if (error.closest('.entry-card')) {
+          if (!error.hasAttribute('data-a11y-bound')) {
+            a11yErrorSeq += 1;
+            error.id = 'a11y-error-' + a11yErrorSeq;
+            error.setAttribute('data-a11y-bound', '1');
+          }
+        } else if (!error.id) {
+          a11yErrorSeq += 1;
+          error.id = 'a11y-error-' + a11yErrorSeq;
+        }
+        return error.id;
+      }
+      if (node.classList && node.classList.contains('entry-card')) break;
+    }
+    return '';
+  }
+
+  function setAriaInvalid(control, invalid) {
+    if (!control) return;
+    control.setAttribute('aria-invalid', invalid ? 'true' : 'false');
+  }
+
+  function decorateFormAccessibility(root) {
+    var scope = root || document;
+    var controls = scope.querySelectorAll ? scope.querySelectorAll('input, textarea, select') : [];
+    Array.prototype.forEach.call(controls, function(control) {
+      if (!control || control.type === 'hidden' || control.type === 'file') return;
+      var auto = control.getAttribute('data-a11y-auto') === '1';
+      if (!auto && (control.hasAttribute('aria-label') || control.hasAttribute('aria-labelledby'))) return;
+      var label = a11yLabelForControl(control);
+      if (label) {
+        control.setAttribute('aria-label', label);
+        control.setAttribute('data-a11y-auto', '1');
+      }
+      if (!control.hasAttribute('aria-describedby')) {
+        var errorId = a11yErrorIdForControl(control);
+        if (errorId) control.setAttribute('aria-describedby', errorId);
+      }
+    });
+  }
+
+  function syncA11yLabels(root) {
+    var scope = root || document;
+    scope.querySelectorAll('[data-a11y-label-key]').forEach(function(el) {
+      var key = el.getAttribute('data-a11y-label-key');
+      if (key) el.setAttribute('aria-label', t(key));
+    });
   }
 
   function showToast(message, isError) {
@@ -7544,6 +7780,10 @@
     }
 
     document.addEventListener('keydown', function(event) {
+      if (event.key === 'Tab' && modalStack.length) {
+        trapModalTab(event);
+        return;
+      }
       if (event.key !== 'Escape') return;
       if (shortcutRecording) return;
       var stats = $('text-stats-popover');
@@ -7563,12 +7803,11 @@
         if (displayBtn) displayBtn.setAttribute('aria-expanded', 'false');
         return;
       }
-      var visible = Array.prototype.slice.call(document.querySelectorAll('.modal-backdrop:not(.hidden)'));
-      if (!visible.length) return;
-      var top = visible[visible.length - 1];
-      if (top.id === 'confirm-modal') closeConfirm(true);
-      else if (top.id === 'download-modal' && downloadBusy) return;
-      else hideModal(top.id);
+      var topEntry = topModalEntry();
+      if (!topEntry) return;
+      if (topEntry.id === 'confirm-modal') closeConfirm(true);
+      else if (topEntry.id === 'download-modal' && downloadBusy) return;
+      else hideModal(topEntry.id);
     });
 
     var stage = $('preview-stage');
@@ -7626,6 +7865,8 @@
     readRailSortDirs();
     updateRailSortMenu();
     updateAutoSaveUI();
+    syncA11yLabels();
+    decorateFormAccessibility($('form-panel'));
 
     if (autoSave) {
       var restored = readSnapshot();
@@ -7633,6 +7874,7 @@
         manuscripts = restored.manuscripts;
         activeId = restored.activeId;
         enterWorkspace();
+        decorateFormAccessibility($('form-panel'));
         setSaveState(t('save.restored'), true);
         return;
       }

@@ -475,8 +475,9 @@
     .modal-kicker { font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: #9AA3B0; font-weight: 700; }
     .modal-title { margin-top: 3px; font-size: 21px; line-height: 28px; font-weight: 700; color: #111827; }
     .modal-desc { margin-top: 5px; font-size: 13px; line-height: 19px; color: #7B8492; }
-    .modal-close { width: 32px; height: 32px; border-radius: 9px; color: #8B94A1; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 32px; }
+    .modal-close { width: 40px; height: 40px; border-radius: 10px; color: #8B94A1; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 40px; }
     .modal-close:hover { background: #F2F4F7; color: #334155; }
+    button:focus-visible, [role="button"]:focus-visible { outline: 2px solid #165DFF; outline-offset: 2px; }
     .modal-body { padding: 20px 24px; overflow-y: auto; }
     .modal-foot { padding: 14px 24px; border-top: 1px solid #EEF0F3; background: #FCFCFD; display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
     .modal-foot.split { justify-content: space-between; }
@@ -636,6 +637,7 @@
     .menu-action.is-pinned .fa-thumb-tack { color: #D97706; }
 
     .switch-row { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 14px; border: 1px solid #E9ECF1; border-radius: 11px; background: #FCFCFD; cursor: pointer; }
+    .switch-row:focus-within { outline: 2px solid #165DFF; outline-offset: 2px; }
     .switch-copy strong { display: block; font-size: 12.5px; line-height: 18px; color: #263042; }
     .switch-copy small { display: block; margin-top: 3px; font-size: 11.5px; line-height: 17px; color: #8A94A3; max-width: 390px; }
     .switch-control { width: 42px; height: 23px; border-radius: 99px; background: #D7DCE4; position: relative; flex: 0 0 42px; transition: background .18s ease; }
@@ -909,7 +911,7 @@
               <div class="rail-eyebrow">Documents</div>
               <div class="rail-title">稿件 <span id="manuscript-count" class="rail-count">0</span></div>
             </div>
-            <button id="new-manuscript-btn" class="w-8 h-8 rounded-lg bg-slate-900 text-white flex items-center justify-center hover:bg-slate-800 transition-colors mt-0.5" title="新建稿件">
+            <button id="new-manuscript-btn" class="w-8 h-8 rounded-lg bg-slate-900 text-white flex items-center justify-center hover:bg-slate-800 transition-colors mt-0.5" title="新建稿件" aria-label="新建稿件">
               <i class="fa fa-plus text-[12px]"></i>
             </button>
           </div>
@@ -1112,8 +1114,8 @@
         </div>
       </div>
 
-      <div id="form-validation-summary" class="validation-summary hidden" role="status" aria-live="polite">
-        <i class="fa fa-exclamation-triangle"></i>
+      <div id="form-validation-summary" class="validation-summary hidden" role="status" aria-live="polite" aria-atomic="true">
+        <i class="fa fa-exclamation-triangle" aria-hidden="true"></i>
         <span id="form-validation-text"></span>
         <button type="button" id="form-validation-jump">查看</button>
       </div>
@@ -1139,17 +1141,17 @@
           
           <div class="basic-fields grid grid-cols-1 gap-4">
             <div>
-              <label class="block text-sm font-medium text-gray-700 mb-1">姓名 <span class="text-red-500">*</span></label>
-              <input type="text" id="fullname" class="w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="请输入您的姓名">
-              <p class="error-message hidden" id="fullname-error">请输入您的姓名</p>
+              <label for="fullname" class="block text-sm font-medium text-gray-700 mb-1">姓名 <span class="text-red-500" aria-hidden="true">*</span></label>
+              <input type="text" id="fullname" class="w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="请输入您的姓名" aria-required="true" aria-invalid="false" aria-describedby="fullname-error">
+              <p class="error-message hidden" id="fullname-error" role="alert">请输入您的姓名</p>
             </div>
             <div>
-              <label class="block text-sm font-medium text-gray-700 mb-1">年龄</label>
-              <input type="number" id="age" class="w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="请输入您的年龄">
-              <p class="error-message hidden" id="age-error">年龄需在16-65岁之间</p>
+              <label for="age" class="block text-sm font-medium text-gray-700 mb-1">年龄</label>
+              <input type="number" id="age" class="w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="请输入您的年龄" aria-describedby="age-error">
+              <p class="error-message hidden" id="age-error" role="alert">年龄需在16-65岁之间</p>
             </div>
             <div>
-              <label class="block text-sm font-medium text-gray-700 mb-1">政治面貌</label>
+              <label for="political-status" class="block text-sm font-medium text-gray-700 mb-1">政治面貌</label>
               <input type="text" id="political-status" class="w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="如岗位有要求再填写（如中共党员、共青团员、群众等）">
             </div>
             <div class="md:col-span-2">
@@ -1171,19 +1173,19 @@
               <p class="text-xs text-gray-500 mt-1">仅报考体制内岗位时填写，留空不会显示在简历中。</p>
             </div>
             <div>
-              <label class="block text-sm font-medium text-gray-700 mb-1">联系电话 <span class="text-red-500">*</span></label>
-              <input type="tel" id="phone" class="w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="请输入您的联系电话">
-              <p class="error-message hidden" id="phone-error">请输入有效的电话号码</p>
+              <label for="phone" class="block text-sm font-medium text-gray-700 mb-1">联系电话 <span class="text-red-500" aria-hidden="true">*</span></label>
+              <input type="tel" id="phone" class="w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="请输入您的联系电话" aria-required="true" aria-invalid="false" aria-describedby="phone-error">
+              <p class="error-message hidden" id="phone-error" role="alert">请输入有效的电话号码</p>
             </div>
             <div>
-              <label class="block text-sm font-medium text-gray-700 mb-1">电子邮箱</label>
-              <input type="email" id="email" class="w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="请输入您的电子邮箱">
-              <p class="error-message hidden" id="email-error">请输入有效的电子邮箱</p>
+              <label for="email" class="block text-sm font-medium text-gray-700 mb-1">电子邮箱</label>
+              <input type="email" id="email" class="w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="请输入您的电子邮箱" aria-invalid="false" aria-describedby="email-error">
+              <p class="error-message hidden" id="email-error" role="alert">请输入有效的电子邮箱</p>
             </div>
             <div class="md:col-span-2">
-              <label class="block text-sm font-medium text-gray-700 mb-1">求职意向</label>
-              <input type="text" id="job-intention" class="w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="请输入您的求职意向，例如：前端开发工程师">
-              <p class="error-message hidden" id="job-intention-error">请输入求职意向</p>
+              <label for="job-intention" class="block text-sm font-medium text-gray-700 mb-1">求职意向</label>
+              <input type="text" id="job-intention" class="w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="请输入您的求职意向，例如：前端开发工程师" aria-describedby="job-intention-error">
+              <p class="error-message hidden" id="job-intention-error" role="alert">请输入求职意向</p>
             </div>
             <div class="md:col-span-2">
               <label class="block text-sm font-medium text-gray-700 mb-1">求职期望（可选）</label>
@@ -1204,16 +1206,16 @@
               <p class="text-xs text-gray-500 mt-1">留空不会显示在简历中。</p>
             </div>
             <div class="md:col-span-2">
-              <label class="block text-sm font-medium text-gray-700 mb-1">地址</label>
+              <label for="address" class="block text-sm font-medium text-gray-700 mb-1">地址</label>
               <input type="text" id="address" class="w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="请输入您的居住地址">
             </div>
             <div class="md:col-span-2">
-              <label class="block text-sm font-medium text-gray-700 mb-1">个人网站/作品集</label>
-              <input type="url" id="website" class="w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="例如：https://yourportfolio.com">
-              <p class="error-message hidden" id="website-error">请输入有效的网址</p>
+              <label for="website" class="block text-sm font-medium text-gray-700 mb-1">个人网站/作品集</label>
+              <input type="url" id="website" class="w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="例如：https://yourportfolio.com" aria-invalid="false" aria-describedby="website-error">
+              <p class="error-message hidden" id="website-error" role="alert">请输入有效的网址</p>
             </div>
             <div class="md:col-span-2">
-              <label class="block text-sm font-medium text-gray-700 mb-1">学术主页</label>
+              <label for="academic-homepage" class="block text-sm font-medium text-gray-700 mb-1">学术主页</label>
               <input type="url" id="academic-homepage" class="w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="例如：https://scholar.google.com/citations?user=...">
             </div>
           </div>
@@ -1757,7 +1759,7 @@
                 <button type="button" class="skill-detail-toggle" aria-expanded="false" title="技能详情">
                   <span>详情</span>
                 </button>
-                <button class="remove-skill text-red-500 hover:text-red-700 transition-colors p-2 hidden">
+                <button class="remove-skill text-red-500 hover:text-red-700 transition-colors p-2 hidden" type="button" data-a11y-label-key="a11y.removeSkill">
                   <i class="fa fa-trash-o"></i>
                 </button>
                 <div class="skill-detail hidden">
@@ -1784,7 +1786,7 @@
             <div id="honors-container">
               <div class="honor-item flex gap-2 mb-2">
                 <input type="text" class="honor-input flex-1 w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="例如：国家奖学金（2021年）">
-                <button class="remove-honor text-red-500 hover:text-red-700 transition-colors p-2 hidden">
+                <button class="remove-honor text-red-500 hover:text-red-700 transition-colors p-2 hidden" type="button" data-a11y-label-key="a11y.removeHonor">
                   <i class="fa fa-trash-o"></i>
                 </button>
               </div>
@@ -1804,7 +1806,7 @@
                 <button type="button" class="cert-detail-toggle" aria-expanded="false" title="证书详情">
                   <span>详情</span>
                 </button>
-                <button class="remove-cert text-red-500 hover:text-red-700 transition-colors p-2 hidden">
+                <button class="remove-cert text-red-500 hover:text-red-700 transition-colors p-2 hidden" type="button" data-a11y-label-key="a11y.removeCertificate">
                   <i class="fa fa-trash-o"></i>
                 </button>
                 <div class="cert-detail hidden">
@@ -2055,7 +2057,7 @@
           <i class="fa fa-comment text-primary mr-2"></i>自我评价
         </h2>
         <div>
-          <textarea id="self-intro" class="w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" rows="4" data-writing-guide="selfIntro" placeholder="请简要介绍自己的优势、职业规划等"></textarea>
+          <textarea id="self-intro" class="w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" rows="4" data-writing-guide="selfIntro" placeholder="请简要介绍自己的优势、职业规划等" aria-label="自我评价"></textarea>
         </div>
       </div>
 
@@ -2144,7 +2146,7 @@
             </div>
             <div class="font-scale-control">
               <button id="font-scale-minus" class="font-step-btn" type="button" data-i18n-skip><i class="fa fa-minus"></i></button>
-              <input id="font-scale-range" class="font-scale-range" type="range" min="50" max="150" step="1" value="100" data-i18n-skip>
+              <input id="font-scale-range" class="font-scale-range" type="range" min="50" max="150" step="1" value="100" data-i18n-skip aria-label="字号">
               <button id="font-scale-plus" class="font-step-btn" type="button" data-i18n-skip><i class="fa fa-plus"></i></button>
             </div>
             <div class="font-scale-ends">
@@ -2184,9 +2186,9 @@
             <button id="zoom-in-btn" class="preview-zoom-btn" title="放大预览" aria-label="放大预览"><i class="fa fa-plus"></i></button>
           </div>
           <div class="preview-pager">
-            <button id="prev-page-btn" class="page-nav-btn" title="上一页" disabled><i class="fa fa-angle-left"></i></button>
-            <div class="page-counter"><span id="page-label-prefix" data-i18n-skip>第</span> <select id="page-select"><option>1</option></select> / <span id="page-total" data-i18n-skip>1</span> <span id="page-label-suffix" data-i18n-skip>页</span></div>
-            <button id="next-page-btn" class="page-nav-btn" title="下一页" disabled><i class="fa fa-angle-right"></i></button>
+            <button id="prev-page-btn" class="page-nav-btn" title="上一页" aria-label="上一页" disabled><i class="fa fa-angle-left"></i></button>
+            <div class="page-counter"><span id="page-label-prefix" data-i18n-skip>第</span> <select id="page-select" aria-label="选择页码"><option>1</option></select> / <span id="page-total" data-i18n-skip>1</span> <span id="page-label-suffix" data-i18n-skip>页</span></div>
+            <button id="next-page-btn" class="page-nav-btn" title="下一页" aria-label="下一页" disabled><i class="fa fa-angle-right"></i></button>
           </div>
         </div>
       </section>
@@ -2196,20 +2198,20 @@
 
   <!-- 新建稿件 / 选择版式 -->
   <div id="create-modal" class="modal-backdrop hidden">
-    <div class="modal-panel" style="max-width:1120px;">
+    <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="create-modal-title" aria-describedby="create-modal-desc" tabindex="-1" style="max-width:1120px;">
       <div class="modal-head">
         <div>
           <div class="modal-kicker">New document</div>
-          <h3 class="modal-title">新建一份简历稿件</h3>
-          <p class="modal-desc">先给稿件起个名字，再挑一套版式。模板封面使用示例内容展示真实效果，创建后表单保持空白。</p>
+          <h3 id="create-modal-title" class="modal-title">新建一份简历稿件</h3>
+          <p id="create-modal-desc" class="modal-desc">先给稿件起个名字，再挑一套版式。模板封面使用示例内容展示真实效果，创建后表单保持空白。</p>
         </div>
-        <button class="modal-close" data-close="create-modal" aria-label="关闭"><i class="fa fa-times"></i></button>
+        <button class="modal-close" data-close="create-modal" aria-label="关闭"><i class="fa fa-times" aria-hidden="true"></i></button>
       </div>
       <div class="modal-body scrollbar-thin">
         <div class="max-w-md mb-6">
-          <label for="manuscript-name-input" class="field-label">稿件名称 <span class="text-red-500">*</span></label>
-          <input id="manuscript-name-input" type="text" class="text-input" maxlength="40" placeholder="例如：后端开发 · 成都">
-          <p id="manuscript-name-error" class="field-error">请填写稿件名称</p>
+          <label for="manuscript-name-input" class="field-label">稿件名称 <span class="text-red-500" aria-hidden="true">*</span></label>
+          <input id="manuscript-name-input" type="text" class="text-input" maxlength="40" placeholder="例如：后端开发 · 成都" data-modal-autofocus aria-required="true" aria-invalid="false" aria-describedby="manuscript-name-error">
+          <p id="manuscript-name-error" class="field-error" role="alert">请填写稿件名称</p>
           <label class="entry-mode-create-option">
             <input id="create-entry-mode" type="checkbox">
             <span>我是应届生 / 暂无实习，开启应届模式</span>
@@ -2238,14 +2240,14 @@
 
   <!-- 设置 -->
   <div id="settings-modal" class="modal-backdrop hidden">
-    <div class="modal-panel" style="max-width:480px;">
+    <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="settings-modal-title" aria-describedby="settings-modal-desc" tabindex="-1" style="max-width:480px;">
       <div class="modal-head">
         <div>
           <div class="modal-kicker">Preferences</div>
-          <h3 class="modal-title">本机设置</h3>
-          <p class="modal-desc">所有设置只影响这台电脑，不会上传。</p>
+          <h3 id="settings-modal-title" class="modal-title">本机设置</h3>
+          <p id="settings-modal-desc" class="modal-desc">所有设置只影响这台电脑，不会上传。</p>
         </div>
-        <button class="modal-close" data-close="settings-modal" aria-label="关闭"><i class="fa fa-times"></i></button>
+        <button class="modal-close" data-close="settings-modal" aria-label="关闭"><i class="fa fa-times" aria-hidden="true"></i></button>
       </div>
       <div class="modal-body">
         <div class="settings-lang">
@@ -2263,7 +2265,7 @@
             <strong>本机自动保存</strong>
             <small>开启后，稿件内容会保存在浏览器中；重新打开时自动恢复，仍有“保存草稿”按钮可导出 JSON。</small>
           </span>
-          <input type="checkbox" id="autosave-toggle">
+          <input type="checkbox" id="autosave-toggle" data-modal-autofocus>
           <span class="switch-control"><span class="switch-thumb"></span></span>
         </label>
         <div class="settings-note">
@@ -2296,14 +2298,14 @@
 
   <!-- 快捷键说明 -->
   <div id="shortcut-modal" class="modal-backdrop hidden">
-    <div class="modal-panel" style="max-width:500px;">
+    <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="shortcut-modal-title" aria-describedby="shortcut-modal-desc" tabindex="-1" style="max-width:500px;">
       <div class="modal-head">
         <div>
           <div class="modal-kicker">Shortcuts</div>
-          <h3 class="modal-title">键盘快捷键</h3>
-          <p class="modal-desc">按 Ctrl+/ 随时打开；组合键可在左下角「设置」里修改。</p>
+          <h3 id="shortcut-modal-title" class="modal-title">键盘快捷键</h3>
+          <p id="shortcut-modal-desc" class="modal-desc">按 Ctrl+/ 随时打开；组合键可在左下角「设置」里修改。</p>
         </div>
-        <button class="modal-close" data-close="shortcut-modal" aria-label="关闭"><i class="fa fa-times"></i></button>
+        <button class="modal-close" data-close="shortcut-modal" aria-label="关闭"><i class="fa fa-times" aria-hidden="true"></i></button>
       </div>
       <div class="modal-body">
         <div id="shortcut-help-list" class="shortcut-help-list"></div>
@@ -2316,14 +2318,14 @@
 
   <!-- 导入模式 -->
   <div id="import-modal" class="modal-backdrop hidden">
-    <div class="modal-panel" style="max-width:540px;">
+    <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="import-modal-title" aria-describedby="import-modal-desc" tabindex="-1" style="max-width:540px;">
       <div class="modal-head">
         <div>
           <div class="modal-kicker">Import</div>
-          <h3 class="modal-title">导入草稿</h3>
-          <p class="modal-desc">确认文件内容，再选择如何放入当前工作区。</p>
+          <h3 id="import-modal-title" class="modal-title">导入草稿</h3>
+          <p id="import-modal-desc" class="modal-desc">确认文件内容，再选择如何放入当前工作区。</p>
         </div>
-        <button class="modal-close" data-close="import-modal" aria-label="关闭"><i class="fa fa-times"></i></button>
+        <button class="modal-close" data-close="import-modal" aria-label="关闭"><i class="fa fa-times" aria-hidden="true"></i></button>
       </div>
       <div class="modal-body">
         <div class="import-summary">
@@ -2333,7 +2335,7 @@
         </div>
         <div id="import-options" class="space-y-2.5">
           <label class="import-option">
-            <input type="radio" name="import-mode" value="overwrite" checked>
+            <input type="radio" name="import-mode" value="overwrite" checked data-modal-autofocus>
             <span><strong>覆盖当前全部稿件</strong><small>导入文件成为唯一内容，适合换设备后完整恢复。</small></span>
           </label>
           <label class="import-option">
@@ -2351,18 +2353,18 @@
 
   <!-- 下载选择 -->
   <div id="download-modal" class="modal-backdrop hidden">
-    <div class="modal-panel" style="max-width:560px;">
+    <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="download-modal-title" aria-describedby="download-modal-desc" tabindex="-1" style="max-width:560px;">
       <div class="modal-head">
         <div>
           <div class="modal-kicker">Export</div>
-          <h3 class="modal-title">下载 PDF</h3>
-          <p class="modal-desc">选择要导出的稿件。每次下载会打包成一个 ZIP，内含分开版本与合并版本。</p>
+          <h3 id="download-modal-title" class="modal-title">下载 PDF</h3>
+          <p id="download-modal-desc" class="modal-desc">选择要导出的稿件。每次下载会打包成一个 ZIP，内含分开版本与合并版本。</p>
         </div>
-        <button class="modal-close" data-close="download-modal" aria-label="关闭"><i class="fa fa-times"></i></button>
+        <button class="modal-close" data-close="download-modal" aria-label="关闭"><i class="fa fa-times" aria-hidden="true"></i></button>
       </div>
       <div class="modal-body">
         <div class="download-topbar">
-          <button id="download-select-all" type="button" data-i18n-skip>全选</button>
+          <button id="download-select-all" type="button" data-i18n-skip data-modal-autofocus>全选</button>
           <span id="download-selected-count" class="text-[11.5px] text-slate-500" data-i18n-skip>已选 0 份</span>
         </div>
         <div id="download-list" class="download-list scrollbar-thin" data-i18n-skip></div>
@@ -2391,19 +2393,19 @@
 
   <!-- 通用确认 -->
   <div id="confirm-modal" class="modal-backdrop hidden" style="z-index:100;">
-    <div class="modal-panel" style="max-width:420px;">
+    <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-message" tabindex="-1" style="max-width:420px;">
       <div class="modal-head">
         <div>
           <div class="modal-kicker">Confirm</div>
           <h3 id="confirm-title" class="modal-title" data-i18n-skip>确认操作</h3>
         </div>
-        <button class="modal-close" data-close="confirm-modal" aria-label="关闭"><i class="fa fa-times"></i></button>
+        <button class="modal-close" data-close="confirm-modal" aria-label="关闭"><i class="fa fa-times" aria-hidden="true"></i></button>
       </div>
       <div class="modal-body">
         <p id="confirm-message" class="text-[12px] leading-[19px] text-slate-600" data-i18n-skip>—</p>
       </div>
       <div class="modal-foot">
-        <button id="confirm-cancel-btn" class="btn-secondary">取消</button>
+        <button id="confirm-cancel-btn" class="btn-secondary" data-modal-autofocus>取消</button>
         <button id="confirm-ok-btn" class="btn-primary btn-danger" data-i18n-skip>确认删除</button>
       </div>
     </div>
@@ -2411,18 +2413,19 @@
 
   <!-- 重命名稿件 -->
   <div id="rename-modal" class="modal-backdrop hidden" style="z-index:100;">
-    <div class="modal-panel" style="max-width:420px;">
+    <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="rename-modal-title" aria-describedby="rename-modal-desc" tabindex="-1" style="max-width:420px;">
       <div class="modal-head">
         <div>
           <div class="modal-kicker">Rename</div>
-          <h3 class="modal-title">重命名稿件</h3>
+          <h3 id="rename-modal-title" class="modal-title">重命名稿件</h3>
+          <p id="rename-modal-desc" class="modal-desc">只改左栏显示的名字，不影响简历内容和模板。</p>
         </div>
-        <button class="modal-close" data-close="rename-modal" aria-label="关闭"><i class="fa fa-times"></i></button>
+        <button class="modal-close" data-close="rename-modal" aria-label="关闭"><i class="fa fa-times" aria-hidden="true"></i></button>
       </div>
       <div class="modal-body">
-        <label for="rename-name-input" class="field-label">稿件名称 <span class="text-red-500">*</span></label>
-        <input id="rename-name-input" type="text" class="text-input" maxlength="40" placeholder="例如：后端开发 · 成都">
-        <p id="rename-name-error" class="field-error">请填写稿件名称</p>
+        <label for="rename-name-input" class="field-label">稿件名称 <span class="text-red-500" aria-hidden="true">*</span></label>
+        <input id="rename-name-input" type="text" class="text-input" maxlength="40" placeholder="例如：后端开发 · 成都" data-modal-autofocus aria-required="true" aria-invalid="false" aria-describedby="rename-name-error">
+        <p id="rename-name-error" class="field-error" role="alert">请填写稿件名称</p>
       </div>
       <div class="modal-foot">
         <button id="rename-cancel-btn" class="btn-secondary">取消</button>
@@ -2452,14 +2455,14 @@
 
   <!-- 切换模板：与「新建稿件」同一套封面卡片 -->
   <div id="template-modal" class="modal-backdrop hidden" style="z-index:100;">
-    <div class="modal-panel" style="max-width:1120px;">
+    <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="template-modal-title" aria-describedby="template-modal-desc" tabindex="-1" style="max-width:1120px;">
       <div class="modal-head">
         <div>
           <div class="modal-kicker">Template</div>
-          <h3 class="modal-title">切换模板</h3>
-          <p class="modal-desc">只换版式，不改内容：姓名、经历、技能等填好的内容全部保留，换模板后按新版式重新分页。</p>
+          <h3 id="template-modal-title" class="modal-title">切换模板</h3>
+          <p id="template-modal-desc" class="modal-desc">只换版式，不改内容：姓名、经历、技能等填好的内容全部保留，换模板后按新版式重新分页。</p>
         </div>
-        <button class="modal-close" data-close="template-modal" aria-label="关闭"><i class="fa fa-times"></i></button>
+        <button class="modal-close" data-close="template-modal" aria-label="关闭"><i class="fa fa-times" aria-hidden="true"></i></button>
       </div>
       <div class="modal-body scrollbar-thin">
         <div class="flex items-end justify-between gap-3 mb-3 template-pick-head">
