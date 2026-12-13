@@ -21,7 +21,8 @@
     copyrights: '著作权',
     honors: '荣誉证书',
     certificates: '证书与资质',
-    selfIntro: '自我评价'
+    selfIntro: '自我评价',
+    referees: '推荐人'
   };
 
   // 简历语言（zh/en）由调用方通过 options.lang 传入，只影响模板骨架文案与日期排版，
@@ -40,7 +41,8 @@
     copyrights: 'Copyrights',
     honors: 'Honors',
     certificates: 'Certificates & Licenses',
-    selfIntro: 'Summary'
+    selfIntro: 'Summary',
+    referees: 'References'
   };
 
   var RESUME_TEXT = {
@@ -90,6 +92,8 @@
       birthDate: '出生年月',
       ethnicity: '民族',
       skillLevels: { expert: '精通', proficient: '熟练', familiar: '掌握', basic: '了解' },
+      refereeFallback: '推荐人',
+      notePrefix: '备注：',
       rangeSeparator: ' - '
     },
     en: {
@@ -138,6 +142,8 @@
       birthDate: 'Date of birth',
       ethnicity: 'Ethnicity',
       skillLevels: { expert: 'Expert', proficient: 'Proficient', familiar: 'Familiar', basic: 'Basic' },
+      refereeFallback: 'Reference',
+      notePrefix: 'Note: ',
       rangeSeparator: ' – '
     }
   };
@@ -199,7 +205,7 @@
   }
 
   var DEFAULT_LAYOUT = {
-    main: ['education', 'skills', 'languages', 'transition', 'experience', 'projects', 'research', 'campus', 'papers', 'patents', 'copyrights'],
+    main: ['education', 'skills', 'languages', 'transition', 'experience', 'projects', 'research', 'campus', 'papers', 'patents', 'copyrights', 'referees'],
     sidebar: ['honors', 'certificates', 'selfIntro']
   };
 
@@ -460,7 +466,8 @@
         transition: sections.transition === false ? false : true,
         campus: sections.campus === false ? false : true,
         honors: sections.honors === false ? false : true,
-        selfIntro: sections.selfIntro === false ? false : true
+        selfIntro: sections.selfIntro === false ? false : true,
+        referees: sections.referees === false ? false : true
       }
     };
   }
@@ -477,6 +484,7 @@
     if (sectionId === 'campus') return sections.campus !== false;
     if (sectionId === 'honors') return sections.honors !== false;
     if (sectionId === 'selfIntro') return sections.selfIntro !== false;
+    if (sectionId === 'referees') return sections.referees !== false;
     return true;
   }
 
@@ -670,6 +678,7 @@
       transitionSkills: normalizeStringList(source.transitionSkills),
       trainings: normalizeList(source.trainings, ['name', 'provider', 'start', 'end', 'description']),
       careerGap: text(source.careerGap),
+      referees: normalizeList(source.referees, ['name', 'title', 'organization', 'relationship', 'phone', 'email', 'note']),
       skills: text(source.skills),
       skillDetails: normalizeSkillDetails(source.skillDetails, source.skills),
       honors: text(source.honors),
@@ -1192,6 +1201,45 @@
       return blocks;
     }
 
+    if (sectionId === 'referees') {
+      records = data.referees || [];
+      if (!records.length) return blocks;
+      blocks.push(sectionBlock(sectionId, 'main'));
+      records.forEach(function(record, index) {
+        var id = 'referees:' + index;
+        var meta = [record.title, record.organization, record.relationship].filter(Boolean).join(' · ');
+        var contact = [];
+        if (record.phone) contact.push(T.phone + (activeLang === 'en' ? ': ' : '：') + record.phone);
+        if (record.email) contact.push(T.email + (activeLang === 'en' ? ': ' : '：') + record.email);
+        blocks.push(block(id + ':header', 'entry', 'main', {
+          groupId: id,
+          title: record.name || T.refereeFallback,
+          subtitle: meta,
+          keepWithNext: Boolean(contact.length || record.note)
+        }));
+        if (contact.length) {
+          blocks.push(block(id + ':contact', 'paragraph', 'main', {
+            groupId: id,
+            text: contact.join(' · '),
+            contextLabel: record.name || T.refereeFallback,
+            muted: true,
+            splittable: true,
+            keepWithNext: Boolean(record.note)
+          }));
+        }
+        if (record.note) {
+          blocks.push(block(id + ':note', 'paragraph', 'main', {
+            groupId: id,
+            text: T.notePrefix + record.note,
+            contextLabel: record.name || T.refereeFallback,
+            muted: true,
+            splittable: true
+          }));
+        }
+      });
+      return blocks;
+    }
+
     if (sectionId === 'selfIntro' && data.selfIntro) {
       blocks.push(sectionBlock(sectionId, 'main'));
       blocks.push(block('selfIntro:0', 'paragraph', 'main', {
@@ -1317,7 +1365,7 @@
   function visibleResumeData(data) {
     var source = data || {};
     var visible = Object.assign({}, source);
-    ['education', 'experience', 'projects', 'campus', 'research', 'papers', 'patents', 'copyrights', 'qualifications', 'languages', 'trainings'].forEach(function(key) {
+    ['education', 'experience', 'projects', 'campus', 'research', 'papers', 'patents', 'copyrights', 'qualifications', 'languages', 'trainings', 'referees'].forEach(function(key) {
       visible[key] = visibleRecords(source[key]);
     });
     return visible;

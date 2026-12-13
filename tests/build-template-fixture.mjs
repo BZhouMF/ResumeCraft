@@ -652,6 +652,18 @@ function applyFeatureShowcase(draftId, data) {
       data.languages = SHOWCASE_LANGS_10.map(clone);
       data.features = { skillStyle: 'columns', dateStyle: '', experienceLayout: 'timeline' };
       break;
+    case 'test-short-9':
+      // D13：推荐人板块（单条紧凑样例）。
+      data.referees = [{
+        name: '周敏',
+        title: '技术总监',
+        organization: '成都云栈科技有限公司',
+        relationship: '前直属上级',
+        phone: '13800001234',
+        email: 'zhoumin@example.com',
+        note: '工作日 19:00 后可电话联系'
+      }];
+      break;
     case 'test-short-10':
       // D2 普通样例：4 条技能详情，其余技能仍走旧字符串回退；D18：体制内信息。
       applySkillDetails(data, SHOWCASE_SKILLS_4, false);
@@ -953,7 +965,8 @@ function defaultDisplay() {
       research: true,
       campus: true,
       honors: true,
-      selfIntro: true
+      selfIntro: true,
+      referees: true
     }
   };
 }

@@ -1032,6 +1032,10 @@
               <input type="checkbox" id="display-section-self-intro" class="display-check" checked>
               <span>自我评价</span>
             </label>
+            <label class="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
+              <input type="checkbox" id="display-section-referees" class="display-check" checked>
+              <span>推荐人</span>
+            </label>
           </div>
         </div>
         <p class="text-[11px] leading-4 text-gray-400 mt-3">外企或海外申请通常不附照片、年龄、政治面貌；国内岗位可按需保留。</p>
@@ -1943,6 +1947,59 @@
           <label for="career-gap" class="block text-sm font-medium text-gray-700 mb-1">职业空窗说明（可选）</label>
           <p class="text-xs text-gray-500 mb-2">简短说明空窗原因与这段时间做了什么，避免招聘方猜测；没有空窗可以留空。</p>
           <textarea id="career-gap" class="w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" rows="3" placeholder="例如：2024 年因家庭原因休息半年，期间完成数据分析培训并持续做开源项目"></textarea>
+        </div>
+      </div>
+
+      <!-- D13 推荐人 -->
+      <div class="bg-white rounded-xl shadow-sm p-6 mb-6">
+        <h2 class="text-xl font-semibold mb-1 flex items-center">
+          <i class="fa fa-address-book-o text-primary mr-2"></i>推荐人（可选）
+        </h2>
+        <p class="text-xs text-gray-500 mb-4">国企、事业单位或需要背调的岗位可按需添加；默认不输出空板块，可在「投递显示」中整块隐藏。</p>
+        <div id="referee-container"></div>
+        <div class="flex justify-end mt-2">
+          <button id="add-referee" class="text-primary text-sm flex items-center hover:text-primary/80 transition-colors" type="button">
+            <i class="fa fa-plus-circle mr-1"></i> 添加推荐人
+          </button>
+        </div>
+        <div id="referee-prototype" class="hidden">
+          <div class="referee-item border border-gray-200 rounded-lg p-4 mb-3">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">姓名</label>
+                <input type="text" class="referee-name w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="例如：张伟">
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">职位</label>
+                <input type="text" class="referee-title w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="例如：技术总监">
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">单位</label>
+                <input type="text" class="referee-organization w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="例如：某某科技有限公司">
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">与本人关系</label>
+                <input type="text" class="referee-relationship w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="例如：前直属上级">
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">电话</label>
+                <input type="text" class="referee-phone w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="例如：13800000000">
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">邮箱</label>
+                <input type="text" class="referee-email w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" placeholder="例如：referee@example.com">
+              </div>
+              <div class="md:col-span-3">
+                <label class="block text-sm font-medium text-gray-700 mb-1">备注（可选）</label>
+                <textarea class="referee-note w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus transition-colors" rows="2" placeholder="例如：工作日晚上方便电话联系"></textarea>
+              </div>
+              <div class="md:col-span-3 flex justify-end">
+                <button class="remove-item text-red-500 text-sm flex items-center hover:text-red-700 transition-colors" type="button">
+                  <i class="fa fa-trash-o mr-1"></i> 删除
+                </button>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
 

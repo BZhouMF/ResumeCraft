@@ -21,6 +21,7 @@
     honors: true,
     certificates: true,
     selfIntro: true,
+    referees: true,
     supplement: true
   };
 

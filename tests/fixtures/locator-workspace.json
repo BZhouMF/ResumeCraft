@@ -263,7 +263,8 @@
             "research": true,
             "campus": true,
             "honors": true,
-            "selfIntro": true
+            "selfIntro": true,
+            "referees": true
           }
         }
       }
@@ -435,7 +436,8 @@
             "research": true,
             "campus": true,
             "honors": true,
-            "selfIntro": true
+            "selfIntro": true,
+            "referees": true
           }
         }
       }
@@ -508,7 +510,8 @@
             "research": true,
             "campus": true,
             "honors": true,
-            "selfIntro": true
+            "selfIntro": true,
+            "referees": true
           }
         },
         "features": {
@@ -666,7 +669,8 @@
             "research": true,
             "campus": true,
             "honors": true,
-            "selfIntro": true
+            "selfIntro": true,
+            "referees": true
           }
         },
         "features": {
@@ -773,7 +777,8 @@
             "research": true,
             "campus": true,
             "honors": true,
-            "selfIntro": true
+            "selfIntro": true,
+            "referees": true
           }
         }
       }
@@ -967,7 +972,8 @@
             "research": true,
             "campus": true,
             "honors": true,
-            "selfIntro": true
+            "selfIntro": true,
+            "referees": true
           }
         },
         "languages": [
@@ -1101,7 +1107,8 @@
             "research": true,
             "campus": true,
             "honors": true,
-            "selfIntro": true
+            "selfIntro": true,
+            "referees": true
           }
         }
       }
@@ -1273,7 +1280,8 @@
             "research": true,
             "campus": true,
             "honors": true,
-            "selfIntro": true
+            "selfIntro": true,
+            "referees": true
           }
         },
         "pagePlan": {
@@ -1342,7 +1350,8 @@
             "research": true,
             "campus": true,
             "honors": true,
-            "selfIntro": true
+            "selfIntro": true,
+            "referees": true
           }
         }
       }
@@ -1492,7 +1501,8 @@
             "research": true,
             "campus": false,
             "honors": true,
-            "selfIntro": true
+            "selfIntro": true,
+            "referees": true
           }
         }
       }
@@ -1565,7 +1575,8 @@
             "research": true,
             "campus": true,
             "honors": true,
-            "selfIntro": true
+            "selfIntro": true,
+            "referees": true
           }
         },
         "languages": [
@@ -1772,7 +1783,8 @@
             "research": true,
             "campus": true,
             "honors": true,
-            "selfIntro": true
+            "selfIntro": true,
+            "referees": true
           }
         }
       }
@@ -1874,7 +1886,8 @@
             "research": true,
             "campus": true,
             "honors": true,
-            "selfIntro": true
+            "selfIntro": true,
+            "referees": true
           }
         }
       }
@@ -2046,7 +2059,8 @@
             "research": true,
             "campus": true,
             "honors": true,
-            "selfIntro": true
+            "selfIntro": true,
+            "referees": true
           }
         }
       }
@@ -2148,7 +2162,8 @@
             "research": true,
             "campus": true,
             "honors": true,
-            "selfIntro": true
+            "selfIntro": true,
+            "referees": true
           }
         }
       }
@@ -2320,7 +2335,8 @@
             "research": true,
             "campus": true,
             "honors": true,
-            "selfIntro": true
+            "selfIntro": true,
+            "referees": true
           }
         }
       }
@@ -2393,9 +2409,21 @@
             "research": true,
             "campus": true,
             "honors": true,
-            "selfIntro": true
+            "selfIntro": true,
+            "referees": true
           }
-        }
+        },
+        "referees": [
+          {
+            "name": "周敏",
+            "title": "技术总监",
+            "organization": "成都云栈科技有限公司",
+            "relationship": "前直属上级",
+            "phone": "13800001234",
+            "email": "zhoumin@example.com",
+            "note": "工作日 19:00 后可电话联系"
+          }
+        ]
       }
     },
     {
@@ -2543,7 +2571,8 @@
             "research": true,
             "campus": true,
             "honors": true,
-            "selfIntro": true
+            "selfIntro": true,
+            "referees": true
           }
         }
       }
@@ -2616,7 +2645,8 @@
             "research": true,
             "campus": true,
             "honors": true,
-            "selfIntro": true
+            "selfIntro": true,
+            "referees": true
           }
         },
         "skillDetails": [
@@ -2791,7 +2821,8 @@
             "research": true,
             "campus": true,
             "honors": true,
-            "selfIntro": true
+            "selfIntro": true,
+            "referees": true
           }
         }
       }
@@ -2878,7 +2909,8 @@
             "research": true,
             "campus": true,
             "honors": true,
-            "selfIntro": true
+            "selfIntro": true,
+            "referees": true
           }
         },
         "academicHomepage": "https://orcid.org/0000-0002-1825-0097",
@@ -3165,7 +3197,8 @@
             "research": true,
             "campus": true,
             "honors": true,
-            "selfIntro": true
+            "selfIntro": true,
+            "referees": true
           }
         },
         "academicHomepage": "https://orcid.org/0000-0002-1825-0097",
@@ -3308,7 +3341,8 @@
             "research": true,
             "campus": true,
             "honors": true,
-            "selfIntro": true
+            "selfIntro": true,
+            "referees": true
           }
         }
       }
@@ -3469,7 +3503,8 @@
             "research": true,
             "campus": true,
             "honors": true,
-            "selfIntro": true
+            "selfIntro": true,
+            "referees": true
           }
         },
         "features": {
@@ -3562,7 +3597,8 @@
             "research": true,
             "campus": true,
             "honors": true,
-            "selfIntro": true
+            "selfIntro": true,
+            "referees": true
           }
         }
       }
@@ -3697,7 +3733,8 @@
             "research": true,
             "campus": true,
             "honors": true,
-            "selfIntro": true
+            "selfIntro": true,
+            "referees": true
           }
         },
         "skillDetails": [
@@ -3976,7 +4013,8 @@
             "research": true,
             "campus": true,
             "honors": true,
-            "selfIntro": true
+            "selfIntro": true,
+            "referees": true
           }
         }
       }
@@ -4147,7 +4185,8 @@
             "research": true,
             "campus": true,
             "honors": true,
-            "selfIntro": true
+            "selfIntro": true,
+            "referees": true
           }
         }
       }

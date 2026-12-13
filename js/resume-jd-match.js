@@ -9,7 +9,8 @@
     avatar: true, src: true, url: true,
     phone: true, email: true, website: true, address: true,
     politicalStatus: true, nativePlace: true, birthDate: true, ethnicity: true, kind: true, gpa: true, rank: true,
-    number: true, doi: true, degreeType: true
+    number: true, doi: true, degreeType: true,
+    referees: true
   };
 
   // 词表只负责“常见岗位词”的召回；未登录词仍会从 JD 中补充，避免只认固定词。

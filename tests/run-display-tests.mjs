@@ -1,7 +1,7 @@
-// C2 端到端回归：投递显示开关（照片 / 年龄 / 政治面貌 + 可选板块）
+// C2 端到端回归：投递显示开关（照片 / 年龄 / 政治面貌 / 籍贯出生民族 + 可选板块）
 // 运行：node tests/run-display-tests.mjs
-// 覆盖：表单顶部入口、四项个人信息独立隐藏、国际投递预设、预览即时生效、
-//       执业资质 / 学术成果 / 科研基金与会议 / 转行补充 / 校园经历 / 荣誉奖项 / 自我评价七项板块开关、
+// 覆盖：表单顶部入口、五项个人信息独立隐藏、国际投递预设、预览即时生效、
+//       执业资质 / 学术成果 / 科研基金与会议 / 转行补充 / 校园经历 / 荣誉奖项 / 自我评价 / 推荐人八项板块开关、
 //       每份稿件各自保存、导出 JSON 带 display、旧稿缺省默认全显示、中英文案。
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -186,9 +186,10 @@ try {
         campus: Boolean(canvas.querySelector('[data-resume-section="campus"]')),
         honors: Boolean(canvas.querySelector('[data-resume-section="honors"]')),
         selfIntro: Boolean(canvas.querySelector('[data-resume-section="selfIntro"]')),
+        referees: Boolean(canvas.querySelector('[data-resume-section="referees"]')),
         certificates: Boolean(canvas.querySelector('[data-resume-section="certificates"]')),
         hasCertificateText: text.indexOf('大学英语六级') !== -1,
-        checks: ['display-section-qualifications', 'display-section-academic', 'display-section-research', 'display-section-transition', 'display-section-campus', 'display-section-honors', 'display-section-self-intro'].map(function (id) {
+        checks: ['display-section-qualifications', 'display-section-academic', 'display-section-research', 'display-section-transition', 'display-section-campus', 'display-section-honors', 'display-section-self-intro', 'display-section-referees'].map(function (id) {
           var box = document.getElementById(id);
           return box ? box.checked : null;
         })
@@ -212,6 +213,7 @@ try {
         transitionSkills: ['测试技能'],
         trainings: [{ name: '测试培训', provider: '测试机构', start: '2024-01', end: '2024-03' }],
         careerGap: '测试空窗。',
+        referees: [{ name: '推荐人测试', title: '技术总监', organization: '测试公司', relationship: '前上级' }],
         honors: '校级奖学金',
         certificates: '大学英语六级（CET-6）',
         selfIntro: '认真负责。',
@@ -230,6 +232,7 @@ try {
         campus: Boolean(host.querySelector('[data-resume-section="campus"]')),
         honors: Boolean(host.querySelector('[data-resume-section="honors"]')),
         selfIntro: Boolean(host.querySelector('[data-resume-section="selfIntro"]')),
+        referees: Boolean(host.querySelector('[data-resume-section="referees"]')),
         certificates: Boolean(host.querySelector('[data-resume-section="certificates"]')),
         hasCertificateText: text.indexOf('大学英语六级') !== -1
       };
@@ -246,13 +249,13 @@ try {
     popoverHidden: document.getElementById('display-popover').classList.contains('hidden'),
     summary: document.getElementById('display-summary').textContent.trim(),
     checks: ['display-avatar', 'display-age', 'display-political', 'display-civil-service'].map(function (id) { return document.getElementById(id).checked; }),
-    sectionChecks: ['display-section-qualifications', 'display-section-academic', 'display-section-research', 'display-section-transition', 'display-section-campus', 'display-section-honors', 'display-section-self-intro'].map(function (id) { return document.getElementById(id).checked; }),
+    sectionChecks: ['display-section-qualifications', 'display-section-academic', 'display-section-research', 'display-section-transition', 'display-section-campus', 'display-section-honors', 'display-section-self-intro', 'display-section-referees'].map(function (id) { return document.getElementById(id).checked; }),
     defaults: window.ResumeLayout.normalizeResumeData({ fullname: '旧稿' }).display
   })`, false);
   record('表单顶部有「投递显示」入口', initial.hasButton, '');
-  record('默认四项全显示且面板收起', initial.popoverHidden && initial.summary === '全部显示' &&
+  record('默认四项个人信息全显示且面板收起', initial.popoverHidden && initial.summary === '全部显示' &&
     initial.checks.length === 4 && initial.checks.every(Boolean), initial.summary + ' / ' + initial.checks.join(','));
-  record('默认七个可选板块全显示', initial.sectionChecks.length === 7 &&
+  record('默认八个可选板块全显示', initial.sectionChecks.length === 8 &&
     initial.sectionChecks.every(Boolean), initial.sectionChecks.join(','));
   record('旧稿缺少 display 时默认全显示', initial.defaults.avatar === true &&
     initial.defaults.age === true && initial.defaults.politicalStatus === true &&
@@ -317,13 +320,13 @@ try {
   await evaluate(`document.getElementById('display-intl-btn').click(); true`, false);
   await evaluate(`window.__displayWait()`, true);
   const intlState = await evaluate(`({
-    checks: ['display-avatar', 'display-age', 'display-political', 'display-civil-service'].map(function (id) { return document.getElementById(id).checked; }),
+    checks: ['display-avatar', 'display-age', 'display-political', 'display-civil-service', 'display-section-referees'].map(function (id) { return document.getElementById(id).checked; }),
     profile: window.__displayProfile(),
     text: document.getElementById('preview-canvas').textContent,
     summary: document.getElementById('display-summary').textContent.trim()
   })`, false);
-  record('「国际投递」一键关闭四项', intlState.checks.length === 4 && intlState.checks.every(function (checked) { return !checked; }) &&
-    intlState.summary === '已隐藏 4 项', intlState.checks.join(',') + ' / ' + intlState.summary);
+  record('「国际投递」一键关闭四项个人信息与推荐人', intlState.checks.length === 5 && intlState.checks.every(function (checked) { return !checked; }) &&
+    intlState.summary === '已隐藏 5 项', intlState.checks.join(',') + ' / ' + intlState.summary);
   record('国际投递后预览同步隐藏', intlState.profile.images === 0 &&
     intlState.text.indexOf(AGE_TEXT) === -1 &&
     intlState.text.indexOf(PARTY_TEXT) === -1, '');
@@ -336,10 +339,10 @@ try {
     return other ? other.querySelector('.manuscript-name').textContent.trim() : '';
   })()`, false);
   const switched = await evaluate(`window.__displaySwitchTo(${JSON.stringify(otherName)})`, true);
-  const otherChecks = await evaluate(`['display-avatar', 'display-age', 'display-political', 'display-civil-service'].map(function (id) { return document.getElementById(id).checked; })`, false);
-  record('另一份稿件默认四项全显示（状态不串稿）', switched && otherChecks.every(Boolean), otherName + ' / ' + otherChecks.join(','));
+  const otherChecks = await evaluate(`['display-avatar', 'display-age', 'display-political', 'display-civil-service', 'display-section-referees'].map(function (id) { return document.getElementById(id).checked; })`, false);
+  record('另一份稿件默认五项全显示（状态不串稿）', switched && otherChecks.every(Boolean), otherName + ' / ' + otherChecks.join(','));
   await evaluate(`window.__displaySwitchTo(${JSON.stringify(activeName)})`, true);
-  const backChecks = await evaluate(`['display-avatar', 'display-age', 'display-political', 'display-civil-service'].map(function (id) { return document.getElementById(id).checked; })`, false);
+  const backChecks = await evaluate(`['display-avatar', 'display-age', 'display-political', 'display-civil-service', 'display-section-referees'].map(function (id) { return document.getElementById(id).checked; })`, false);
   record('切回原稿件恢复隐藏状态', backChecks.every(function (checked) { return !checked; }), backChecks.join(','));
 
   // 导出 JSON 携带 display
@@ -366,11 +369,12 @@ try {
     activeEntry.data.display.avatar === false &&
     activeEntry.data.display.age === false &&
     activeEntry.data.display.politicalStatus === false &&
-    activeEntry.data.display.civilService === false,
+    activeEntry.data.display.civilService === false &&
+    activeEntry.data.display.sections.referees === false,
     JSON.stringify(activeEntry && activeEntry.data.display));
   record('导出 JSON 中其他稿仍为全显示', Boolean(otherEntry) && otherEntry.data.display.avatar === true &&
     otherEntry.data.display.age === true && otherEntry.data.display.politicalStatus === true &&
-    otherEntry.data.display.civilService === true,
+    otherEntry.data.display.civilService === true && otherEntry.data.display.sections.referees === true,
     JSON.stringify(otherEntry && otherEntry.data.display));
 
   // ---------- 可选板块：执业资质 / 学术成果 / 校园经历 / 荣誉奖项 / 自我评价 ----------
@@ -391,7 +395,7 @@ try {
     allOn.selfIntro && allOn.certificates && allOn.hasCertificateText, JSON.stringify(allOn));
 
   const probes = await evaluate(`(async function () {
-    var base = { qualifications: true, academic: true, research: true, transition: true, campus: true, honors: true, selfIntro: true };
+    var base = { qualifications: true, academic: true, research: true, transition: true, campus: true, honors: true, selfIntro: true, referees: true };
     function withOne(key, value) {
       var copy = Object.assign({}, base);
       copy[key] = value;
@@ -406,11 +410,12 @@ try {
       noCampus: await window.__displayProbe(withOne('campus', false)),
       noHonors: await window.__displayProbe(withOne('honors', false)),
       noSelf: await window.__displayProbe(withOne('selfIntro', false)),
-      none: await window.__displayProbe({ qualifications: false, academic: false, research: false, transition: false, campus: false, honors: false, selfIntro: false })
+      noReferees: await window.__displayProbe(withOne('referees', false)),
+      none: await window.__displayProbe({ qualifications: false, academic: false, research: false, transition: false, campus: false, honors: false, selfIntro: false, referees: false })
     };
   })()`, true);
-  record('排版层默认七项全部渲染', probes.all.qualifications && probes.all.academic &&
-    probes.all.research && probes.all.transition && probes.all.campus && probes.all.honors && probes.all.selfIntro && probes.all.certificates &&
+  record('排版层默认八项全部渲染', probes.all.qualifications && probes.all.academic &&
+    probes.all.research && probes.all.transition && probes.all.campus && probes.all.honors && probes.all.selfIntro && probes.all.referees && probes.all.certificates &&
     probes.all.hasCertificateText, JSON.stringify(probes.all));
   record('关闭执业资质只移除资质、保留普通证书', !probes.noQual.qualifications &&
     probes.noQual.certificates && probes.noQual.hasCertificateText, JSON.stringify(probes.noQual));
@@ -426,8 +431,10 @@ try {
     probes.noHonors.campus && probes.noHonors.selfIntro, JSON.stringify(probes.noHonors));
   record('关闭自我评价只移除自评板块', !probes.noSelf.selfIntro &&
     probes.noSelf.honors && probes.noSelf.campus, JSON.stringify(probes.noSelf));
-  record('七项全关后内容全部消失、证书仍保留', !probes.none.qualifications &&
-    !probes.none.academic && !probes.none.research && !probes.none.transition && !probes.none.campus && !probes.none.honors && !probes.none.selfIntro &&
+  record('关闭推荐人只移除推荐人板块', !probes.noReferees.referees &&
+    probes.noReferees.honors && probes.noReferees.selfIntro && probes.noReferees.certificates, JSON.stringify(probes.noReferees));
+  record('八项全关后内容全部消失、证书仍保留', !probes.none.qualifications &&
+    !probes.none.academic && !probes.none.research && !probes.none.transition && !probes.none.campus && !probes.none.honors && !probes.none.selfIntro && !probes.none.referees &&
     probes.none.certificates && probes.none.hasCertificateText, JSON.stringify(probes.none));
 
   const shotOn = await send('Page.captureScreenshot', { format: 'png', fromSurface: true });
@@ -435,7 +442,7 @@ try {
 
   await evaluate(`window.__displayRenderCount = 0; true`, false);
   await evaluate(`(() => {
-    ['display-section-qualifications', 'display-section-academic', 'display-section-research', 'display-section-transition', 'display-section-campus', 'display-section-honors', 'display-section-self-intro'].forEach(function (id) {
+    ['display-section-qualifications', 'display-section-academic', 'display-section-research', 'display-section-transition', 'display-section-campus', 'display-section-honors', 'display-section-self-intro', 'display-section-referees'].forEach(function (id) {
       var box = document.getElementById(id);
       box.checked = false;
       box.dispatchEvent(new Event('change', { bubbles: true }));
@@ -445,12 +452,12 @@ try {
   await evaluate(`window.__displayWait()`, true);
   await sleep(180);
   const allOff = await evaluate(`window.__displaySectionState()`, false);
-  record('隐藏七项后当前页资质、荣誉、自评不出现', allOff &&
-    !allOff.qualifications && !allOff.honors && !allOff.selfIntro,
+  record('隐藏八项后当前页资质、荣誉、自评与推荐人不出现', allOff &&
+    !allOff.qualifications && !allOff.honors && !allOff.selfIntro && !allOff.referees,
     JSON.stringify(allOff));
   record('只隐藏执业资质时普通证书仍保留', allOff && allOff.certificates && allOff.hasCertificateText,
     JSON.stringify({ certificates: allOff && allOff.certificates, text: allOff && allOff.hasCertificateText }));
-  record('摘要累计七项板块隐藏', allOff && allOff.summary === '已隐藏 7 项', allOff && allOff.summary);
+  record('摘要累计八项板块隐藏', allOff && allOff.summary === '已隐藏 8 项', allOff && allOff.summary);
 
   await evaluate(`document.getElementById('toast').classList.remove('show'); true`, false);
   const shotOff = await send('Page.captureScreenshot', { format: 'png', fromSurface: true });
@@ -460,12 +467,13 @@ try {
   const switchedToOther = await evaluate(`window.__displaySwitchTo(${JSON.stringify(activeName)})`, true);
   await sleep(220);
   const otherSections = await evaluate(`window.__displaySectionState()`, false);
-  record('另一份稿件的可选板块默认全显示（状态不串稿）', switchedToOther &&
-    otherSections && otherSections.checks.every(Boolean), JSON.stringify(otherSections && otherSections.checks));
+  record('另一份稿件的七项板块默认显示、推荐人保留自己稿件的关闭状态', switchedToOther &&
+    otherSections && otherSections.checks.slice(0, 7).every(Boolean) && otherSections.checks[7] === false,
+    JSON.stringify(otherSections && otherSections.checks));
   await evaluate(`window.__displaySwitchTo(${JSON.stringify(sectionTarget)})`, true);
   await sleep(220);
   const backOff = await evaluate(`window.__displaySectionState()`, false);
-  record('切回长稿恢复七项隐藏状态', backOff && backOff.checks.every(function (checked) { return checked === false; }),
+  record('切回长稿恢复八项隐藏状态', backOff && backOff.checks.every(function (checked) { return checked === false; }),
     JSON.stringify(backOff && backOff.checks));
 
   // 导出 JSON 携带 sections
@@ -473,9 +481,9 @@ try {
   await waitUntil(`Boolean(window.__capturedDraft)`, 8000);
   const sectionDraft = JSON.parse(await evaluate(`window.__capturedDraft`, false));
   const sectionEntry = sectionDraft.manuscripts.filter((item) => item.name === sectionTarget)[0];
-  record('导出 JSON 保存 sections 七项 false', Boolean(sectionEntry) &&
+  record('导出 JSON 保存 sections 八项 false', Boolean(sectionEntry) &&
     sectionEntry.data.display.sections &&
-    Object.keys(sectionEntry.data.display.sections).length === 7 &&
+    Object.keys(sectionEntry.data.display.sections).length === 8 &&
     Object.keys(sectionEntry.data.display.sections).every(function (key) { return sectionEntry.data.display.sections[key] === false; }),
     JSON.stringify(sectionEntry && sectionEntry.data.display.sections));
 
@@ -491,10 +499,10 @@ try {
   const honorsBack = await evaluate(`window.__displaySectionState()`, false);
   record('只勾回荣誉时荣誉出现、其他板块仍隐藏', honorsBack && honorsBack.honors &&
     !honorsBack.qualifications && !honorsBack.academic && !honorsBack.transition && !honorsBack.campus && !honorsBack.selfIntro &&
-    honorsBack.summary === '已隐藏 6 项', JSON.stringify(honorsBack));
+    honorsBack.summary === '已隐藏 7 项', JSON.stringify(honorsBack));
 
   await evaluate(`window.__displayRenderCount = 0; (function () {
-    ['display-section-qualifications', 'display-section-academic', 'display-section-research', 'display-section-transition', 'display-section-campus', 'display-section-honors', 'display-section-self-intro'].forEach(function (id) {
+    ['display-section-qualifications', 'display-section-academic', 'display-section-research', 'display-section-transition', 'display-section-campus', 'display-section-honors', 'display-section-self-intro', 'display-section-referees'].forEach(function (id) {
       var box = document.getElementById(id);
       box.checked = true;
       box.dispatchEvent(new Event('change', { bubbles: true }));
@@ -504,8 +512,9 @@ try {
   await evaluate(`window.__displayWait()`, true);
   await sleep(150);
   const restored = await evaluate(`window.__displaySectionState()`, false);
-  record('七项全部勾回后当前页恢复全显示', restored && restored.qualifications &&
-    restored.honors && restored.selfIntro && restored.summary === '全部显示',
+  record('八项全部勾回后开关恢复全显示', restored && restored.qualifications &&
+    restored.honors && restored.selfIntro && restored.summary === '全部显示' &&
+    restored.checks.every(Boolean),
     JSON.stringify(restored));
 
   // 中英文标签：走真实设置弹窗语言切换，让动态摘要也一起刷新
@@ -526,6 +535,7 @@ try {
     englishLabels.checks.indexOf('Campus') !== -1 &&
     englishLabels.checks.indexOf('Honors') !== -1 &&
     englishLabels.checks.indexOf('Summary') !== -1 &&
+    englishLabels.checks.indexOf('References') !== -1 &&
     englishLabels.summary === 'All shown', JSON.stringify(englishLabels));
   await evaluate(`document.querySelector('#settings-lang-switch [data-lang="zh"]').click(); true`, false);
   await sleep(350);
