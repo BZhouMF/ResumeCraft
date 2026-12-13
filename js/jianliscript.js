@@ -595,7 +595,7 @@
         sections: { qualifications: true, academic: true, research: true, transition: true, campus: true, honors: true, selfIntro: true, referees: true }
       },
       sectionOrder: [],
-      style: { accent: null, fontScale: 1 },
+      style: normalizeStyleState(null),
       pagePlan: { mode: 'auto', fitScale: null },
       features: { skillStyle: '', dateStyle: '', experienceLayout: '' },
       fullname: '', age: '', politicalStatus: '',
@@ -2240,7 +2240,24 @@
   var FONT_SCALE_MIN = 0.5;
   var FONT_SCALE_MAX = 1.5;
   var FONT_SCALE_STEP = 0.01;
-  var currentStyle = { accent: null, fontScale: 1 };
+  var FONT_ROLE_META = [
+    { id: 'name', labelKey: 'font.role.name' },
+    { id: 'heading', labelKey: 'font.role.heading' },
+    { id: 'entry', labelKey: 'font.role.entry' },
+    { id: 'subtitle', labelKey: 'font.role.subtitle' },
+    { id: 'body', labelKey: 'font.role.body' }
+  ];
+  var FONT_PRESET_META = [
+    { id: '', labelKey: 'font.preset.template' },
+    { id: 'sans', labelKey: 'font.preset.sans' },
+    { id: 'serif', labelKey: 'font.preset.serif' },
+    { id: 'hei', labelKey: 'font.preset.hei' },
+    { id: 'song', labelKey: 'font.preset.song' },
+    { id: 'kai', labelKey: 'font.preset.kai' },
+    { id: 'fangsong', labelKey: 'font.preset.fangsong' },
+    { id: 'mono', labelKey: 'font.preset.mono' }
+  ];
+  var currentStyle = { accent: null, fontScale: 1, fonts: {} };
   var fontScaleTimer = null;
   // E1 页面目标：warn 只提示，fit 使用单独记录的 fitScale 排版；
   // 自动压缩只在用户点击「一页·压缩」时执行，且不低于 85% 可读下限。
@@ -2332,13 +2349,23 @@
     schedulePreview(true);
   }
 
+  function normalizeFontState(input) {
+    if (window.ResumeLayout && window.ResumeLayout.normalizeFonts) {
+      return window.ResumeLayout.normalizeFonts(input);
+    }
+    var source = input && typeof input === 'object' ? input : {};
+    var result = {};
+    FONT_ROLE_META.forEach(function(role) { result[role.id] = ''; });
+    return result;
+  }
+
   function normalizeStyleState(input) {
     var source = input && typeof input === 'object' ? input : {};
     var accent = String(source.accent || '').trim().toUpperCase();
     if (!/^#[0-9A-F]{6}$/.test(accent)) accent = null;
     var percent = Math.round(Number(source.fontScale) * 100);
     var scale = isFinite(percent) && percent >= FONT_SCALE_MIN * 100 && percent <= FONT_SCALE_MAX * 100 ? percent / 100 : 1;
-    return { accent: accent, fontScale: scale };
+    return { accent: accent, fontScale: scale, fonts: normalizeFontState(source.fonts) };
   }
 
   function normalizePagePlanState(input) {
@@ -2606,7 +2633,11 @@
   }
 
   function readStyleSettings() {
-    return { accent: currentStyle.accent || null, fontScale: currentStyle.fontScale };
+    return {
+      accent: currentStyle.accent || null,
+      fontScale: currentStyle.fontScale,
+      fonts: normalizeFontState(currentStyle.fonts)
+    };
   }
 
   function applyStyleSettings(style) {
@@ -2645,6 +2676,7 @@
     var colorInput = $('accent-color-input');
     if (colorInput && currentStyle.accent) colorInput.value = currentStyle.accent.toLowerCase();
     renderFontScaleUI();
+    renderFontPanel();
     renderPagePlanUI();
     renderVariantRows();
     updateStyleHint();
@@ -2664,6 +2696,7 @@
   function setStyle(patch) {
     cancelFontScaleCommit();
     if (patch && Object.prototype.hasOwnProperty.call(patch, 'fontScale')) clearPageFitForManualScale();
+    if (patch && Object.prototype.hasOwnProperty.call(patch, 'fonts')) clearPageFitForManualScale();
     currentStyle = normalizeStyleState(Object.assign({}, currentStyle, patch || {}));
     renderStylePanel();
     if (!activeManuscript()) return;
@@ -2680,6 +2713,69 @@
     if (btn) btn.setAttribute('aria-expanded', 'false');
   }
 
+  function renderFontPanel() {
+    var fonts = normalizeFontState(currentStyle.fonts);
+    FONT_ROLE_META.forEach(function(role) {
+      var select = $('font-role-' + role.id);
+      if (!select) return;
+      select.innerHTML = FONT_PRESET_META.map(function(preset) {
+        return '<option value="' + preset.id + '">' + t(preset.labelKey) + '</option>';
+      }).join('');
+      select.value = fonts[role.id] || '';
+    });
+    var reset = $('font-reset');
+    if (reset) {
+      reset.disabled = FONT_ROLE_META.every(function(role) { return !fonts[role.id]; });
+      reset.textContent = t('font.reset');
+      reset.title = t('font.resetHint');
+    }
+  }
+
+  function closeFontPanel() {
+    var popover = $('font-popover');
+    var btn = $('font-settings-btn');
+    if (!popover) return;
+    if (fontScaleTimer) commitFontScale();
+    popover.classList.add('hidden');
+    if (btn) btn.setAttribute('aria-expanded', 'false');
+  }
+
+  function bindFontPanel() {
+    var btn = $('font-settings-btn');
+    var popover = $('font-popover');
+    if (!btn || !popover) return;
+    btn.addEventListener('click', function(event) {
+      event.stopPropagation();
+      closeStylePanel();
+      var open = popover.classList.toggle('hidden');
+      btn.setAttribute('aria-expanded', open ? 'false' : 'true');
+      if (!open) renderFontPanel();
+    });
+    var close = $('font-popover-close');
+    if (close) close.addEventListener('click', closeFontPanel);
+    popover.addEventListener('click', function(event) { event.stopPropagation(); });
+    document.addEventListener('click', function() {
+      if (!popover.classList.contains('hidden')) closeFontPanel();
+    });
+    document.addEventListener('keydown', function(event) {
+      if (event.key === 'Escape' && !popover.classList.contains('hidden')) closeFontPanel();
+    });
+    FONT_ROLE_META.forEach(function(role) {
+      var select = $('font-role-' + role.id);
+      if (!select) return;
+      select.addEventListener('change', function() {
+        var fonts = normalizeFontState(currentStyle.fonts);
+        fonts[role.id] = this.value || '';
+        setStyle({ fonts: fonts });
+      });
+    });
+    var reset = $('font-reset');
+    if (reset) reset.addEventListener('click', function() {
+      setStyle({ fonts: normalizeFontState(null) });
+    });
+    renderFontPanel();
+  }
+
   function bindStylePanel() {
     var btn = $('style-settings-btn');
     var popover = $('style-popover');
@@ -2687,9 +2783,13 @@
     buildAccentSwatches();
     btn.addEventListener('click', function(event) {
       event.stopPropagation();
+      closeFontPanel();
       var open = popover.classList.toggle('hidden');
       btn.setAttribute('aria-expanded', open ? 'false' : 'true');
-      if (!open) updateStyleHint();
+      if (!open) {
+        updateStyleHint();
+        renderStylePanel();
+      }
     });
     var close = $('style-popover-close');
     if (close) close.addEventListener('click', closeStylePanel);
@@ -2731,6 +2831,7 @@
         setFeature(target.getAttribute('data-feature'), target.getAttribute('data-value') || '');
       });
     }
+    bindFontPanel();
     renderStylePanel();
   }
 

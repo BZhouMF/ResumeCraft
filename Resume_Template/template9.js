@@ -106,14 +106,14 @@
 
   function renderEntry(block) {
     var subtitle = block.subtitle
-      ? '<div class="text-[12px] leading-[18px] break-words" style="color:' + DARK + ';">' + S.escapeHtml(block.subtitle) + '</div>'
+      ? '<div data-rs-font="subtitle" class="text-[12px] leading-[18px] break-words" style="color:' + DARK + ';">' + S.escapeHtml(block.subtitle) + '</div>'
       : '';
     var date = block.date
-      ? '<div class="text-[10.5px] leading-4 text-right break-words max-w-[150px] flex-shrink-0" style="color:' + MUTED + ';">' + S.escapeHtml(block.date) + '</div>'
+      ? '<div data-rs-font="subtitle" class="text-[10.5px] leading-4 text-right break-words max-w-[150px] flex-shrink-0" style="color:' + MUTED + ';">' + S.escapeHtml(block.date) + '</div>'
       : '';
     return '<div class="resume-block mb-2">' +
       '<div class="flex justify-between items-start gap-3">' +
-        '<div class="text-[13px] leading-[18px] font-bold min-w-0 flex-1 break-words" style="color:' + INK + ';">' + S.escapeHtml(block.title) + '</div>' +
+        '<div data-rs-font="entry" class="text-[13px] leading-[18px] font-bold min-w-0 flex-1 break-words" style="color:' + INK + ';">' + S.escapeHtml(block.title) + '</div>' +
         date +
       '</div>' +
       subtitle +

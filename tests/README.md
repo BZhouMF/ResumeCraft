@@ -1,6 +1,6 @@
 # ResumeCraft 测试
 
-四十四个入口都使用本机无头 Chrome，不依赖开发服务器：
+四十五个入口都使用本机无头 Chrome，不依赖开发服务器：
 
 ```powershell
 node tests/run-layout-tests.mjs
@@ -46,6 +46,7 @@ node tests/run-schema-tests.mjs
 node tests/run-shortcut-tests.mjs
 node tests/run-error-feedback-tests.mjs
 node tests/run-a11y-tests.mjs
+node tests/run-font-tests.mjs
 node tests/run-visual-tests.mjs
 ```
 
@@ -88,6 +89,8 @@ node tests/run-visual-tests.mjs
 `run-error-feedback-tests.mjs` 覆盖 F4「渲染/导出失败反馈」（14 项）：预览失败时显示常驻错误条，含可读原因、保留上次成功页面提示、重试和复制诊断；同一稿件失败保留上一页预览，重试清除缓存后恢复，复制按钮给出成功或失败提示。PDF 导出用测试注入让指定稿件排版失败，验证部分成功仍生成 ZIP、汇总「成功 1 份 · 失败 1 份」、列出失败稿件与原因、重试按钮只选中失败稿件；全部失败时结果标题为「全部稿件导出失败 / All manuscripts failed to export」，以及「成功 0 份 · 失败 2 份」，progress 为「PDF 生成失败，请重试」；英文界面标题、汇总、重试按钮和预览错误文案翻译，390px 面板不横向溢出；0 个测试注入以外的 JS 异常。脚本留六张截图：`test-img/错误反馈/01-预览失败与重试.png`、`02-PDF部分失败汇总.png`、`03-PDF全部失败.png`、`04-英文失败汇总.png`、`05-移动端失败汇总.png`、`06-英文预览失败.png`。
 
 `run-a11y-tests.mjs` 覆盖 F1「基础无障碍」（30 项）：8 个弹窗都有 `role="dialog"` / `aria-modal` / 标题与描述关联，打开后初始焦点落在 `[data-modal-autofocus]` 或面板本身，`#welcome-screen` / `#app-shell` 变为 `inert`，Tab/Shift+Tab 只在最上层循环，叠层时下层面板不可聚焦；Esc 关闭后焦点回到触发按钮，下载忙碌时 Esc/遮罩不关闭。基础字段有 `for/id`，姓名/电话标 `aria-required`，主要错误区 `role="alert"` 并通过 `aria-describedby` 关联，电话校验写入 `aria-invalid`；动态教育条目、自评、语言和删除技能/荣誉/证书等图标按钮都能从标签或显式键获得可读名称；英文界面重算标签，390px 弹窗与设置面板无横向溢出，关闭按钮实测 40×40，运行期间 0 个 JS 异常。脚本留六张截图：`test-img/无障碍/01-新建弹窗焦点.png`、`02-设置弹窗焦点.png`、`03-快捷键弹窗焦点.png`、`04-确认弹窗焦点.png`、`05-英文弹窗.png`、`06-移动端弹窗.png`。
+
+`run-font-tests.mjs` 覆盖 F2「分层字体」（17 项）：字体按钮紧邻「样式」按钮且默认收起；原样式面板不再含字号，字体面板包含 50%–150% 字号滑杆与五层角色下拉、8 个预设和「恢复默认」；五层分别选择等宽/楷体/宋体/衬线/黑体后，姓名、栏目标题、条目标题、副标题、正文的 computed `font-family` 各自命中目标且互不串层；Font Awesome 图标仍为 `FontAwesome`；撤销能回退一层字体、重做恢复，恢复默认清空五层并移除 `rs-font-*` 类；字体写入 `data.style.fonts`，自动保存快照可恢复，切到另一稿不串用、切回仍保留；英文界面显示 `Fonts`、`Name title`、`Section title`、`Reset fonts`；390px 预览页眉三按钮不溢出、字体面板不超出视口；0 个 JS 异常。脚本留六张截图：`test-img/字体/01-字体面板默认.png`、`02-五层字体混排.png`、`03-字体撤销重做.png`、`04-恢复默认.png`、`05-英文字体面板.png`、`06-移动端字体面板.png`。
 
 `run-schema-tests.mjs` 覆盖 G6「简历数据 schema 版本与迁移」（11 项）：当前版本为 1；没有版本号的旧稿按 0 迁移到当前版本且保留字段；当前版本数据不会重复迁移；更高版本数据被标记为 future 且不抛错；旧版工作区导入后保留推荐人、技能与证书详情；导出包写入 `schemaVersion` 并保留数据；当前版本导出可原样回读且不误报未来版本；自动保存快照写入 `schemaVersion`；没有 `schemaVersion` 的旧自动保存仍能恢复；更高版本工作区可加载已知字段并提示「由更高版本创建」；0 个 JS 异常。本套为纯逻辑回归，不新增截图。
 

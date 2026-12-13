@@ -96,16 +96,16 @@
   function renderEntry(block) {
     var number = paperNumber(block);
     var subtitle = block.subtitle
-      ? '<div class="text-[10.5px] leading-[16px] break-words" style="font-family:' + SERIF + ';color:' + MUTED + ';">' + S.escapeHtml(block.subtitle) + '</div>'
+      ? '<div data-rs-font="subtitle" class="text-[10.5px] leading-[16px] break-words" style="font-family:' + SERIF + ';color:' + MUTED + ';">' + S.escapeHtml(block.subtitle) + '</div>'
       : '';
     var date = block.date
-      ? '<div class="text-[10px] leading-4 text-right break-words max-w-[130px] flex-shrink-0" style="color:' + SOFT + ';">' + S.escapeHtml(block.date) + '</div>'
+      ? '<div data-rs-font="subtitle" class="text-[10px] leading-4 text-right break-words max-w-[130px] flex-shrink-0" style="color:' + SOFT + ';">' + S.escapeHtml(block.date) + '</div>'
       : '';
     return '<div class="resume-block mb-2">' +
       '<div class="flex items-start gap-2.5">' +
         (number ? '<span class="flex-shrink-0 text-[10px] leading-5" style="font-family:' + SERIF + ';color:' + ACCENT + ';">' + number + '</span>' : '') +
         '<div class="min-w-0 flex-1">' +
-          '<div class="text-[12.5px] leading-[18px] font-semibold break-words" style="font-family:' + SERIF + ';color:' + INK + ';">' + S.escapeHtml(block.title) + '</div>' +
+          '<div data-rs-font="entry" class="text-[12.5px] leading-[18px] font-semibold break-words" style="font-family:' + SERIF + ';color:' + INK + ';">' + S.escapeHtml(block.title) + '</div>' +
           subtitle +
         '</div>' +
         date +

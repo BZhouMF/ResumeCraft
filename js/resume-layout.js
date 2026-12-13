@@ -490,6 +490,29 @@
     return true;
   }
 
+  // 分层字体：角色与预设都用稳定 ID 保存，CSS 字体栈由排版层统一控制。
+  // 模板默认仍走自己的 FONT/SERIF；只有用户显式选择的角色才写入变量。
+  var FONT_ROLE_IDS = ['name', 'heading', 'entry', 'subtitle', 'body'];
+  var FONT_PRESET_CSS = {
+    sans: "system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',Arial,sans-serif",
+    serif: "Georgia,'Times New Roman','Songti SC','STSong','SimSun',serif",
+    hei: "'Microsoft YaHei','PingFang SC','Segoe UI',Arial,sans-serif",
+    song: "'Songti SC','STSong','SimSun','Times New Roman',serif",
+    kai: "KaiTi,'Kaiti SC','STKaiti','Kaiti TC',serif",
+    fangsong: "FangSong,'STFangsong','Fangsong SC',serif",
+    mono: "Consolas,Menlo,'Courier New',monospace"
+  };
+
+  function normalizeFonts(input) {
+    var source = input && typeof input === 'object' ? input : {};
+    var result = {};
+    FONT_ROLE_IDS.forEach(function(role) {
+      var preset = text(source[role]);
+      result[role] = Object.prototype.hasOwnProperty.call(FONT_PRESET_CSS, preset) ? preset : '';
+    });
+    return result;
+  }
+
   // C10 样式自定义：只接受 #RRGGBB 强调色与 0.5–1.5 的字号缩放；
   // 非法值一律回落到「模板默认」，保证旧稿、坏数据与手工改过的 JSON 都能安全排版。
   function normalizeStyle(input) {
@@ -499,7 +522,7 @@
     var scale = Number(source.fontScale);
     if (!isFinite(scale) || scale < 0.5 || scale > 1.5) scale = 1;
     scale = Math.round(scale * 100) / 100;
-    return { accent: accent, fontScale: scale };
+    return { accent: accent, fontScale: scale, fonts: normalizeFonts(source.fonts) };
   }
 
   // E1 页面目标：auto 自动分页；warn 目标一页只提示；fit 目标一页并使用
@@ -564,6 +587,12 @@
         element.style.setProperty('--rs-accent-ink', accentInk(accent));
         element.classList.add('rs-accent');
       }
+      var fonts = normalizeFonts(style && style.fonts);
+      FONT_ROLE_IDS.forEach(function(role) {
+        if (!fonts[role]) return;
+        element.style.setProperty('--rs-font-' + role, FONT_PRESET_CSS[fonts[role]]);
+        element.classList.add('rs-font-' + role);
+      });
       var scale = style && Number(style.fontScale);
       if (isFinite(scale) && scale > 0 && Math.abs(scale - 1) > 0.0001) {
         element.style.zoom = String(scale);
@@ -2036,6 +2065,9 @@
     renderResume: renderResume,
     normalizeResumeData: normalizeResumeData,
     migrateResumeData: migrateResumeData,
-    normalizePagePlan: normalizePagePlan
+    normalizePagePlan: normalizePagePlan,
+    FONT_ROLE_IDS: FONT_ROLE_IDS,
+    FONT_PRESET_CSS: FONT_PRESET_CSS,
+    normalizeFonts: normalizeFonts
   };
 })();

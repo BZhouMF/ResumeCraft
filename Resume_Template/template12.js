@@ -118,20 +118,20 @@
   function renderEntry(block) {
     if (inSidebar(block)) {
       return '<div class="resume-block mb-2.5">' +
-        '<div class="text-[11.5px] leading-[16px] font-bold break-words" style="color:#FFFFFF;">' + S.escapeHtml(block.title) + '</div>' +
-        (block.subtitle ? '<div class="text-[10px] leading-4 break-words" style="color:rgba(255,255,255,0.62);">' + S.escapeHtml(block.subtitle) + '</div>' : '') +
-        (block.date ? '<div class="text-[9.5px] leading-4 break-words" style="color:rgba(201,162,39,0.85);">' + S.escapeHtml(block.date) + '</div>' : '') +
+        '<div data-rs-font="entry" class="text-[11.5px] leading-[16px] font-bold break-words" style="color:#FFFFFF;">' + S.escapeHtml(block.title) + '</div>' +
+        (block.subtitle ? '<div data-rs-font="subtitle" class="text-[10px] leading-4 break-words" style="color:rgba(255,255,255,0.62);">' + S.escapeHtml(block.subtitle) + '</div>' : '') +
+        (block.date ? '<div data-rs-font="subtitle" class="text-[9.5px] leading-4 break-words" style="color:rgba(201,162,39,0.85);">' + S.escapeHtml(block.date) + '</div>' : '') +
       '</div>';
     }
     var date = block.date
-      ? '<div class="text-[10px] leading-4 text-right break-words max-w-[150px] flex-shrink-0" style="color:' + MUTED + ';">' + S.escapeHtml(block.date) + '</div>'
+      ? '<div data-rs-font="subtitle" class="text-[10px] leading-4 text-right break-words max-w-[150px] flex-shrink-0" style="color:' + MUTED + ';">' + S.escapeHtml(block.date) + '</div>'
       : '';
     return '<div class="resume-block mb-2">' +
       '<div class="flex justify-between items-start gap-3">' +
         '<div class="min-w-0 flex-1">' +
-          '<div class="text-[12.5px] leading-[18px] font-bold break-words" style="font-family:' + SERIF + ';color:' + INK + ';">' + S.escapeHtml(block.title) + '</div>' +
+          '<div data-rs-font="entry" class="text-[12.5px] leading-[18px] font-bold break-words" style="font-family:' + SERIF + ';color:' + INK + ';">' + S.escapeHtml(block.title) + '</div>' +
           (block.subtitle
-            ? '<div class="text-[10.5px] leading-[16px] font-semibold break-words" style="color:' + GREEN + ';">' + S.escapeHtml(block.subtitle) + '</div>'
+            ? '<div data-rs-font="subtitle" class="text-[10.5px] leading-[16px] font-semibold break-words" style="color:' + GREEN + ';">' + S.escapeHtml(block.subtitle) + '</div>'
             : '') +
         '</div>' +
         date +

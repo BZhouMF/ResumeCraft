@@ -566,6 +566,7 @@
     #editor-template-chip:hover { background: #E8EEFB; }
     #editor-template-chip:focus-visible { outline: 2px solid #165DFF; outline-offset: 2px; }
     /* 预览页眉上的显式「切换模板」按钮 */
+    .preview-head-actions { display: flex; align-items: center; gap: 6px; flex: none; }
     .switch-template-btn { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 11px; border: 1px solid #D6DEEB; border-radius: 8px; background: #F5F8FF; color: #1D4ED8; font-size: 12px; font-weight: 600; white-space: nowrap; transition: background .16s ease, border-color .16s ease; }
     .switch-template-btn:hover { background: #E8EFFF; border-color: #B9C9E8; }
     .switch-template-btn:focus-visible { outline: 2px solid #165DFF; outline-offset: 2px; }
@@ -621,6 +622,21 @@
     .variant-name { font-size: 11.5px; color: #475467; white-space: nowrap; }
     .variant-row .seg-group { flex: 1; min-width: 0; }
     .variant-row .seg-btn { font-size: 10.5px; padding: 0 2px; }
+    .font-popover { width: 344px; }
+    .font-head-actions { display: flex; align-items: center; gap: 6px; }
+    .style-reset { height: 24px; padding: 0 8px; border: 1px solid #D6DEEB; border-radius: 6px; background: #fff; color: #475467; font-size: 10.5px; font-weight: 600; cursor: pointer; }
+    .style-reset:hover { background: #F2F6FC; border-color: #B9C9E8; color: #165DFF; }
+    .style-reset:disabled { opacity: .45; cursor: default; }
+    .font-lede { margin: -4px 0 12px; }
+    .font-role-list { display: flex; flex-direction: column; gap: 8px; }
+    .font-role-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .font-role-copy { min-width: 0; }
+    .font-role-copy .style-label { margin-bottom: 2px; }
+    .font-role-hint { margin: 0; font-size: 10.5px; line-height: 14px; color: #98A2B3; }
+    .font-role-select { width: 132px; flex: 0 0 132px; height: 30px; padding: 0 8px; border: 1px solid #D6DEEB; border-radius: 7px; background: #fff; color: #344054; font-size: 11.5px; cursor: pointer; }
+    .font-role-select:hover { border-color: #B9C9E8; }
+    .font-role-select:focus-visible { outline: 2px solid #165DFF; outline-offset: 2px; }
+    .font-scale-field { margin-top: 14px; padding-top: 12px; border-top: 1px solid #EEF2F7; }
 
     /* 强调色只作用于章节标题与色带胶囊，不动版式、侧栏底色与页眉色带 */
     .resume-page.rs-accent [data-rs-accent="title"] { color: var(--rs-accent) !important; border-color: var(--rs-accent) !important; }
@@ -628,6 +644,32 @@
     .resume-page.rs-accent [data-rs-accent="band"] h2,
     .resume-page.rs-accent [data-rs-accent="band"] i,
     .resume-page.rs-accent [data-rs-accent="band"] span { color: inherit !important; }
+    /* 分层字体：只有用户显式选择的角色才挂类，未选角色完全沿用模板原字体 */
+    .resume-page.rs-font-name [data-resume-type="profile"] h1,
+    .resume-page.rs-font-name [data-resume-type="profile"] h2,
+    .resume-page.rs-font-name [data-rs-font="name"] { font-family: var(--rs-font-name) !important; }
+    .resume-page.rs-font-subtitle [data-resume-type="profile"] h1 ~ *:not(.fa),
+    .resume-page.rs-font-subtitle [data-resume-type="profile"] h2 ~ *:not(.fa),
+    .resume-page.rs-font-subtitle [data-resume-type="profile"] h1 ~ * *:not(.fa),
+    .resume-page.rs-font-subtitle [data-resume-type="profile"] h2 ~ * *:not(.fa),
+    .resume-page.rs-font-subtitle [data-rs-font="subtitle"] { font-family: var(--rs-font-subtitle) !important; }
+    .resume-page.rs-font-heading [data-resume-type="section"],
+    .resume-page.rs-font-heading [data-resume-type="section"] *:not(.fa) { font-family: var(--rs-font-heading) !important; }
+    .resume-page.rs-font-entry [data-rs-font="entry"] { font-family: var(--rs-font-entry) !important; }
+    .resume-page.rs-font-body [data-resume-type="paragraph"],
+    .resume-page.rs-font-body [data-resume-type="paragraph"] *:not(.fa),
+    .resume-page.rs-font-body [data-resume-type="bullet"],
+    .resume-page.rs-font-body [data-resume-type="bullet"] *:not(.fa),
+    .resume-page.rs-font-body [data-resume-type="contact"],
+    .resume-page.rs-font-body [data-resume-type="contact"] *:not(.fa),
+    .resume-page.rs-font-body [data-resume-type="link"],
+    .resume-page.rs-font-body [data-resume-type="link"] *:not(.fa),
+    .resume-page.rs-font-body [data-resume-type="chips"],
+    .resume-page.rs-font-body [data-resume-type="chips"] *:not(.fa),
+    .resume-page.rs-font-body [data-resume-type="line"],
+    .resume-page.rs-font-body [data-resume-type="line"] *:not(.fa),
+    .resume-page.rs-font-body [data-resume-type="gallery"],
+    .resume-page.rs-font-body [data-resume-type="gallery"] *:not(.fa) { font-family: var(--rs-font-body) !important; }
 
     .menu-action { width: 100%; display: flex; align-items: center; gap: 8px; padding: 8px 9px; border-radius: 7px; font-size: 12.5px; color: #475569; text-align: left; }
     .menu-action:hover { background: #F4F6F9; }
@@ -750,6 +792,14 @@
       #form-panel { max-width: 720px; }
       .header-action-label { display: none; }
       .header-action { padding: 0 10px; }
+      .preview-head-actions { gap: 4px; }
+      .preview-head-actions .switch-template-btn { padding: 0 8px; }
+    }
+    @media (max-width: 520px) {
+      .style-popover, .font-popover { width: calc(100vw - 20px); right: 10px; }
+      .font-role-select { width: 116px; flex-basis: 116px; }
+      .preview-head-actions .switch-template-btn { width: 30px; padding: 0; gap: 0; justify-content: center; font-size: 0; }
+      .preview-head-actions .switch-template-btn i { font-size: 12px; }
     }
     @media print {
       @page { size: A4 portrait; margin: 0; }
@@ -2104,8 +2154,9 @@
             <div class="pane-eyebrow">Live preview</div>
             <h2 class="pane-title">实时预览</h2>
           </div>
-          <div class="flex items-center gap-1.5 flex-none">
+          <div class="preview-head-actions">
             <button id="style-settings-btn" class="switch-template-btn" type="button" aria-haspopup="dialog" aria-expanded="false"><i class="fa fa-paint-brush"></i> 样式</button>
+            <button id="font-settings-btn" class="switch-template-btn" type="button" aria-haspopup="dialog" aria-expanded="false"><i class="fa fa-font"></i> 字体</button>
             <button id="switch-template-btn" class="switch-template-btn" type="button"><i class="fa fa-th-large"></i> 切换模板</button>
             <span id="preview-warning" class="preview-warning hidden" data-i18n-skip><i class="fa fa-exclamation-triangle"></i><span id="preview-warning-text"></span></span>
             <span id="preview-page-badge" class="preview-page-badge" data-i18n-skip>1 页</span>
@@ -2139,23 +2190,6 @@
               <span id="accent-value" class="accent-value">模板默认</span>
             </div>
           </div>
-          <div class="style-field">
-            <div class="style-label-row">
-              <div class="style-label">字号</div>
-              <span id="font-scale-value" class="font-scale-value" data-i18n-skip>100%</span>
-            </div>
-            <div class="font-scale-control">
-              <button id="font-scale-minus" class="font-step-btn" type="button" data-i18n-skip><i class="fa fa-minus"></i></button>
-              <input id="font-scale-range" class="font-scale-range" type="range" min="50" max="150" step="1" value="100" data-i18n-skip aria-label="字号">
-              <button id="font-scale-plus" class="font-step-btn" type="button" data-i18n-skip><i class="fa fa-plus"></i></button>
-            </div>
-            <div class="font-scale-ends">
-              <span id="font-scale-min-label" data-i18n-skip>50%</span>
-              <button id="font-scale-reset" class="font-scale-reset" type="button" data-i18n-skip>恢复 100%</button>
-              <span id="font-scale-max-label" data-i18n-skip>150%</span>
-            </div>
-            <p id="font-scale-hint" class="style-hint" data-i18n-skip></p>
-          </div>
           <div class="style-field" id="page-plan-field">
             <div class="style-label-row">
               <div class="style-label">页面目标</div>
@@ -2172,6 +2206,55 @@
             <div class="style-label">版式</div>
             <div id="variant-rows" class="variant-rows"></div>
             <p id="variant-empty" class="style-hint" data-i18n-skip></p>
+          </div>
+        </div>
+        <div id="font-popover" class="style-popover font-popover hidden" role="dialog" aria-label="字体设置">
+          <div class="style-popover-head">
+            <span class="style-popover-title">字体</span>
+            <div class="font-head-actions">
+              <button id="font-reset" class="style-reset" type="button">恢复默认</button>
+              <button id="font-popover-close" class="style-icon-btn" type="button" title="关闭" aria-label="关闭字体设置"><i class="fa fa-times"></i></button>
+            </div>
+          </div>
+          <p class="style-hint font-lede">按层级选择字体，默认全部跟随模板；修改会保留可撤销记录。</p>
+          <div class="font-role-list">
+            <div class="font-role-row">
+              <div class="font-role-copy"><div class="style-label">主标题</div><p class="font-role-hint">姓名</p></div>
+              <select id="font-role-name" class="font-role-select" aria-label="主标题字体"></select>
+            </div>
+            <div class="font-role-row">
+              <div class="font-role-copy"><div class="style-label">栏目标题</div><p class="font-role-hint">教育经历、工作经历等板块标题</p></div>
+              <select id="font-role-heading" class="font-role-select" aria-label="栏目标题字体"></select>
+            </div>
+            <div class="font-role-row">
+              <div class="font-role-copy"><div class="style-label">条目标题</div><p class="font-role-hint">公司、学校、项目名</p></div>
+              <select id="font-role-entry" class="font-role-select" aria-label="条目标题字体"></select>
+            </div>
+            <div class="font-role-row">
+              <div class="font-role-copy"><div class="style-label">副标题</div><p class="font-role-hint">求职意向、职位、专业、日期</p></div>
+              <select id="font-role-subtitle" class="font-role-select" aria-label="副标题字体"></select>
+            </div>
+            <div class="font-role-row">
+              <div class="font-role-copy"><div class="style-label">正文</div><p class="font-role-hint">描述、列表、联系方式、标签</p></div>
+              <select id="font-role-body" class="font-role-select" aria-label="正文字体"></select>
+            </div>
+          </div>
+          <div class="style-field font-scale-field">
+            <div class="style-label-row">
+              <div class="style-label">字号</div>
+              <span id="font-scale-value" class="font-scale-value" data-i18n-skip>100%</span>
+            </div>
+            <div class="font-scale-control">
+              <button id="font-scale-minus" class="font-step-btn" type="button" data-i18n-skip aria-label="减小字号"><i class="fa fa-minus"></i></button>
+              <input id="font-scale-range" class="font-scale-range" type="range" min="50" max="150" step="1" value="100" data-i18n-skip aria-label="字号">
+              <button id="font-scale-plus" class="font-step-btn" type="button" data-i18n-skip aria-label="增大字号"><i class="fa fa-plus"></i></button>
+            </div>
+            <div class="font-scale-ends">
+              <span id="font-scale-min-label" data-i18n-skip>50%</span>
+              <button id="font-scale-reset" class="font-scale-reset" type="button" data-i18n-skip>恢复 100%</button>
+              <span id="font-scale-max-label" data-i18n-skip>150%</span>
+            </div>
+            <p id="font-scale-hint" class="style-hint" data-i18n-skip></p>
           </div>
         </div>
         <div id="preview-stage" class="preview-stage scrollbar-thin">

@@ -102,16 +102,16 @@
 
   function renderEntry(block) {
     var subtitle = block.subtitle
-      ? '<div class="text-[12px] leading-[18px] text-gray-500 break-words" style="margin-left:14px;">' + S.escapeHtml(block.subtitle) + '</div>'
+      ? '<div data-rs-font="subtitle" class="text-[12px] leading-[18px] text-gray-500 break-words" style="margin-left:14px;">' + S.escapeHtml(block.subtitle) + '</div>'
       : '';
     var date = block.date
-      ? '<div class="text-[10.5px] leading-4 text-right break-words max-w-[150px] flex-shrink-0 font-medium" style="color:#94A3B8;">' + S.escapeHtml(block.date) + '</div>'
+      ? '<div data-rs-font="subtitle" class="text-[10.5px] leading-4 text-right break-words max-w-[150px] flex-shrink-0 font-medium" style="color:#94A3B8;">' + S.escapeHtml(block.date) + '</div>'
       : '';
     return '<div class="resume-block mb-2">' +
       '<div class="flex justify-between items-start gap-3">' +
         '<div class="flex items-start gap-2 min-w-0 flex-1">' +
           '<span class="flex-shrink-0" style="width:6px;height:6px;background:' + ORANGE + ';margin-top:6px;border-radius:2px;"></span>' +
-          '<div class="text-[13px] leading-[18px] font-bold min-w-0 flex-1 break-words" style="color:' + INK + ';">' + S.escapeHtml(block.title) + '</div>' +
+          '<div data-rs-font="entry" class="text-[13px] leading-[18px] font-bold min-w-0 flex-1 break-words" style="color:' + INK + ';">' + S.escapeHtml(block.title) + '</div>' +
         '</div>' +
         date +
       '</div>' +

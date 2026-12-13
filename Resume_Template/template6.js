@@ -72,10 +72,10 @@
 
   function renderEntry(block) {
     var subtitle = block.subtitle
-      ? '<div class="text-[12px] leading-[18px] break-words" style="font-family:' + SERIF + ';color:' + MUTED + ';">' + S.escapeHtml(block.subtitle) + '</div>'
+      ? '<div data-rs-font="subtitle" class="text-[12px] leading-[18px] break-words" style="font-family:' + SERIF + ';color:' + MUTED + ';">' + S.escapeHtml(block.subtitle) + '</div>'
       : '';
     var date = block.date
-      ? '<div class="text-[10.5px] leading-4 text-right break-words max-w-[150px] flex-shrink-0 italic" style="color:#9A8B7A;">' + S.escapeHtml(block.date) + '</div>'
+      ? '<div data-rs-font="subtitle" class="text-[10.5px] leading-4 text-right break-words max-w-[150px] flex-shrink-0 italic" style="color:#9A8B7A;">' + S.escapeHtml(block.date) + '</div>'
       : '';
     var timeline = Boolean(block.experienceTimeline);
     var dot = timeline
@@ -84,7 +84,7 @@
     return '<div class="resume-block mb-2"' + (timeline ? ' style="position:relative;"' : '') + '>' +
       dot +
       '<div class="flex justify-between items-start gap-3">' +
-        '<div class="text-[13.5px] leading-[19px] font-bold min-w-0 flex-1 break-words" style="font-family:' + SERIF + ';color:' + INK + ';">' + S.escapeHtml(block.title) + '</div>' +
+        '<div data-rs-font="entry" class="text-[13.5px] leading-[19px] font-bold min-w-0 flex-1 break-words" style="font-family:' + SERIF + ';color:' + INK + ';">' + S.escapeHtml(block.title) + '</div>' +
         date +
       '</div>' +
       subtitle +

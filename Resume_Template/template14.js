@@ -114,15 +114,15 @@
   function renderEntry(block) {
     var isProject = String(block.groupId || '').indexOf('projects:') === 0;
     var subtitle = block.subtitle
-      ? '<div class="text-[10.5px] leading-4 break-words" style="color:' + MUTED + ';">' + S.escapeHtml(block.subtitle) + '</div>'
+      ? '<div data-rs-font="subtitle" class="text-[10.5px] leading-4 break-words" style="color:' + MUTED + ';">' + S.escapeHtml(block.subtitle) + '</div>'
       : '';
     var date = block.date
-      ? '<div class="text-[10px] leading-4 text-right break-words max-w-[140px] flex-shrink-0" style="color:' + MUTED + ';">' + S.escapeHtml(block.date) + '</div>'
+      ? '<div data-rs-font="subtitle" class="text-[10px] leading-4 text-right break-words max-w-[140px] flex-shrink-0" style="color:' + MUTED + ';">' + S.escapeHtml(block.date) + '</div>'
       : '';
     return '<div class="resume-block mb-1.5">' +
       '<div class="flex items-start gap-3">' +
         '<div class="min-w-0 flex-1">' +
-          '<div class="' + (isProject ? 'text-[17px] leading-[23px]' : 'text-[13.5px] leading-[19px]') + ' font-bold break-words" style="color:' + INK + ';">' + S.escapeHtml(block.title) + '</div>' +
+          '<div data-rs-font="entry" class="' + (isProject ? 'text-[17px] leading-[23px]' : 'text-[13.5px] leading-[19px]') + ' font-bold break-words" style="color:' + INK + ';">' + S.escapeHtml(block.title) + '</div>' +
           subtitle +
         '</div>' +
         date +
