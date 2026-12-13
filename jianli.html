@@ -450,6 +450,18 @@
     .preview-page-badge.is-over-target { background: #FEF3C7; color: #92400E; }
     .preview-page-badge.is-on-target { background: #ECFDF5; color: #047857; }
     .preview-warning { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 8px; border-radius: 99px; background: #FEF3C7; color: #92400E; font-size: 11px; font-weight: 600; max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .preview-error { margin: 0 14px 10px; padding: 10px 12px; display: flex; align-items: flex-start; gap: 10px; border: 1px solid #FECACA; border-radius: 10px; background: #FEF2F2; color: #991B1B; flex: 0 0 auto; }
+    .preview-error.hidden { display: none; }
+    .preview-error-icon { width: 20px; height: 20px; flex: 0 0 20px; display: inline-flex; align-items: center; justify-content: center; color: #DC2626; font-size: 14px; }
+    .preview-error-body { min-width: 0; flex: 1; }
+    .preview-error-title { font-size: 12px; line-height: 18px; font-weight: 700; }
+    .preview-error-message { margin-top: 1px; font-size: 11.5px; line-height: 17px; color: #B91C1C; word-break: break-word; }
+    .preview-error-hint { margin-top: 2px; font-size: 11px; line-height: 16px; color: #9F6B6B; }
+    .preview-error-actions { display: flex; align-items: center; gap: 8px; margin-top: 7px; }
+    .preview-error-retry { height: 27px; padding: 0 12px; border-radius: 7px; background: #DC2626; color: #fff; font-size: 11.5px; font-weight: 600; }
+    .preview-error-retry:hover { background: #B91C1C; }
+    .preview-error-copy { height: 27px; padding: 0 10px; border-radius: 7px; border: 1px solid #F3C6C6; background: #fff; color: #B91C1C; font-size: 11.5px; font-weight: 600; }
+    .preview-error-copy:hover { background: #FFF7F7; }
     #preview-canvas [data-resume-block] { cursor: pointer; border-radius: 2px; }
     #preview-canvas [data-resume-block]:hover { outline: 1px solid rgba(22,93,255,.24); outline-offset: 2px; }
     #preview-canvas .preview-locate-flash { outline: 2px solid #165DFF; outline-offset: 2px; background-color: rgba(22,93,255,.08); box-shadow: 0 0 0 4px rgba(22,93,255,.12); }
@@ -657,6 +669,19 @@
     .download-topbar button { font-size: 11.5px; color: #165DFF; font-weight: 600; }
     .download-progress { font-size: 11.5px; line-height: 17px; color: #64748B; min-height: 17px; }
     .download-progress.is-error { color: #DC2626; }
+    .download-result { margin-top: 10px; padding: 10px 12px; border: 1px solid #FECACA; border-radius: 10px; background: #FEF2F2; color: #991B1B; }
+    .download-result.hidden { display: none; }
+    .download-result.is-partial { border-color: #FDE68A; background: #FFFBEB; color: #92400E; }
+    .download-result-title { font-size: 12px; line-height: 18px; font-weight: 700; }
+    .download-result-summary { margin-top: 2px; font-size: 11px; line-height: 16px; color: #7C5A5A; }
+    .download-result.is-partial .download-result-summary { color: #8A6A2F; }
+    .download-result-list { margin: 6px 0 0; padding: 0; list-style: none; max-height: 150px; overflow: auto; }
+    .download-result-list li { padding: 4px 0; border-top: 1px dashed rgba(153,27,27,.14); font-size: 11px; line-height: 16px; word-break: break-word; }
+    .download-result.is-partial .download-result-list li { border-top-color: rgba(146,64,14,.16); }
+    .download-result-actions { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+    .download-retry-btn { height: 28px; padding: 0 11px; border-radius: 7px; border: 1px solid #F3C6C6; background: #fff; color: #B91C1C; font-size: 11.5px; font-weight: 600; }
+    .download-result.is-partial .download-retry-btn { border-color: #F1D59B; color: #92400E; }
+    .download-retry-btn:hover { filter: brightness(.98); }
 
     .toast { position: fixed; left: 50%; bottom: 28px; transform: translate(-50%, 10px); z-index: 120; max-width: calc(100vw - 40px); padding: 9px 16px; border-radius: 9px; background: #111827; color: #fff; font-size: 12.5px; line-height: 19px; box-shadow: 0 10px 28px rgba(15,23,42,.2); opacity: 0; pointer-events: none; transition: opacity .2s ease, transform .2s ease; }
     .toast.show { opacity: 1; transform: translate(-50%, 0); }
@@ -2084,6 +2109,18 @@
             <span id="preview-page-badge" class="preview-page-badge" data-i18n-skip>1 页</span>
           </div>
         </div>
+        <div id="preview-error" class="preview-error hidden" role="alert" aria-live="assertive">
+          <div class="preview-error-icon"><i class="fa fa-exclamation-triangle"></i></div>
+          <div class="preview-error-body">
+            <div id="preview-error-title" class="preview-error-title" data-i18n="preview.failed">排版失败</div>
+            <p id="preview-error-message" class="preview-error-message" data-i18n-skip></p>
+            <p id="preview-error-hint" class="preview-error-hint" data-i18n-skip></p>
+            <div class="preview-error-actions">
+              <button id="preview-error-retry" class="preview-error-retry" type="button" data-i18n="preview.retry">重试</button>
+              <button id="preview-error-copy" class="preview-error-copy" type="button" data-i18n="preview.copyDiagnostics">复制诊断信息</button>
+            </div>
+          </div>
+        </div>
         <div id="style-popover" class="style-popover hidden" role="dialog" aria-label="样式设置">
           <div class="style-popover-head">
             <span class="style-popover-title">样式</span>
@@ -2334,6 +2371,14 @@
           <span>ZIP 内含两个文件夹：「分开版本」每页一个 PDF；「合并版本」每份稿件只合自己的页面（不跨稿件合并）。当前导出为图片型 PDF，排版与右侧预览一致。头像若指向本地文件（如 text.png），导出时无法嵌入，请在该稿件重新上传一次头像。</span>
         </div>
         <div id="download-progress" class="download-progress mt-3" data-i18n-skip></div>
+        <div id="download-result" class="download-result hidden" role="alert" aria-live="assertive">
+          <div id="download-result-title" class="download-result-title" data-i18n-skip></div>
+          <div id="download-result-summary" class="download-result-summary" data-i18n-skip></div>
+          <ul id="download-result-list" class="download-result-list" data-i18n-skip></ul>
+          <div class="download-result-actions">
+            <button id="download-retry-btn" class="download-retry-btn" type="button" data-i18n="download.retryFailed">重试失败项</button>
+          </div>
+        </div>
       </div>
       <div class="modal-foot split">
         <button class="btn-secondary" data-close="download-modal" id="download-cancel-btn">取消</button>

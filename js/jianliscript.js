@@ -294,6 +294,12 @@
   var downloadSelection = new Set();
   var downloadBusy = false;
   var pdfSkippedImages = 0;
+  var pdfFailures = [];
+  var pdfRetryIds = [];
+  var pdfLastOk = 0;
+  var pdfPartial = false;
+  var previewErrorState = null;
+  var previewDisplayedId = null;
   var pendingImport = null;
   var confirmAction = null;
   var confirmCancelAction = null;
@@ -4421,8 +4427,115 @@
     if (stage) stage.classList.toggle('is-rendering', on);
   }
 
+  function previewErrorText(error) {
+    var raw = error && error.message ? String(error.message) : '';
+    if (!raw || raw === '[object Object]') raw = t('preview.unknownError');
+    return raw.length > 320 ? raw.slice(0, 320) + '…' : raw;
+  }
+
+  function clearPreviewError() {
+    previewErrorState = null;
+    var box = $('preview-error');
+    if (box) box.classList.add('hidden');
+  }
+
+  function showPreviewError(error, manuscript) {
+    var sameManuscript = previewDisplayedId === manuscript.id && previewPages.length > 0;
+    if (!sameManuscript) {
+      previewPages = [];
+      previewPageIndex = 0;
+      var canvas = $('preview-canvas');
+      if (canvas) canvas.innerHTML = '';
+    }
+    previewErrorState = {
+      manuscriptId: manuscript.id,
+      name: manuscript.name || '',
+      templateId: manuscript.templateId || '',
+      lang: resumeLang(),
+      hadPreview: sameManuscript,
+      message: previewErrorText(error),
+      stack: error && error.stack ? String(error.stack) : ''
+    };
+    renderPreviewErrorCopy();
+    var box = $('preview-error');
+    if (box) box.classList.remove('hidden');
+  }
+
+  function renderPreviewErrorCopy() {
+    if (!previewErrorState) return;
+    var title = $('preview-error-title');
+    var message = $('preview-error-message');
+    var hint = $('preview-error-hint');
+    if (title) title.textContent = t('preview.failed');
+    if (message) message.textContent = t('preview.errorReason', { message: previewErrorState.message });
+    if (hint) hint.textContent = previewErrorState.hadPreview ? t('preview.errorHintKeep') : t('preview.errorHintEmpty');
+  }
+
+  function previewDiagnosticsText() {
+    var state = previewErrorState;
+    if (!state) return '';
+    return [
+      'ResumeCraft preview diagnostics',
+      'time: ' + new Date().toISOString(),
+      'manuscript: ' + state.name + ' (' + state.manuscriptId + ')',
+      'template: ' + state.templateId,
+      'lang: ' + state.lang,
+      'message: ' + state.message,
+      'stack:',
+      state.stack || '(none)'
+    ].join('\n');
+  }
+
+  function fallbackCopyText(text) {
+    try {
+      var area = document.createElement('textarea');
+      area.value = text;
+      area.setAttribute('readonly', '');
+      area.style.position = 'fixed';
+      area.style.left = '-9999px';
+      area.style.top = '0';
+      document.body.appendChild(area);
+      area.select();
+      var ok = document.execCommand('copy');
+      area.remove();
+      return ok;
+    } catch (error) {
+      return false;
+    }
+  }
+
+  function copyTextToClipboard(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text).then(function() {
+        return true;
+      }).catch(function() {
+        return fallbackCopyText(text);
+      });
+    }
+    return Promise.resolve(fallbackCopyText(text));
+  }
+
+  function copyPreviewDiagnostics() {
+    var text = previewDiagnosticsText();
+    if (!text) return;
+    copyTextToClipboard(text).then(function(ok) {
+      showToast(ok ? t('preview.diagnosticsCopied') : t('preview.diagnosticsCopyFailed'), !ok);
+    });
+  }
+
+  function retryPreviewRender() {
+    var manuscript = activeManuscript();
+    if (!manuscript) return;
+    previewCache.delete(previewCacheKey(manuscript));
+    setPreviewRendering(true);
+    var badge = $('preview-page-badge');
+    if (badge) badge.textContent = t('preview.rendering');
+    renderPreviewNow();
+  }
+
   function applyManuscript(manuscript) {
     if (!manuscript) return;
+    if (previewErrorState && previewErrorState.manuscriptId !== manuscript.id) clearPreviewError();
     closeTextStats();
     cancelEntryDrag();
     cancelChipDrag();
@@ -5191,6 +5304,10 @@
       setSaveState(autoSave ? t('save.autosave') : t('save.sessionOnly'));
     }
     updatePreviewMeta();
+    if (previewErrorState) renderPreviewErrorCopy();
+    if (!$('download-result').classList.contains('hidden')) {
+      showDownloadResult(pdfFailures, pdfLastOk, pdfPartial);
+    }
     if (previewWarnings.length) {
       $('preview-warning-text').textContent = localizeWarning(previewWarnings[0]);
     }
@@ -5231,6 +5348,12 @@
     document.title = t('app.title');
     renderShortcutSettings();
     renderShortcutHelp();
+    var previewRetry = $('preview-error-retry');
+    if (previewRetry) previewRetry.textContent = t('preview.retry');
+    var previewCopy = $('preview-error-copy');
+    if (previewCopy) previewCopy.textContent = t('preview.copyDiagnostics');
+    var downloadRetry = $('download-retry-btn');
+    if (downloadRetry) downloadRetry.textContent = t('download.retryFailed');
   }
 
   function setLanguage(next) {
@@ -6168,6 +6291,8 @@
       }
       if (seq !== previewSeq || id !== activeId || previewRenderPending) return;
       previewPages = rendered.pages;
+      previewDisplayedId = id;
+      clearPreviewError();
       if (previewPageIndex >= previewPages.length) previewPageIndex = 0;
       var activeContext = previewResetScrollPending ? null : formFieldContext(document.activeElement);
       var activePage = choosePageForContext(activeContext);
@@ -6185,8 +6310,7 @@
       if (seq !== previewSeq) return;
       console.error('简历排版失败:', error);
       $('preview-page-badge').textContent = t('preview.failed');
-      $('preview-canvas').innerHTML = '<div class="text-[12px] text-red-500 bg-white rounded-lg px-5 py-4 shadow-sm">' + t('preview.failedBody') + '</div>';
-      showToast(t('preview.failedToast'), true);
+      showPreviewError(error, manuscript);
       setPreviewRendering(false);
     }
   }
@@ -6433,6 +6557,7 @@
     downloadSelection = new Set(activeId ? [activeId] : []);
     $('download-progress').textContent = '';
     $('download-progress').classList.remove('is-error');
+    clearDownloadResult();
     downloadBusy = false;
     renderDownloadList();
     showModal('download-modal');
@@ -6522,19 +6647,25 @@
     await waitForFonts();
     var host = $('pdf-host');
     for (var index = 0; index < rendered.pages.length; index += 1) {
-      host.innerHTML = '';
-      host.appendChild(rendered.pages[index]);
-      await waitForPaint();
-      var canvas = await capturePage(rendered.pages[index]);
-      if (canvasIsTainted(canvas)) {
-        var hidden = hideLocalImages(rendered.pages[index]);
-        if (hidden) {
-          pdfSkippedImages += hidden;
-          canvas = await capturePage(rendered.pages[index]);
+      try {
+        host.innerHTML = '';
+        host.appendChild(rendered.pages[index]);
+        await waitForPaint();
+        var canvas = await capturePage(rendered.pages[index]);
+        if (canvasIsTainted(canvas)) {
+          var hidden = hideLocalImages(rendered.pages[index]);
+          if (hidden) {
+            pdfSkippedImages += hidden;
+            canvas = await capturePage(rendered.pages[index]);
+          }
+          if (canvasIsTainted(canvas)) throw new Error(t('download.tainted'));
         }
-        if (canvasIsTainted(canvas)) throw new Error(t('download.tainted'));
+        await callback(canvas, index, rendered.pages.length);
+      } catch (pageError) {
+        var wrapped = pageError instanceof Error ? pageError : new Error(String(pageError));
+        wrapped.pdfPage = index + 1;
+        throw wrapped;
       }
-      await callback(canvas, index, rendered.pages.length);
     }
     host.innerHTML = '';
   }
@@ -6646,9 +6777,74 @@
 
   // 每份稿件只排版/截图一次；每页图片只编码一次，同时用于「单页 PDF」与「该稿件的合并 PDF」。
   // ZIP 结构：分开版本/<稿件>-第N页.pdf，合并版本/<稿件>.pdf（只合并本稿件的页面）。
-  async function generatePdfBundle() {
+  function clearDownloadResult() {
+    pdfFailures = [];
+    pdfRetryIds = [];
+    pdfLastOk = 0;
+    pdfPartial = false;
+    var result = $('download-result');
+    if (result) {
+      result.classList.add('hidden');
+      result.classList.remove('is-partial');
+    }
+    var title = $('download-result-title');
+    if (title) title.textContent = '';
+    var summary = $('download-result-summary');
+    if (summary) summary.textContent = '';
+    var list = $('download-result-list');
+    if (list) list.innerHTML = '';
+  }
+
+  function downloadErrorMessage(error) {
+    var raw = error && error.message ? String(error.message) : '';
+    if (!raw || raw === '[object Object]') raw = t('download.errorUnknown');
+    return raw.length > 240 ? raw.slice(0, 240) + '…' : raw;
+  }
+
+  function downloadFailureText(failure) {
+    if (failure.page) {
+      return t('download.failurePage', { name: failure.name, page: failure.page, message: failure.message });
+    }
+    return t('download.failureNoPage', { name: failure.name, message: failure.message });
+  }
+
+  function showDownloadResult(failures, okCount, partial) {
+    pdfFailures = failures.slice();
+    pdfLastOk = okCount;
+    pdfPartial = Boolean(partial);
+    pdfRetryIds = failures.map(function(failure) { return failure.id; }).filter(Boolean);
+    var result = $('download-result');
+    if (!result) return;
+    result.classList.toggle('is-partial', Boolean(partial) && failures.length > 0);
+    result.classList.remove('hidden');
+    var title = $('download-result-title');
+    if (title) title.textContent = t(partial ? 'download.resultPartial' : (okCount ? 'download.resultFailed' : 'download.allFailed'));
+    var summary = $('download-result-summary');
+    if (summary) summary.textContent = t('download.resultSummary', { ok: okCount, failed: failures.length });
+    var list = $('download-result-list');
+    if (list) {
+      list.innerHTML = failures.map(function(failure) {
+        return '<li>' + escapeHtml(downloadFailureText(failure)) + '</li>';
+      }).join('');
+    }
+    var retry = $('download-retry-btn');
+    if (retry) retry.classList.toggle('hidden', !pdfRetryIds.length);
+  }
+
+  function retryFailedPdfs() {
+    if (downloadBusy || !pdfRetryIds.length) return;
+    var ids = pdfRetryIds.slice();
+    downloadSelection = new Set(ids);
+    renderDownloadList();
+    generatePdfBundle(ids);
+  }
+
+  async function generatePdfBundle(retryOnlyIds) {
     if (downloadBusy) return;
-    var selected = selectedManuscripts();
+    var onlyIds = Array.isArray(retryOnlyIds) ? retryOnlyIds.slice() : null;
+    var selected = onlyIds
+      ? manuscripts.filter(function(manuscript) { return onlyIds.indexOf(manuscript.id) !== -1; })
+      : selectedManuscripts();
     if (!selected.length) {
       showToast(t('download.selectAtLeastOne'), true);
       return;
@@ -6657,14 +6853,17 @@
       showToast(t('download.pdfMissing'), true);
       return;
     }
+    clearDownloadResult();
     setDownloadBusy(true, t('download.preparing'));
     pdfSkippedImages = 0;
+    var failures = [];
+    var zipFiles = [];
+    var pageTotal = 0;
+    var mergedTotal = 0;
+    var zipSaved = false;
     try {
       var jsPDF = window.jspdf.jsPDF;
       var usedNames = {};
-      var zipFiles = [];
-      var pageTotal = 0;
-      var mergedTotal = 0;
       var separateFolder = t('download.folderSeparate') + '/';
       var mergedFolder = t('download.folderMerged') + '/';
       for (var i = 0; i < selected.length; i += 1) {
@@ -6678,35 +6877,67 @@
           usedNames[base] = 1;
         }
         var merged = new jsPDF('p', 'mm', 'a4');
-        var pageCount = 0;
-        await forEachPdfPage(item, async function(canvas, index) {
-          var image = canvas.toDataURL('image/jpeg', 1.0);
-          var single = new jsPDF('p', 'mm', 'a4');
-          addImageToPdf(single, canvas, false, image);
-          zipFiles.push({
-            name: separateFolder + t('download.pageFile', { name: base, n: index + 1 }) + '.pdf',
-            data: new Uint8Array(single.output('arraybuffer'))
+        var manuscriptFiles = [];
+        var manuscriptPages = 0;
+        var skippedBefore = pdfSkippedImages;
+        try {
+          await forEachPdfPage(item, async function(canvas, index) {
+            var image = canvas.toDataURL('image/jpeg', 1.0);
+            var single = new jsPDF('p', 'mm', 'a4');
+            addImageToPdf(single, canvas, false, image);
+            manuscriptFiles.push({
+              name: separateFolder + t('download.pageFile', { name: base, n: index + 1 }) + '.pdf',
+              data: new Uint8Array(single.output('arraybuffer'))
+            });
+            addImageToPdf(merged, canvas, index > 0, image);
+            manuscriptPages += 1;
           });
-          addImageToPdf(merged, canvas, index > 0, image);
-          pageCount += 1;
-          pageTotal += 1;
-        });
-        if (!pageCount) throw new Error(t('download.noPagesFor', { name: item.name }));
-        zipFiles.push({ name: mergedFolder + base + '.pdf', data: new Uint8Array(merged.output('arraybuffer')) });
-        mergedTotal += 1;
+          if (!manuscriptPages) throw new Error(t('download.noPagesFor', { name: item.name }));
+          zipFiles = zipFiles.concat(manuscriptFiles);
+          pageTotal += manuscriptPages;
+          zipFiles.push({ name: mergedFolder + base + '.pdf', data: new Uint8Array(merged.output('arraybuffer')) });
+          mergedTotal += 1;
+        } catch (error) {
+          pdfSkippedImages = skippedBefore;
+          failures.push({
+            id: item.id,
+            name: item.name,
+            page: error && error.pdfPage ? error.pdfPage : null,
+            message: downloadErrorMessage(error)
+          });
+        }
       }
-      if (!pageTotal) throw new Error(t('download.noPages'));
+      if (!pageTotal) {
+        setDownloadBusy(false, t('download.failed'), true);
+        showDownloadResult(failures, 0, false);
+        return;
+      }
       setDownloadBusy(true, t('download.packing'));
       saveBlob(buildZip(zipFiles), t('download.zipFile') + timeStamp() + '.zip');
-      setDownloadBusy(false, t('download.done'));
-      if (pdfSkippedImages) showToast(t('download.skippedImages', { n: pdfSkippedImages }));
-      else showToast(t('download.zipToast', { pages: pageTotal, manuscripts: mergedTotal }));
-      setTimeout(function() {
-        if (!downloadBusy) hideModal('download-modal');
-      }, 650);
+      zipSaved = true;
+      if (failures.length) {
+        setDownloadBusy(false, t('download.partialStatus', { ok: mergedTotal, failed: failures.length }), true);
+        showDownloadResult(failures, mergedTotal, true);
+        showToast(t('download.partialToast', { pages: pageTotal, failed: failures.length }));
+      } else {
+        setDownloadBusy(false, t('download.done'));
+        if (pdfSkippedImages) showToast(t('download.skippedImages', { n: pdfSkippedImages }));
+        else showToast(t('download.zipToast', { pages: pageTotal, manuscripts: mergedTotal }));
+        setTimeout(function() {
+          if (!downloadBusy) hideModal('download-modal');
+        }, 650);
+      }
     } catch (error) {
       console.error('PDF 生成失败:', error);
+      var unexpected = {
+        id: null,
+        name: t('download.unknownItem'),
+        page: null,
+        message: downloadErrorMessage(error)
+      };
+      if (!failures.length) failures.push(unexpected);
       setDownloadBusy(false, t('download.failed'), true);
+      showDownloadResult(failures, zipSaved ? mergedTotal : 0, zipSaved);
       showToast(t('download.failed'), true);
     }
   }
@@ -7105,6 +7336,9 @@
     $('import-draft-btn').addEventListener('click', openImportPicker);
     $('save-draft-btn').addEventListener('click', exportWorkspace);
     $('download-pdf-btn').addEventListener('click', openDownloadModal);
+    $('preview-error-retry').addEventListener('click', retryPreviewRender);
+    $('preview-error-copy').addEventListener('click', copyPreviewDiagnostics);
+    $('download-retry-btn').addEventListener('click', retryFailedPdfs);
     $('settings-btn').addEventListener('click', function() {
       closeMobilePanels();
       updateAutoSaveUI();
@@ -7175,7 +7409,7 @@
       else manuscripts.forEach(function(manuscript) { downloadSelection.add(manuscript.id); });
       updateDownloadUI();
     });
-    $('download-zip-btn').addEventListener('click', generatePdfBundle);
+    $('download-zip-btn').addEventListener('click', function() { generatePdfBundle(); });
 
     $('prev-page-btn').addEventListener('click', function() { showPreviewPage(previewPageIndex - 1); });
     $('next-page-btn').addEventListener('click', function() { showPreviewPage(previewPageIndex + 1); });

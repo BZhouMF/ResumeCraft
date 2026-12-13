@@ -12,6 +12,10 @@
   var lang = 'zh';
 
   var STATIC_EN = {
+    // 失败反馈
+    '重试': 'Retry',
+    '复制诊断信息': 'Copy diagnostics',
+    '重试失败项': 'Retry failed',
     // 启动页
     '本地工作台 · 无服务器': 'Local workspace · No server',
     '界面语言': 'Interface language',
@@ -842,6 +846,17 @@
     'download.generatingStep': { zh: '正在生成《{name}》（{index}/{total}）…', en: 'Generating “{name}” ({index}/{total})…' },
     'download.done': { zh: '已生成 PDF', en: 'PDF ready' },
     'download.failed': { zh: 'PDF 生成失败，请重试', en: 'PDF export failed — try again' },
+    'download.allFailed': { zh: '全部稿件导出失败', en: 'All manuscripts failed to export' },
+    'download.partialStatus': { zh: '已打包 {ok} 份，{failed} 份失败', en: '{ok} packaged, {failed} failed' },
+    'download.partialToast': { zh: 'ZIP 已生成：{pages} 页，{failed} 份稿件失败', en: 'ZIP ready: {pages} pages, {failed} manuscript(s) failed' },
+    'download.resultPartial': { zh: '部分稿件导出失败', en: 'Some manuscripts failed' },
+    'download.resultFailed': { zh: '导出失败', en: 'Export failed' },
+    'download.resultSummary': { zh: '成功 {ok} 份 · 失败 {failed} 份', en: '{ok} succeeded · {failed} failed' },
+    'download.failurePage': { zh: '《{name}》第 {page} 页：{message}', en: '“{name}” page {page}: {message}' },
+    'download.failureNoPage': { zh: '《{name}》：{message}', en: '“{name}”: {message}' },
+    'download.retryFailed': { zh: '重试失败项', en: 'Retry failed' },
+    'download.errorUnknown': { zh: '未知错误', en: 'Unknown error' },
+    'download.unknownItem': { zh: '导出流程', en: 'Export' },
     'download.tainted': { zh: '有图片无法读取，导致无法生成 PDF', en: 'Some images cannot be read, so PDF export failed' },
     'download.skippedImages': { zh: 'PDF 已生成，但有 {n} 张本地图片（如头像）无法嵌入，请重新上传后再导出', en: 'PDF ready — {n} local image(s) such as avatars could not be embedded; re-upload them to include' },
     'download.packing': { zh: '正在打包 ZIP…', en: 'Packing ZIP…' },
@@ -858,6 +873,14 @@
     'preview.failed': { zh: '排版失败', en: 'Layout failed' },
     'preview.failedBody': { zh: '排版失败，请检查内容后重试。', en: 'Layout failed — check the content and try again.' },
     'preview.failedToast': { zh: '简历排版失败，请检查内容', en: 'Résumé layout failed — check the content' },
+    'preview.errorReason': { zh: '原因：{message}', en: 'Reason: {message}' },
+    'preview.errorHintKeep': { zh: '上一次成功预览已保留；可修正内容后重试。', en: 'The last successful preview is kept — fix the content and retry.' },
+    'preview.errorHintEmpty': { zh: '当前没有可显示的预览；可修正内容后重试。', en: 'No preview is available — fix the content and retry.' },
+    'preview.retry': { zh: '重试', en: 'Retry' },
+    'preview.copyDiagnostics': { zh: '复制诊断信息', en: 'Copy diagnostics' },
+    'preview.diagnosticsCopied': { zh: '诊断信息已复制', en: 'Diagnostics copied' },
+    'preview.diagnosticsCopyFailed': { zh: '复制失败，请手动复制错误信息', en: 'Copy failed — copy the error message manually' },
+    'preview.unknownError': { zh: '未知错误', en: 'Unknown error' },
     'preview.zoomFitTitle': { zh: '当前为适应窗口，页面已完整显示', en: 'Fit to window — the page is fully visible' },
     'preview.zoomResetTitle': { zh: '点击恢复适应窗口', en: 'Click to fit the window' },
     'preview.zoomAria': { zh: '{percent}%，{state}', en: '{percent}%, {state}' },

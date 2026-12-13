@@ -1,6 +1,6 @@
 # ResumeCraft 测试
 
-四十二个入口都使用本机无头 Chrome，不依赖开发服务器：
+四十三个入口都使用本机无头 Chrome，不依赖开发服务器：
 
 ```powershell
 node tests/run-layout-tests.mjs
@@ -44,6 +44,7 @@ node tests/run-referee-tests.mjs
 node tests/run-custom-section-tests.mjs
 node tests/run-schema-tests.mjs
 node tests/run-shortcut-tests.mjs
+node tests/run-error-feedback-tests.mjs
 node tests/run-visual-tests.mjs
 ```
 
@@ -82,6 +83,8 @@ node tests/run-visual-tests.mjs
 `run-custom-section-tests.mjs` 覆盖 D14「自定义栏目（轻量版）」（15 项）：默认无自定义栏目时不输出；表单卡片有添加按钮和隐藏原型；点「添加自定义栏目」后出现带条目工具条的卡片，桌面字段两列（标题 / 内容）、默认按钮为「隐藏」；填写标题和 3 行内容（其中 1 行以 `-` 开头）后，预览在自我评价之后输出「行业资质」标题、2 条 paragraph 和 1 条 bullet；导出 JSON、自动保存快照保留 `customSections[]`；新建对照稿不串值，切回恢复；撤销/重做保留标题；添加第二条「教学成果」并上移后预览顺序变为「教学成果 → 行业资质（更新）」；隐藏第一条后预览移除该条、按钮变「取消隐藏」，恢复后重新输出；英文界面显示 `Custom sections (optional)` / `Section title` / `Section content` / `Add custom section`；390px 下字段单列且不横向溢出；14 套模板都在标准主栏栏目之后输出自定义栏目；隐藏、空内容不输出，空标题使用 `Custom Section` 兜底；0 个 JS 异常。脚本会留四张验收截图：`test-img/自定义栏目/01-表单与预览.png`、`02-两条栏目与排序.png`、`03-英文自定义栏目.png`、`04-移动端自定义栏目.png`。
 
 `run-shortcut-tests.mjs` 覆盖 E11「键盘快捷键」（27 项）：默认 6 个动作（保存草稿 `Ctrl+S`、导入 `Ctrl+O`、下载 PDF `Ctrl+P`、新建稿件 `Alt+N`、切换模板 `Alt+T`、说明 `Ctrl+/`）在说明面板和设置区同步显示；输入框聚焦时可用，输入法组字中不触发，弹窗打开时不执行其他动作；点「修改」进入录制后，提交缺少 Ctrl/Alt 的组合、与已有动作冲突的组合、浏览器保留组合（`Ctrl+N` / `Ctrl+T` / `Ctrl+W` / `Ctrl+Z` 等）均被拒绝并保留原值；合法组合写入 `resumecraft.shortcuts`，刷新、切稿和语言切换后保持，说明面板显示「默认 …」提示；「恢复默认」清空覆盖；英文、390px、Esc 分层（先关字数/栏目顺序/投递显示浮层，再关最上层弹窗）与 `Ctrl+Z` 撤销兼容；0 个 JS 异常。脚本留六张截图：`test-img/快捷键/01-快捷键说明.png`、`02-设置中修改快捷键.png`、`03-自定义快捷键说明.png`、`04-英文快捷键设置.png`、`05-移动端快捷键设置.png`、`06-移动端快捷键说明.png`。
+
+`run-error-feedback-tests.mjs` 覆盖 F4「渲染/导出失败反馈」（14 项）：预览失败时显示常驻错误条，含可读原因、保留上次成功页面提示、重试和复制诊断；同一稿件失败保留上一页预览，重试清除缓存后恢复，复制按钮给出成功或失败提示。PDF 导出用测试注入让指定稿件排版失败，验证部分成功仍生成 ZIP、汇总「成功 1 份 · 失败 1 份」、列出失败稿件与原因、重试按钮只选中失败稿件；全部失败时结果标题为「全部稿件导出失败 / All manuscripts failed to export」，以及「成功 0 份 · 失败 2 份」，progress 为「PDF 生成失败，请重试」；英文界面标题、汇总、重试按钮和预览错误文案翻译，390px 面板不横向溢出；0 个测试注入以外的 JS 异常。脚本留六张截图：`test-img/错误反馈/01-预览失败与重试.png`、`02-PDF部分失败汇总.png`、`03-PDF全部失败.png`、`04-英文失败汇总.png`、`05-移动端失败汇总.png`、`06-英文预览失败.png`。
 
 `run-schema-tests.mjs` 覆盖 G6「简历数据 schema 版本与迁移」（11 项）：当前版本为 1；没有版本号的旧稿按 0 迁移到当前版本且保留字段；当前版本数据不会重复迁移；更高版本数据被标记为 future 且不抛错；旧版工作区导入后保留推荐人、技能与证书详情；导出包写入 `schemaVersion` 并保留数据；当前版本导出可原样回读且不误报未来版本；自动保存快照写入 `schemaVersion`；没有 `schemaVersion` 的旧自动保存仍能恢复；更高版本工作区可加载已知字段并提示「由更高版本创建」；0 个 JS 异常。本套为纯逻辑回归，不新增截图。
 
