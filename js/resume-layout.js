@@ -93,6 +93,7 @@
       ethnicity: '民族',
       skillLevels: { expert: '精通', proficient: '熟练', familiar: '掌握', basic: '了解' },
       refereeFallback: '推荐人',
+      customSectionFallback: '自定义栏目',
       notePrefix: '备注：',
       rangeSeparator: ' - '
     },
@@ -143,6 +144,7 @@
       ethnicity: 'Ethnicity',
       skillLevels: { expert: 'Expert', proficient: 'Proficient', familiar: 'Familiar', basic: 'Basic' },
       refereeFallback: 'Reference',
+      customSectionFallback: 'Custom Section',
       notePrefix: 'Note: ',
       rangeSeparator: ' – '
     }
@@ -722,6 +724,7 @@
       trainings: normalizeList(source.trainings, ['name', 'provider', 'start', 'end', 'description']),
       careerGap: text(source.careerGap),
       referees: normalizeList(source.referees, ['name', 'title', 'organization', 'relationship', 'phone', 'email', 'note']),
+      customSections: normalizeList(source.customSections, ['title', 'content']),
       skills: text(source.skills),
       skillDetails: normalizeSkillDetails(source.skillDetails, source.skills),
       honors: text(source.honors),
@@ -1408,7 +1411,7 @@
   function visibleResumeData(data) {
     var source = data || {};
     var visible = Object.assign({}, source);
-    ['education', 'experience', 'projects', 'campus', 'research', 'papers', 'patents', 'copyrights', 'qualifications', 'languages', 'trainings', 'referees'].forEach(function(key) {
+    ['education', 'experience', 'projects', 'campus', 'research', 'papers', 'patents', 'copyrights', 'qualifications', 'languages', 'trainings', 'referees', 'customSections'].forEach(function(key) {
       visible[key] = visibleRecords(source[key]);
     });
     return visible;
@@ -1468,6 +1471,31 @@
     orderSections(layout.main || DEFAULT_LAYOUT.main, data.sectionOrder).forEach(function(sectionId) {
       if (!sectionVisible(sectionId, display)) return;
       main = main.concat(buildSection(sectionId, data, template, variants, display));
+    });
+
+    // D14 自定义栏目：轻量版只支持「标题 + 多行文本」，统一排在所有标准栏目之后；
+    // 标题/内容全空或隐藏的条目不输出，正文按行拆块以支持分页与续段。
+    (data.customSections || []).forEach(function(record, index) {
+      var content = text(record && record.content);
+      if (!content) return;
+      var title = text(record && record.title) || T.customSectionFallback;
+      var groupId = 'customSections:' + index;
+      main.push(block('section:' + groupId, 'section', 'main', {
+        sectionId: 'customSections',
+        customSection: true,
+        title: title,
+        keepWithNext: true
+      }));
+      splitLines(content).forEach(function(part, lineIndex) {
+        var bullet = /^[-*•]\s+/.exec(part);
+        main.push(block(groupId + ':body:' + lineIndex, bullet ? 'bullet' : 'paragraph', 'main', {
+          sectionId: 'customSections',
+          groupId: groupId,
+          text: bullet ? part.slice(bullet[0].length) : part,
+          contextLabel: title,
+          splittable: true
+        }));
+      });
     });
 
     // 章节序号按最终视觉顺序重新编号（作品集模板的 01/02/…）；

@@ -107,6 +107,15 @@
     '国企、事业单位或需要背调的岗位可按需添加；默认不输出空板块，可在「投递显示」中整块隐藏。':
       'Add references for state-owned employers, public institutions or background checks; empty sections stay hidden and the whole block can be turned off under “Show on résumé”.',
     '添加推荐人': 'Add reference',
+    '自定义栏目（可选）': 'Custom sections (optional)',
+    '用于行业特殊信息，例如「教学成果」「行业资质」；填写标题和多行内容，显示在所有标准栏目之后。留空不会输出。':
+      'Use this for industry-specific information such as teaching outputs or licenses. Add a title and multi-line content; it appears after all standard sections. Empty sections are omitted.',
+    '添加自定义栏目': 'Add custom section',
+    '栏目标题': 'Section title',
+    '例如：行业资质 / 教学成果': 'e.g. Industry licenses / Teaching outputs',
+    '栏目内容': 'Section content',
+    '例如：注册安全工程师（2023）': 'e.g. Registered Safety Engineer (2023)',
+    '每行一条，支持换行；每条显示为独立段落。': 'One item per line; line breaks become separate paragraphs.',
     '单位': 'Organization',
     '与本人关系': 'Relationship',
     '电话': 'Phone',

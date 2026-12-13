@@ -22,6 +22,7 @@
     certificates: true,
     selfIntro: true,
     referees: true,
+    customSections: true,
     supplement: true
   };
 

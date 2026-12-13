@@ -15,7 +15,7 @@
     'nativePlace', 'birthDate', 'ethnicity', 'phone', 'email', 'jobIntention',
     'expectedCity', 'expectedSalary', 'availableFrom',
     'address', 'website', 'academicHomepage', 'avatar', 'education', 'experience', 'projects',
-    'campus', 'research', 'papers', 'patents', 'copyrights', 'qualifications', 'languages', 'transitionSkills', 'trainings', 'careerGap', 'referees', 'skills', 'skillDetails', 'honors',
+    'campus', 'research', 'papers', 'patents', 'copyrights', 'qualifications', 'languages', 'transitionSkills', 'trainings', 'careerGap', 'referees', 'customSections', 'skills', 'skillDetails', 'honors',
     'certificates', 'certificateDetails', 'selfIntro'
   ];
   var SIDEBAR_TEMPLATE_IDS = { '1': true, '3': true, '4': true, '7': true, '8': true, '12': true, '13': true };
@@ -72,7 +72,8 @@
     { section: 'qualifications', selector: '.qualification-item', container: 'qualification-container' },
     { section: 'languages', selector: '.language-item', container: 'language-container' },
     { section: 'transition', selector: '.training-item', container: 'training-container' },
-    { section: 'referees', selector: '.referee-item', container: 'referee-container' }
+    { section: 'referees', selector: '.referee-item', container: 'referee-container' },
+    { section: 'customSections', selector: '.custom-section-item', container: 'custom-section-container' }
   ];
 
   var ENTRY_CONFIGS = {
@@ -167,6 +168,12 @@
         ['.referee-name', 'name'], ['.referee-title', 'title'],
         ['.referee-organization', 'organization'], ['.referee-relationship', 'relationship'],
         ['.referee-phone', 'phone'], ['.referee-email', 'email'], ['.referee-note', 'note']
+      ]
+    },
+    customSections: {
+      container: 'custom-section-container', itemClass: 'custom-section-item', addButton: 'add-custom-section',
+      fields: [
+        ['.custom-section-title', 'title'], ['.custom-section-content', 'content']
       ]
     }
   };
@@ -590,7 +597,7 @@
       phone: '', email: '', jobIntention: '',
       expectedCity: '', expectedSalary: '', availableFrom: '',
       address: '', website: '', academicHomepage: '', avatar: null, education: [], experience: [], projects: [],
-      campus: [], research: [], papers: [], patents: [], copyrights: [], qualifications: [], languages: [], transitionSkills: [], trainings: [], careerGap: '', referees: [], skills: '', skillDetails: [], honors: '',
+      campus: [], research: [], papers: [], patents: [], copyrights: [], qualifications: [], languages: [], transitionSkills: [], trainings: [], careerGap: '', referees: [], customSections: [], skills: '', skillDetails: [], honors: '',
       certificates: '', certificateDetails: [], selfIntro: ''
     };
   }
@@ -635,6 +642,8 @@
     if (trainingItem) prototypes.trainings = trainingItem.cloneNode(true);
     var refereeItem = document.querySelector('.referee-item');
     if (refereeItem) prototypes.referees = refereeItem.cloneNode(true);
+    var customSectionItem = document.querySelector('.custom-section-item');
+    if (customSectionItem) prototypes.customSections = customSectionItem.cloneNode(true);
     var transitionSkillItem = document.querySelector('.transition-skill-item');
     if (transitionSkillItem) prototypes.transitionSkills = transitionSkillItem.cloneNode(true);
     var qualificationPrototype = $('qualification-prototype');
@@ -645,6 +654,8 @@
     if (trainingPrototype) trainingPrototype.remove();
     var refereePrototype = $('referee-prototype');
     if (refereePrototype) refereePrototype.remove();
+    var customSectionPrototype = $('custom-section-prototype');
+    if (customSectionPrototype) customSectionPrototype.remove();
     var transitionSkillPrototype = $('transition-skill-prototype');
     if (transitionSkillPrototype) transitionSkillPrototype.remove();
     var researchPrototype = $('research-prototype');
@@ -925,7 +936,8 @@
       education: '.education-school', experience: '.experience-company', projects: '.project-name',
       campus: '.campus-name', research: '.research-name', papers: '.paper-title',
       patents: '.patent-name', copyrights: '.copyright-name', qualifications: '.qualification-name',
-      languages: '.language-name', trainings: '.training-name', referees: '.referee-name'
+      languages: '.language-name', trainings: '.training-name', referees: '.referee-name',
+      customSections: '.custom-section-title'
     };
     var input = selectors[kind] ? item.querySelector(selectors[kind]) : null;
     var value = input ? String(input.value || '').trim() : '';
@@ -2884,6 +2896,7 @@
       trainings: readEntries('trainings'),
       careerGap: fieldValue('career-gap'),
       referees: readEntries('referees'),
+      customSections: readEntries('customSections'),
       skills: readChipValues('skills').join(', '),
       skillDetails: readSkillDetails(),
       honors: readChipValues('honors').join('\n'),
@@ -2948,7 +2961,8 @@
     if (!Array.isArray(data.transitionSkills)) return true;
     if (!Array.isArray(data.trainings)) return true;
     if (!Array.isArray(data.referees)) return true;
-    return ['education', 'experience', 'projects', 'campus', 'research', 'papers', 'patents', 'copyrights', 'qualifications', 'languages', 'trainings', 'referees'].some(function(key) {
+    if (!Array.isArray(data.customSections)) return true;
+    return ['education', 'experience', 'projects', 'campus', 'research', 'papers', 'patents', 'copyrights', 'qualifications', 'languages', 'trainings', 'referees', 'customSections'].some(function(key) {
       return !Array.isArray(data[key]);
     });
   }
@@ -4451,6 +4465,7 @@
     fillChips('transitionSkills', data.transitionSkills, /\r?\n/);
     fillEntries('trainings', data.trainings);
     fillEntries('referees', data.referees);
+    fillEntries('customSections', data.customSections);
     fillChips('skills', skillTextForForm(data), /[,，、;；\n]/);
     applySkillDetails(data.skillDetails);
     fillChips('honors', data.honors, /\r?\n/);

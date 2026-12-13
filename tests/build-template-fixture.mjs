@@ -679,8 +679,12 @@ function applyFeatureShowcase(draftId, data) {
       applyPaperDetails(data, 1);
       break;
     case 'test-long-2':
-      // C10-A：极简模板的单行技能。
+      // C10-A：极简模板的单行技能；D14：自定义栏目样例（放在标准栏目之后）。
       data.features = { skillStyle: 'inline', dateStyle: '', experienceLayout: '' };
+      data.customSections = [{
+        title: '行业资质',
+        content: '注册安全工程师（2023）\n一级建造师（2022）'
+      }];
       break;
     case 'test-long-3':
       // D1 + D3 + D4 + D9 + C8：奶油暖棕作为综合展示稿。

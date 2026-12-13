@@ -590,7 +590,13 @@
           "skillStyle": "inline",
           "dateStyle": "",
           "experienceLayout": ""
-        }
+        },
+        "customSections": [
+          {
+            "title": "行业资质",
+            "content": "注册安全工程师（2023）\n一级建造师（2022）"
+          }
+        ]
       }
     },
     {
