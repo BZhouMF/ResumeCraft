@@ -637,6 +637,49 @@
     });
   }
 
+  // 简历数据自身的结构版本，和导出包格式 DRAFT_VERSION 分开。
+  // 旧稿没有版本号时按 0 处理，再逐级迁移到当前版本。
+  var RESUME_SCHEMA_VERSION = 1;
+  var RESUME_MIGRATIONS = {
+    // v0 -> v1：旧稿没有 schemaVersion 字段；字段兼容仍由 normalizeResumeData 兜底。
+    0: function(data) { return data; }
+  };
+
+  function normalizeSchemaVersion(value) {
+    var version = Number(value);
+    if (!isFinite(version) || version < 0) return 0;
+    return Math.floor(version);
+  }
+
+  function migrateResumeData(input, fromVersion) {
+    var source = input && typeof input === 'object' ? input : {};
+    var startedAt = normalizeSchemaVersion(fromVersion);
+    if (startedAt > RESUME_SCHEMA_VERSION) {
+      return {
+        data: source,
+        fromVersion: startedAt,
+        toVersion: startedAt,
+        future: true,
+        migrated: false
+      };
+    }
+    var data = source;
+    var version = startedAt;
+    while (version < RESUME_SCHEMA_VERSION) {
+      var step = RESUME_MIGRATIONS[version];
+      if (!step) break;
+      data = step(data) || {};
+      version += 1;
+    }
+    return {
+      data: data,
+      fromVersion: startedAt,
+      toVersion: version,
+      future: false,
+      migrated: version !== startedAt
+    };
+  }
+
   function normalizeResumeData(input) {
     var source = input || {};
     return {
@@ -1961,8 +2004,10 @@
   }
 
   window.ResumeLayout = {
+    SCHEMA_VERSION: RESUME_SCHEMA_VERSION,
     renderResume: renderResume,
     normalizeResumeData: normalizeResumeData,
+    migrateResumeData: migrateResumeData,
     normalizePagePlan: normalizePagePlan
   };
 })();

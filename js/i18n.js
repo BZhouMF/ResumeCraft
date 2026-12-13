@@ -782,6 +782,10 @@
       zh: '已导入 {n} 份稿件，其中 {m} 份头像指向本地文件，导出 PDF 时无法嵌入，请在各稿件重新上传一次头像',
       en: 'Imported {n} manuscript(s); {m} of them use a local-file avatar that cannot be embedded in PDF — re-upload those avatars'
     },
+    'toast.importedFutureSchema': {
+      zh: '已导入 {n} 份稿件；其中 {m} 份由更高版本创建，部分新字段可能无法识别，建议使用最新版本打开',
+      en: 'Imported {n} manuscript(s); {m} came from a newer version, so some new fields may not be recognized — open them in the latest version'
+    },
     'import.appendSuffix': { zh: '，追加到现有列表', en: ', appended to the list' },
 
     'export.none': { zh: '还没有可保存的稿件', en: 'No manuscripts to save yet' },

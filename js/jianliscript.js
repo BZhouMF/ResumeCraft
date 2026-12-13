@@ -4,6 +4,7 @@
   'use strict';
 
   var DRAFT_FORMAT = 'resumecraft-workspace';
+  // 导出包格式版本；简历数据自身的结构版本见 ResumeLayout.SCHEMA_VERSION
   var DRAFT_VERSION = 2;
   var LEGACY_DRAFT_FORMAT = 'resumecraft-draft';
   var SNAPSHOT_KEY = 'resumecraft.workspace.v2';
@@ -5390,8 +5391,11 @@
       if (!raw) return null;
       var parsed = JSON.parse(raw);
       if (!parsed || parsed.format !== DRAFT_FORMAT || !Array.isArray(parsed.manuscripts)) return null;
-      var items = parsed.manuscripts.map(function(item) { return sanitizeManuscript(item, t('import.restoredName'), true); }).filter(Boolean);
+      var items = parsed.manuscripts.map(function(item) { return sanitizeManuscript(item, t('import.restoredName'), true, parsed.schemaVersion); }).filter(Boolean);
       if (!items.length) return null;
+      if (items.some(function(item) { return item.schemaFuture; })) {
+        console.warn('自动保存快照来自更高版本，部分字段可能无法识别');
+      }
       items.forEach(function(item) {
         if (item.data && !item.data.avatar) {
           try {
@@ -5425,6 +5429,8 @@
     return {
       format: DRAFT_FORMAT,
       version: DRAFT_VERSION,
+      // 简历数据自身的结构版本；与包格式 version 分开，旧文件缺省按 0 迁移
+      schemaVersion: window.ResumeLayout.SCHEMA_VERSION,
       savedAt: nowIso(),
       activeId: activeId,
       manuscripts: manuscripts.map(function(manuscript) {
@@ -6195,22 +6201,28 @@
     }
     var result = [];
     var activeResultIndex = 0;
+    var futureCount = 0;
     items.forEach(function(item, index) {
-      var sanitized = sanitizeManuscript(item, fileName ? fileName.replace(/\.json$/i, '') : t('import.fallbackName'));
+      var sanitized = sanitizeManuscript(item, fileName ? fileName.replace(/\.json$/i, '') : t('import.fallbackName'), false, parsed.schemaVersion);
       if (!sanitized) return;
+      if (sanitized.schemaFuture) futureCount += 1;
       if (activeIndex === index) activeResultIndex = result.length;
       result.push(sanitized);
     });
     if (!result.length) throw new Error(t('import.noValid'));
-    return { items: result, activeIndex: activeResultIndex };
+    return { items: result, activeIndex: activeResultIndex, futureCount: futureCount };
   }
 
-  function sanitizeManuscript(raw, fallbackName, preserveId) {
+  function sanitizeManuscript(raw, fallbackName, preserveId, schemaVersion) {
     if (!raw || typeof raw !== 'object') return null;
     var source = raw.data && typeof raw.data === 'object' ? raw.data : raw;
     var hasKnown = DRAFT_KEYS.some(function(key) { return Object.prototype.hasOwnProperty.call(source, key); });
     if (!hasKnown) return null;
-    var data = window.ResumeLayout.normalizeResumeData(source);
+    var version = raw.schemaVersion != null
+      ? raw.schemaVersion
+      : (source.schemaVersion != null ? source.schemaVersion : schemaVersion);
+    var migration = window.ResumeLayout.migrateResumeData(source, version);
+    var data = window.ResumeLayout.normalizeResumeData(migration.data);
     var name = text(raw.name) || data.fullname || fallbackName || t('import.fallbackName');
     var templateId = isValidTemplateId(raw.templateId)
       ? String(raw.templateId)
@@ -6219,7 +6231,7 @@
     var updatedAt = validIso(raw.updatedAt) || createdAt;
     var jdText = raw.jdText != null ? raw.jdText : source.jdText;
     var jdKeywords = Array.isArray(raw.jdKeywords) ? raw.jdKeywords : (Array.isArray(source.jdKeywords) ? source.jdKeywords : null);
-    return {
+    var result = {
       id: preserveId && text(raw.id) ? text(raw.id) : uid(),
       name: name.slice(0, 40) || t('import.fallbackName'),
       templateId: templateId,
@@ -6232,6 +6244,8 @@
       entryMode: raw.entryMode === true || raw.entryMode === 'true' || raw.entryMode === 1 || raw.entryMode === '1',
       pinned: raw.pinned === true || raw.pinned === 'true' || raw.pinned === 1 || raw.pinned === '1'
     };
+    if (migration.future) result.schemaFuture = true;
+    return result;
   }
 
   function openImportPicker() {
@@ -6247,7 +6261,7 @@
       try {
         var parsed = parseDraftFile(String(reader.result), file.name);
         var items = parsed.items;
-        pendingImport = { items: items, activeIndex: parsed.activeIndex, fileName: file.name };
+        pendingImport = { items: items, activeIndex: parsed.activeIndex, futureCount: parsed.futureCount || 0, fileName: file.name };
         $('import-summary-title').textContent = t('import.summary', { n: items.length });
         $('import-file-name').textContent = file.name;
         $('import-names').innerHTML = items.slice(0, 6).map(function(item) {
@@ -6289,6 +6303,7 @@
       ? Math.min(Math.max(pendingImport.activeIndex, 0), Math.max(items.length - 1, 0))
       : 0;
     var previousLength = manuscripts.length;
+    var futureCount = pendingImport.futureCount || 0;
     if (mode === 'append') {
       var appended = items.map(function(item) {
         var copy = clone(item);
@@ -6315,6 +6330,10 @@
       var avatar = item.data && item.data.avatar ? String(item.data.avatar) : '';
       return avatar && !/^(data:|blob:)/i.test(avatar);
     }).length;
+    if (futureCount) {
+      showToast(t('toast.importedFutureSchema', { n: items.length, m: futureCount }), true);
+      return;
+    }
     if (pathAvatars) {
       showToast(t('toast.importedPathAvatar', { n: items.length, m: pathAvatars }));
       return;
