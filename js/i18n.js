@@ -451,6 +451,12 @@
     '已关闭': 'Off',
     '当前稿件': 'Manuscripts',
     '完成': 'Done',
+    '键盘快捷键': 'Keyboard shortcuts',
+    '点「修改」后按下新的组合键，至少需要 Ctrl 或 Alt；浏览器保留的 Ctrl+N、Ctrl+T、Ctrl+W 无法拦截。':
+      'Click “Change”, then press the new combination. It must include Ctrl or Alt; Ctrl+N, Ctrl+T and Ctrl+W are reserved by the browser and cannot be captured.',
+    '快捷键只保存在这台电脑': 'Shortcuts are stored on this computer only',
+    '按 Ctrl+/ 随时打开；组合键可在左下角「设置」里修改。':
+      'Press Ctrl+/ any time; change combinations under Settings at the bottom left.',
 
     // 导入
     '确认文件内容，再选择如何放入当前工作区。': 'Check the file, then choose how to add it to this workspace.',
@@ -761,6 +767,27 @@
       zh: '结构：{structure}；章节顺序：{order}；证件照：{photo}；支持中英文；自动分页（内容超长自动续页）',
       en: 'Layout: {structure} · Section order: {order} · Photo: {photo} · Chinese & English · Auto pagination'
     },
+
+    // 键盘快捷键（E11）：动作名、修改状态与提示
+    'shortcut.save': { zh: '保存草稿', en: 'Save draft' },
+    'shortcut.import': { zh: '导入草稿', en: 'Import draft' },
+    'shortcut.download': { zh: '下载 PDF', en: 'Download PDF' },
+    'shortcut.create': { zh: '新建稿件', en: 'New manuscript' },
+    'shortcut.template': { zh: '切换模板', en: 'Switch template' },
+    'shortcut.help': { zh: '快捷键说明', en: 'Shortcut help' },
+    'shortcut.esc': { zh: '关闭弹窗 / 浮层', en: 'Close dialogs & popovers' },
+    'shortcut.fixed': { zh: '固定', en: 'Fixed' },
+    'shortcut.change': { zh: '修改', en: 'Change' },
+    'shortcut.cancel': { zh: '取消', en: 'Cancel' },
+    'shortcut.recording': { zh: '按下新的组合键…', en: 'Press the new shortcut…' },
+    'shortcut.recordHint': { zh: 'Esc 取消', en: 'Esc to cancel' },
+    'shortcut.conflict': { zh: '组合键 {combo} 已被「{name}」使用', en: '{combo} is already used by “{name}”' },
+    'shortcut.invalid': { zh: '请使用字母、数字或 F1–F12，并至少包含 Ctrl 或 Alt', en: 'Use a letter, digit or F1–F12, with Ctrl or Alt held' },
+    'shortcut.reserved': { zh: '浏览器保留了 {combo}，网页无法拦截', en: '{combo} is reserved by the browser and cannot be captured' },
+    'shortcut.saved': { zh: '快捷键已改为 {combo}', en: 'Shortcut set to {combo}' },
+    'shortcut.reset': { zh: '快捷键已恢复默认', en: 'Shortcuts restored to defaults' },
+    'shortcut.defaultHint': { zh: '默认 {combo}', en: 'Default {combo}' },
+    'shortcut.settingsHint': { zh: '可在左下角「设置」里修改', en: 'Change them under Settings at the bottom left' },
 
     'welcome.noteAutosave': {
       zh: '本机自动保存已开启。启动时会先检查这台电脑上的稿件；也可以随时导出 JSON 或导入备份。',

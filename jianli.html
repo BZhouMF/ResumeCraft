@@ -678,6 +678,27 @@
     .settings-lang { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 14px; margin-bottom: 12px; border: 1px solid #E9ECF1; border-radius: 11px; background: #FCFCFD; }
     .settings-lang-copy strong { display: block; font-size: 12.5px; line-height: 18px; color: #263042; }
     .settings-lang-copy small { display: block; margin-top: 3px; font-size: 11.5px; line-height: 17px; color: #8A94A3; max-width: 250px; }
+    .settings-shortcuts { margin-top: 12px; padding: 14px; border: 1px solid #E9ECF1; border-radius: 11px; background: #FCFCFD; }
+    .settings-shortcuts-head strong { display: block; font-size: 12.5px; line-height: 18px; color: #263042; }
+    .settings-shortcuts-head small { display: block; margin-top: 3px; font-size: 11.5px; line-height: 17px; color: #8A94A3; }
+    .shortcut-list { margin-top: 8px; }
+    .shortcut-row { display: flex; align-items: center; gap: 8px; padding: 7px 0; border-top: 1px dashed #E6EAF0; }
+    .shortcut-row:first-child { border-top: 0; }
+    .shortcut-row.is-recording { margin: 0 -8px; padding: 7px 8px; border-radius: 8px; background: #EEF4FF; }
+    .shortcut-name { flex: 1; min-width: 0; font-size: 12px; line-height: 17px; color: #334155; }
+    .shortcut-combo { flex: none; padding: 3px 7px; border: 1px solid #E2E7F0; border-radius: 6px; background: #F1F4F9; color: #263042; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; line-height: 15px; white-space: nowrap; }
+    .shortcut-edit { flex: none; font-size: 11px; line-height: 17px; font-weight: 600; color: #165DFF; padding: 2px 6px; border-radius: 6px; }
+    .shortcut-edit:hover { background: #EAF1FF; }
+    .shortcut-recording { flex: 1; min-width: 0; font-size: 11.5px; line-height: 17px; color: #165DFF; font-weight: 600; }
+    .shortcut-list-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 6px; padding-top: 8px; border-top: 1px dashed #E6EAF0; }
+    .shortcut-note { font-size: 10.5px; line-height: 15px; color: #98A1AF; }
+    .shortcut-reset { font-size: 11px; line-height: 17px; font-weight: 600; color: #64748B; padding: 2px 6px; border-radius: 6px; }
+    .shortcut-reset:hover { background: #EEF2F7; color: #334155; }
+    .shortcut-help-list { display: flex; flex-direction: column; gap: 2px; }
+    .shortcut-help-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 2px; border-bottom: 1px dashed #E6EAF0; }
+    .shortcut-help-row:last-child { border-bottom: 0; }
+    .shortcut-help-name { min-width: 0; font-size: 12.5px; line-height: 18px; color: #334155; }
+    .shortcut-help-note { display: block; margin-top: 1px; font-size: 10.5px; line-height: 15px; color: #98A1AF; }
     @media (max-width: 520px) {
       .settings-lang { flex-direction: column; align-items: flex-start; gap: 10px; }
       .settings-lang-copy small { max-width: 100%; }
@@ -899,6 +920,7 @@
               <button id="undo-btn" class="history-btn" type="button" title="撤销 (Ctrl+Z)" aria-label="撤销" disabled><i class="fa fa-undo" aria-hidden="true"></i></button>
               <button id="redo-btn" class="history-btn" type="button" title="重做 (Ctrl+Shift+Z)" aria-label="重做" disabled><i class="fa fa-repeat" aria-hidden="true"></i></button>
             </div>
+            <button id="shortcut-help-btn" class="history-btn" type="button" title="键盘快捷键" aria-label="键盘快捷键" aria-haspopup="dialog"><i class="fa fa-keyboard-o" aria-hidden="true"></i></button>
             <span id="editor-template-chip" class="template-chip" role="button" tabindex="0" title="切换模板"><span class="dot"></span><span id="editor-template-name" data-i18n-skip>版式</span></span>
             <div id="text-stats-wrap" class="text-stats-wrap">
               <button id="text-stats-btn" class="text-stats-btn" type="button" title="字数统计" aria-label="字数统计" aria-haspopup="dialog" aria-expanded="false">
@@ -2217,9 +2239,40 @@
             <strong id="settings-manuscript-count" class="text-[12px] text-slate-700" data-i18n-skip>0 份</strong>
           </div>
         </div>
+        <div class="settings-shortcuts">
+          <div class="settings-shortcuts-head">
+            <strong>键盘快捷键</strong>
+            <small>点「修改」后按下新的组合键，至少需要 Ctrl 或 Alt；浏览器保留的 Ctrl+N、Ctrl+T、Ctrl+W 无法拦截。</small>
+          </div>
+          <div id="shortcut-settings-list" class="shortcut-list"></div>
+          <div class="shortcut-list-foot">
+            <span class="shortcut-note">快捷键只保存在这台电脑</span>
+            <button type="button" id="shortcut-reset-btn" class="shortcut-reset">恢复默认</button>
+          </div>
+        </div>
       </div>
       <div class="modal-foot">
         <button class="btn-secondary" data-close="settings-modal">完成</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 快捷键说明 -->
+  <div id="shortcut-modal" class="modal-backdrop hidden">
+    <div class="modal-panel" style="max-width:500px;">
+      <div class="modal-head">
+        <div>
+          <div class="modal-kicker">Shortcuts</div>
+          <h3 class="modal-title">键盘快捷键</h3>
+          <p class="modal-desc">按 Ctrl+/ 随时打开；组合键可在左下角「设置」里修改。</p>
+        </div>
+        <button class="modal-close" data-close="shortcut-modal" aria-label="关闭"><i class="fa fa-times"></i></button>
+      </div>
+      <div class="modal-body">
+        <div id="shortcut-help-list" class="shortcut-help-list"></div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn-secondary" data-close="shortcut-modal">完成</button>
       </div>
     </div>
   </div>

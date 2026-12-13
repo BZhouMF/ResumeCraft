@@ -5229,6 +5229,8 @@
       updateTemplateSwitchApply();
     }
     document.title = t('app.title');
+    renderShortcutSettings();
+    renderShortcutHelp();
   }
 
   function setLanguage(next) {
@@ -6720,6 +6722,7 @@
     var modal = $(id);
     if (modal) modal.classList.add('hidden');
     if (id === 'create-modal') createOrigin = 'workspace';
+    if (id === 'settings-modal') shortcutRecording = null;
     if (id === 'import-modal') pendingImport = null;
     if (id === 'template-modal') {
       // 关弹窗即中止还在跑的模板预览，避免回到旧渲染结果
@@ -6761,6 +6764,321 @@
     toastTimer = setTimeout(function() { toast.classList.remove('show'); }, 2600);
   }
 
+  // ---------- 键盘快捷键（E11） ----------
+  // 浏览器保留 Ctrl+N / Ctrl+T / Ctrl+W，网页拦不住，所以新建与切换模板默认用 Alt；
+  // 组合键存本地覆盖表（resumecraft.shortcuts），只记录与默认不同的项，默认值升级后仍能生效。
+  var SHORTCUT_KEY = 'resumecraft.shortcuts';
+  var SHORTCUT_ACTIONS = [
+    { id: 'save', combo: 'Ctrl+S', labelKey: 'shortcut.save' },
+    { id: 'import', combo: 'Ctrl+O', labelKey: 'shortcut.import' },
+    { id: 'download', combo: 'Ctrl+P', labelKey: 'shortcut.download' },
+    { id: 'create', combo: 'Alt+N', labelKey: 'shortcut.create' },
+    { id: 'template', combo: 'Alt+T', labelKey: 'shortcut.template' },
+    { id: 'help', combo: 'Ctrl+/', labelKey: 'shortcut.help' }
+  ];
+  var SHORTCUT_RESERVED = [
+    'Ctrl+N', 'Ctrl+Shift+N', 'Ctrl+T', 'Ctrl+Shift+T', 'Ctrl+W', 'Ctrl+Shift+W',
+    'Ctrl+Tab', 'Ctrl+Shift+Tab', 'Ctrl+Z', 'Ctrl+Shift+Z', 'Ctrl+Y', 'Ctrl+Enter',
+    'Alt+F4', 'F5', 'Ctrl+R', 'Ctrl+Shift+R'
+  ];
+  var shortcutCombos = {};
+  var shortcutRecording = null;
+
+  function defaultShortcutCombos() {
+    var map = {};
+    SHORTCUT_ACTIONS.forEach(function(action) { map[action.id] = action.combo; });
+    return map;
+  }
+
+  function parseShortcutCombo(combo) {
+    var parts = String(combo || '').split('+');
+    if (parts.length < 2) return null;
+    var parsed = { ctrl: false, alt: false, shift: false, key: parts.pop().toLowerCase() };
+    parts.forEach(function(part) {
+      if (part === 'Ctrl') parsed.ctrl = true;
+      else if (part === 'Alt') parsed.alt = true;
+      else if (part === 'Shift') parsed.shift = true;
+    });
+    return parsed;
+  }
+
+  function canonicalShortcut(combo) {
+    var parsed = parseShortcutCombo(combo);
+    if (!parsed) return '';
+    return (parsed.ctrl ? 'Ctrl+' : '') + (parsed.alt ? 'Alt+' : '') +
+      (parsed.shift ? 'Shift+' : '') + parsed.key.toUpperCase();
+  }
+
+  function isValidShortcutCombo(combo) {
+    var parsed = parseShortcutCombo(combo);
+    if (!parsed) return false;
+    if (!parsed.ctrl && !parsed.alt) return false;
+    return /^([A-Z0-9]|F([1-9]|1[0-2]))$/.test(parsed.key.toUpperCase()) || parsed.key === '/';
+  }
+
+  function isReservedShortcut(combo) {
+    var canonical = canonicalShortcut(combo);
+    return SHORTCUT_RESERVED.some(function(item) { return canonicalShortcut(item) === canonical; });
+  }
+
+  function shortcutConflict(combo, exceptId) {
+    var canonical = canonicalShortcut(combo);
+    var found = null;
+    SHORTCUT_ACTIONS.forEach(function(action) {
+      if (found || action.id === exceptId) return;
+      if (canonicalShortcut(shortcutCombos[action.id]) === canonical) found = action;
+    });
+    return found;
+  }
+
+  function readShortcutOverrides() {
+    shortcutCombos = defaultShortcutCombos();
+    var stored = null;
+    try {
+      stored = JSON.parse(localStorage.getItem(SHORTCUT_KEY) || 'null');
+    } catch (error) { stored = null; }
+    if (!stored || typeof stored !== 'object') return;
+    SHORTCUT_ACTIONS.forEach(function(action) {
+      var combo = stored[action.id];
+      if (typeof combo !== 'string' || combo === action.combo) return;
+      if (!isValidShortcutCombo(combo) || isReservedShortcut(combo)) return;
+      if (shortcutConflict(combo, action.id)) return;
+      shortcutCombos[action.id] = canonicalShortcut(combo);
+    });
+  }
+
+  function writeShortcutOverrides() {
+    var overrides = {};
+    SHORTCUT_ACTIONS.forEach(function(action) {
+      var combo = shortcutCombos[action.id];
+      if (combo && combo !== canonicalShortcut(action.combo)) overrides[action.id] = combo;
+    });
+    try {
+      if (Object.keys(overrides).length) localStorage.setItem(SHORTCUT_KEY, JSON.stringify(overrides));
+      else localStorage.removeItem(SHORTCUT_KEY);
+    } catch (error) { /* ignore */ }
+  }
+
+  function normalizeShortcutEvent(event) {
+    var key = String(event.key || '');
+    if (!key) return '';
+    if (key === 'Control' || key === 'Shift' || key === 'Alt' || key === 'Meta' || key === 'Escape' ||
+        key === 'Tab' || key === 'CapsLock' || key === 'Dead') return '';
+    if (key === ' ') return 'invalid';
+    var isFunction = /^F([1-9]|1[0-2])$/.test(key);
+    if (!isFunction && key.length !== 1) return 'invalid';
+    if (!isFunction && !/[a-z0-9/]/i.test(key)) return 'invalid';
+    var parts = [];
+    if (event.ctrlKey || event.metaKey) parts.push('Ctrl');
+    if (event.altKey) parts.push('Alt');
+    if (event.shiftKey) parts.push('Shift');
+    if (!parts.length || parts.indexOf('Ctrl') === -1 && parts.indexOf('Alt') === -1) return 'needmod';
+    return parts.join('+') + '+' + (isFunction ? key.toUpperCase() : key.toUpperCase());
+  }
+
+  function shortcutMatches(event, combo) {
+    var parsed = parseShortcutCombo(combo);
+    if (!parsed) return false;
+    if (Boolean(event.ctrlKey || event.metaKey) !== parsed.ctrl) return false;
+    if (Boolean(event.altKey) !== parsed.alt) return false;
+    if (Boolean(event.shiftKey) !== parsed.shift) return false;
+    return String(event.key || '').toLowerCase() === parsed.key;
+  }
+
+  function shortcutAction(id) {
+    return SHORTCUT_ACTIONS.filter(function(action) { return action.id === id; })[0] || null;
+  }
+
+  function startShortcutRecording(id) {
+    shortcutRecording = id;
+    renderShortcutSettings();
+  }
+
+  function cancelShortcutRecording() {
+    if (!shortcutRecording) return;
+    shortcutRecording = null;
+    renderShortcutSettings();
+  }
+
+  function applyShortcutRecording(event) {
+    var id = shortcutRecording;
+    if (!id) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (event.isComposing || event.keyCode === 229) return;
+    if (event.key === 'Escape') {
+      cancelShortcutRecording();
+      return;
+    }
+    if (event.repeat) return;
+    var normalized = normalizeShortcutEvent(event);
+    if (normalized === '') return;
+    if (normalized === 'invalid' || normalized === 'needmod') {
+      showToast(t('shortcut.invalid'), true);
+      return;
+    }
+    if (isReservedShortcut(normalized)) {
+      showToast(t('shortcut.reserved', { combo: normalized }), true);
+      return;
+    }
+    var conflict = shortcutConflict(normalized, id);
+    if (conflict) {
+      showToast(t('shortcut.conflict', { combo: normalized, name: t(conflict.labelKey) }), true);
+      return;
+    }
+    shortcutCombos[id] = canonicalShortcut(normalized);
+    writeShortcutOverrides();
+    shortcutRecording = null;
+    renderShortcutSettings();
+    renderShortcutHelp();
+    showToast(t('shortcut.saved', { combo: shortcutCombos[id] }));
+  }
+
+  function runShortcutAction(id) {
+    if (id === 'save') exportWorkspace();
+    else if (id === 'import') openImportPicker();
+    else if (id === 'download') openDownloadModal();
+    else if (id === 'create') openCreateModal('workspace');
+    else if (id === 'template') {
+      if (activeId) openTemplateSwitchModal(activeId);
+    } else if (id === 'help') openShortcutHelp();
+  }
+
+  function renderShortcutSettings() {
+    var list = $('shortcut-settings-list');
+    if (!list) return;
+    list.innerHTML = '';
+    SHORTCUT_ACTIONS.forEach(function(action) {
+      var recording = shortcutRecording === action.id;
+      var row = document.createElement('div');
+      row.className = 'shortcut-row' + (recording ? ' is-recording' : '');
+      row.setAttribute('data-shortcut-action', action.id);
+      var name = document.createElement('span');
+      name.className = 'shortcut-name';
+      name.textContent = t(action.labelKey);
+      row.appendChild(name);
+      if (recording) {
+        var status = document.createElement('span');
+        status.className = 'shortcut-recording';
+        status.textContent = t('shortcut.recording');
+        row.appendChild(status);
+        var cancel = document.createElement('button');
+        cancel.type = 'button';
+        cancel.className = 'shortcut-edit';
+        cancel.textContent = t('shortcut.cancel');
+        cancel.addEventListener('click', function() { cancelShortcutRecording(); });
+        row.appendChild(cancel);
+      } else {
+        var combo = document.createElement('span');
+        combo.className = 'shortcut-combo';
+        combo.textContent = shortcutCombos[action.id];
+        row.appendChild(combo);
+        var edit = document.createElement('button');
+        edit.type = 'button';
+        edit.className = 'shortcut-edit';
+        edit.textContent = t('shortcut.change');
+        edit.addEventListener('click', function() { startShortcutRecording(action.id); });
+        row.appendChild(edit);
+      }
+      list.appendChild(row);
+    });
+  }
+
+  function renderShortcutHelp() {
+    var list = $('shortcut-help-list');
+    if (!list) return;
+    list.innerHTML = '';
+    SHORTCUT_ACTIONS.forEach(function(action) {
+      var row = document.createElement('div');
+      row.className = 'shortcut-help-row';
+      var copy = document.createElement('div');
+      copy.className = 'shortcut-help-name';
+      copy.textContent = t(action.labelKey);
+      if (shortcutCombos[action.id] !== canonicalShortcut(action.combo)) {
+        var note = document.createElement('span');
+        note.className = 'shortcut-help-note';
+        note.textContent = t('shortcut.defaultHint', { combo: action.combo });
+        copy.appendChild(note);
+      }
+      row.appendChild(copy);
+      var combo = document.createElement('span');
+      combo.className = 'shortcut-combo';
+      combo.textContent = shortcutCombos[action.id];
+      row.appendChild(combo);
+      list.appendChild(row);
+    });
+    var escRow = document.createElement('div');
+    escRow.className = 'shortcut-help-row';
+    var escCopy = document.createElement('div');
+    escCopy.className = 'shortcut-help-name';
+    escCopy.textContent = t('shortcut.esc');
+    var escNote = document.createElement('span');
+    escNote.className = 'shortcut-help-note';
+    escNote.textContent = t('shortcut.fixed');
+    escCopy.appendChild(escNote);
+    escRow.appendChild(escCopy);
+    var escCombo = document.createElement('span');
+    escCombo.className = 'shortcut-combo';
+    escCombo.textContent = 'Esc';
+    escRow.appendChild(escCombo);
+    list.appendChild(escRow);
+  }
+
+  function openShortcutHelp() {
+    renderShortcutHelp();
+    showModal('shortcut-modal');
+  }
+
+  function bindShortcutEvents() {
+    readShortcutOverrides();
+    renderShortcutSettings();
+    renderShortcutHelp();
+
+    var helpBtn = $('shortcut-help-btn');
+    if (helpBtn) helpBtn.addEventListener('click', openShortcutHelp);
+
+    var resetBtn = $('shortcut-reset-btn');
+    if (resetBtn) {
+      resetBtn.addEventListener('click', function() {
+        shortcutRecording = null;
+        shortcutCombos = defaultShortcutCombos();
+        writeShortcutOverrides();
+        renderShortcutSettings();
+        renderShortcutHelp();
+        showToast(t('shortcut.reset'));
+      });
+    }
+
+    // 录制时用捕获阶段拦住所有按键，避免被浏览器保存/打印或全局快捷键抢走
+    document.addEventListener('keydown', function(event) {
+      if (!shortcutRecording) return;
+      applyShortcutRecording(event);
+    }, true);
+
+    document.addEventListener('mousedown', function(event) {
+      if (!shortcutRecording) return;
+      if (event.target.closest && event.target.closest('#shortcut-settings-list')) return;
+      cancelShortcutRecording();
+    }, true);
+
+    document.addEventListener('keydown', function(event) {
+      if (shortcutRecording) return;
+      if (event.isComposing || event.keyCode === 229) return;
+      if (event.defaultPrevented || event.repeat) return;
+      if ($('app-shell').classList.contains('hidden')) return;
+      if (document.querySelector('.modal-backdrop:not(.hidden)')) return;
+      var matched = null;
+      SHORTCUT_ACTIONS.forEach(function(action) {
+        if (matched) return;
+        if (shortcutMatches(event, shortcutCombos[action.id])) matched = action.id;
+      });
+      if (!matched) return;
+      event.preventDefault();
+      event.stopPropagation();
+      runShortcutAction(matched);
+    });
+  }
+
   function bindHistoryEvents() {
     var undoBtn = $('undo-btn');
     var redoBtn = $('redo-btn');
@@ -6790,6 +7108,7 @@
     $('settings-btn').addEventListener('click', function() {
       closeMobilePanels();
       updateAutoSaveUI();
+      renderShortcutSettings();
       showModal('settings-modal');
     });
     $('mobile-rail-btn').addEventListener('click', function(event) {
@@ -6992,6 +7311,24 @@
 
     document.addEventListener('keydown', function(event) {
       if (event.key !== 'Escape') return;
+      if (shortcutRecording) return;
+      var stats = $('text-stats-popover');
+      if (stats && !stats.classList.contains('hidden')) {
+        closeTextStats();
+        return;
+      }
+      var order = $('order-popover');
+      if (order && !order.classList.contains('hidden')) {
+        toggleOrderPanel(false);
+        return;
+      }
+      var display = $('display-popover');
+      if (display && !display.classList.contains('hidden')) {
+        display.classList.add('hidden');
+        var displayBtn = $('display-settings-btn');
+        if (displayBtn) displayBtn.setAttribute('aria-expanded', 'false');
+        return;
+      }
       var visible = Array.prototype.slice.call(document.querySelectorAll('.modal-backdrop:not(.hidden)'));
       if (!visible.length) return;
       var top = visible[visible.length - 1];
@@ -7039,6 +7376,7 @@
     bindDatePickerEvents();
     bindStaticEvents();
     bindHistoryEvents();
+    bindShortcutEvents();
     bindLanguageSwitches();
     bindTextStats();
     bindWritingGuides();
