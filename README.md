@@ -89,7 +89,7 @@ python -m http.server 8080
 | `Resume_Template/template1.js` ~ `template14.js` | 14 套模板：只负责视觉与槽位 |
 | `Resume_Template/template-shared.js` | 模板公共工具：`escapeHtml`、`t`、`annotateBlock` 等 |
 | `Resume_Template/template-manifest.js` | 模板注册表 |
-| `tests/` | 47 个 `run-*.mjs` 无头 Chrome 端到端入口 + 3 个辅助脚本与测试夹具 |
+| `tests/` | 47 个 `run-*.mjs` 无头 Chrome 端到端入口 + 4 个辅助脚本与测试夹具 |
 | `test-img/` | 测试稿与验收截图 |
 | `tools/` | 批量渲染模板预览的小工具 |
 | `vendor/fontawesome/` | 本地图标字体 |
@@ -167,7 +167,7 @@ node tests/run-visual-tests.mjs          # G1 模板视觉回归：20 张 PNG �
 - 模板注册表的 `features` 是能力矩阵（结构、证件照形状、侧栏承载、项目画廊、论文编号、章节顺序），卡片徽章与 `title` 都由它派生；`features.variants` 另行声明该模板支持的版式变体（技能显示 / 日期格式 / 经历版式），排版引擎按白名单过滤用户选择；`run-template-capability-tests.mjs` 与 `run-template-variants-tests.mjs` 逐项校验声明与实际渲染一致，防止标记和实现漂移。
 - 定位不依赖模板私有 DOM，靠块级 `data-resume-*` 元数据、分组页索引和字段值匹配。
 - `js/html2canvas.min.js` 里有一处本地补丁：它按字体基线量出的 baseline 比浏览器实际基线大半个字号，会让导出图里的文字整体下沉；补丁按半个字号回补，使 PDF 与预览对齐（文件内有 `ResumeCraft patch` 注释）。
-- PDF 是「整页 JPEG 底图 + 透明原生文字层」：每页 2 倍渲染后编码为 JPEG 铺满 A4，再叠加一层不可见的真实文字（渲染模式 3），因此可以搜索、复制、被 ATS 解析，体积暂不缩小。PDF 由自研 `js/pdf-writer.js` 输出，已替换 jsPDF。
+- PDF 是「整页 JPEG 底图 + 透明原生文字层」：每页按 3 倍渲染（2400×3369）后编码为 JPEG 铺满 A4，再叠加一层不可见的真实文字（渲染模式 3），因此可以搜索、复制、被 ATS 解析；3 倍而非 2 倍是因为 html2canvas 用 canvas 重画文字，2 倍下小字号中文会被压细变淡，3 倍更接近预览，代价是体积约 +75%。PDF 由自研 `js/pdf-writer.js` 输出，已替换 jsPDF。
 
 ## 已知限制
 

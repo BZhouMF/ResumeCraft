@@ -6881,9 +6881,14 @@
     return hidden;
   }
 
+  // 截图分辨率 3 倍：html2canvas 用 canvas 画字，抗锯齿与浏览器预览（DirectWrite）不同，
+  // 2 倍下 12px 中文笔画会被压细压淡（模板 1 这类小字多的版式尤其明显）。3 倍时笔画饱满，
+  // 观感接近预览；代价是 PDF 体积约 +75%（底图是 JPEG，文字层本身几乎不占体积）。
+  var PDF_CAPTURE_SCALE = 3;
+
   function capturePage(page) {
     return window.html2canvas(page, {
-      scale: 2,
+      scale: PDF_CAPTURE_SCALE,
       useCORS: true,
       logging: false,
       backgroundColor: '#FFFFFF',

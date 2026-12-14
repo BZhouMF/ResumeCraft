@@ -255,7 +255,7 @@ try {
   window.__styleCapture = function () {
     var page = document.querySelector('#__style-engine-host .resume-page');
     if (!page) return Promise.resolve('no-page');
-    return html2canvas(page, { scale: 2, backgroundColor: '#fff', width: 800, height: 1123, logging: false })
+    return html2canvas(page, { scale: 3, backgroundColor: '#fff', width: 800, height: 1123, logging: false })
       .then(function (canvas) { return canvas.width + 'x' + canvas.height; });
   };
   window.__styleSwitchTo = function (name) {
@@ -450,9 +450,9 @@ try {
   record('未设置强调色时色带保持模板原色',
     bandDefault.bandBg === 'rgb(111, 78, 55)' && !bandDefault.accentClass, bandDefault.bandBg);
 
-  // 8. PDF 截图尺寸：带缩放的页面仍是 1600×2246
+  // 8. PDF 截图尺寸：带缩放的页面仍是 2400×3369
   const capture = await evaluate(`window.__styleRun({ style: { fontScale: 1.5, accent: '#0F766E' } }).then(function () { return window.__styleCapture(); })`, true);
-  record('带强调色与 150% 字号的页面截图输出 1600×2246', capture === '1600x2246', capture);
+  record('带强调色与 150% 字号的页面截图输出 2400×3369', capture === '2400x3369', capture);
 
   // 9. 英文文案
   await evaluate(`document.querySelector('.lang-option[data-lang="en"]').click(); true`, false);
