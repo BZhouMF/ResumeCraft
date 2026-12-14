@@ -1,12 +1,13 @@
 # ResumeCraft 测试
 
-四十六个入口都使用本机无头 Chrome，不依赖开发服务器：
+四十七个入口都使用本机无头 Chrome，不依赖开发服务器：
 
 ```powershell
 node tests/run-layout-tests.mjs
 node tests/run-locator-tests.mjs
 node tests/run-pdf-tests.mjs
 node tests/run-pdf-alignment-tests.mjs
+node tests/run-pdf-text-tests.mjs
 node tests/run-switch-tests.mjs
 node tests/run-template-switch-tests.mjs
 node tests/run-display-tests.mjs
@@ -141,11 +142,14 @@ node tests/run-visual-tests.mjs
 
 测试用 Node 直接读 ZIP 中央目录（应用写的是 store 模式）校验文件名与页数。**该脚本故意不传 `--allow-file-access-from-files`**：带上这个参数会关闭 canvas 污染检查，从而漏掉「本地路径图片让 `toDataURL` 抛 `SecurityError`」的回归。
 
-`run-pdf-alignment-tests.mjs` 是「PDF 页面图与预览纵向一致」的专项回归（32 项），盯用户两次反馈的「下载后文字整体偏下 / 像靠下居中」：
+`run-pdf-alignment-tests.mjs` 是「PDF 页面图与预览纵向一致」的专项回归（当前 31/34，见下），盯用户两次反馈的「下载后文字整体偏下 / 像靠下居中」：
 
 - 覆盖 5 份稿 8 页：模板 1（侧栏，单/多页）、模板 6（杂志衬线，执业资质样例使其自然分页到 3 页）、模板 9（朱砂单页，红色渐变页头）、模板 2（极简单页）。从 31 份测试稿中选中这 5 份后一次打包导出，逐页断言：分开版本 8 个 PDF、合并版本 5 份、页数正确、每页图片矩阵 `595.28×841.89 @0,0`。
 - 每页取「第一个有文本的块的首行」和「最后一个有文本的块的末行」，用 Range 的真实文本行矩形（**不是块盒**）与 PDF 内层 JPEG 的同 x 区间最近墨迹带比较，两个方向偏差都 ≤0.0055（约 1.6mm）。
 - 判定口径的坑写在脚本头部，也在这里留档：块盒带 padding，直接比块顶会凭空差 2.3–4.3 个百分点；整页行数分位数不可用（DOM 82 行 vs PDF 42 带，会造出 0.15 的假偏移）；深色侧栏与彩色页眉要用「行内横向颜色梯度」找文字边，不能用暗像素或行主色（模板 9 的渐变红头整段会被误判成一条高带而被过滤）；PDF 图右侧有约 40px 白边，只能比纵向；等 `document.fonts.ready` + 两帧 rAF 再量。
+- 当前为 31/34：3 项失败是「单页 · 周明远 · 朱砂稳重」在 31 份测试稿中现渲染 2 页（结构 8 页→9 页、排版 1 页→2 页、合并 1 页→2 页），已 stash 验证与 PDF 文字层改动无关，属既有基线问题，见 ISSUES G9，修复后恢复 32/32。
+
+`run-pdf-text-tests.mjs` 覆盖「PDF 透明文字层」（12 项）：导入 `pdf-bundle.json`（1 份单页 + 1 份双页）全选导出后，断言分开版本 3 个、合并版本 2 个且页数 1/2；每个 PDF 的内容流都含渲染模式 3（`3 Tr`）与至少 1 个 `<hex> Tj` 文字对象；把 `<hex>` 按 UCS-2BE 解码后，林晚秋单页含「林晚秋 / 成都云杉科技 / Python」，陈叙第 1 页含姓名与首家公司，合并件覆盖全文（专利名、RocketMQ、Kubernetes）；全部解码结果无 U+FFFD 且含中文；每页底图仍铺满 A4（`595.28×841.89@0,0`）；逐条核对 xref 偏移都指向 `N 0 obj` 对象头（PDF 结构合法性的底线，曾抓住对象头缺失与 `TypedArray.set` 字符串成员被静默清零两个写入器缺陷）；0 个 JS 异常。文字层只用于搜索/复制/ATS，不改变视觉；验收样例由 `node tests/make-pdf-text-sample.mjs` 生成到 `test-img/下载文字层/`（可搜索 PDF ×2、提取文字 txt、Chrome PDFium 打开截图）。
 
 `run-layout-tests.mjs` 覆盖排版、越界、内容完整性和主应用冒烟（139/139）；末尾另有一组界面语言用例（默认中文、设置内切英文、外壳/表单/预览文案即时切换、新建表单默认无空白条目、简历排版同步转英文且正文不翻译、重载保持偏好、切回中文无英文残留、旧 `resumecraft.resumeLang` 键已被清理）。主应用冒烟还会在新建稿件后断言教育/工作经历初始均为 0 条、点击「添加经历」后只生成 1 条，且添加按钮始终位于条目列表下方；脚本末尾会留一张空表单截图 `test-img/表单交互/01-新建表单空状态.png`。英文排版本身另有 30 项用例：日期转换与中文模式基线各 1 项，14 套模板各「英文短稿」与「英文长稿」两项（板块标题无中文残留、日期无「至今」、长稿至少两页且从第 2 页起页脚为 `Page N`、内容完整、无越界）。C2 投递显示另有 29 项：14 套模板各「三项全隐」与「默认全显」两项（全隐时 profile 块无 `img`、无 `fa-user`、无 `+` 占位，全文无年龄与政治面貌；全显时头像、年龄、政治面貌都在），加 1 项「只隐政治面貌时保留照片与年龄」。`run-locator-tests.mjs` 是双向定位的端到端测试，共 15 项。每个依赖定位全字段稿的用例开始前都会调用浏览器侧 `resetContext()`：清除焦点与表单滚动、切回该稿、回第 1 页并复位缩放，避免沿用上一用例的稿件和页码；`waitUntil()` 会重试页面重载期间的临时执行上下文异常，Chrome 启动默认等待 30s、WebSocket 连接 15s、CDP 请求 30s，29 份稿件的元数据审计单列 180s 超时，超时错误会指出具体阶段。连续三轮均为 15/15。Chrome 不在默认路径时，用环境变量 `CHROME_PATH` 指定可执行文件。
 

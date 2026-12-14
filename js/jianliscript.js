@@ -6892,6 +6892,133 @@
     });
   }
 
+  // ---------- PDF 透明文字层 ----------
+  // 从渲染好的简历页提取文本行（Range 量出的真实行矩形），写入 PDF 的透明文字层：
+  // 视觉与预览完全一致，但下载后的 PDF 可以搜索、复制，ATS 也能读到文字。
+  // 图标字体（Font Awesome）与隐藏元素不进文字层，避免乱码污染搜索。
+  var PDF_TEXT_SKIP_TOKENS = ['fa', 'fas', 'far', 'fab', 'fal', 'fad', 'fat'];
+
+  function pdfTextElementSkipped(element) {
+    var node = element;
+    while (node && node.nodeType === 1) {
+      if (node.classList && node.classList.length) {
+        for (var classIndex = 0; classIndex < node.classList.length; classIndex += 1) {
+          if (PDF_TEXT_SKIP_TOKENS.indexOf(node.classList[classIndex]) !== -1) return true;
+        }
+      }
+      var tagName = node.tagName;
+      if (tagName === 'SCRIPT' || tagName === 'STYLE') return true;
+      var nodeStyle = window.getComputedStyle(node);
+      if (nodeStyle.display === 'none' || nodeStyle.visibility === 'hidden') return true;
+      node = node.parentElement;
+    }
+    return false;
+  }
+
+  function normalizePdfLineText(text) {
+    return String(text).replace(/\s+/g, ' ').trim();
+  }
+
+  function mergePdfLineRects(rectList) {
+    var merged = null;
+    for (var rectIndex = 0; rectIndex < rectList.length; rectIndex += 1) {
+      var rect = rectList[rectIndex];
+      if (!rect.width || !rect.height) continue;
+      if (!merged) {
+        merged = { top: rect.top, bottom: rect.bottom, left: rect.left, right: rect.right };
+        continue;
+      }
+      if (rect.top < merged.top) merged.top = rect.top;
+      if (rect.bottom > merged.bottom) merged.bottom = rect.bottom;
+      if (rect.left < merged.left) merged.left = rect.left;
+      if (rect.right > merged.right) merged.right = rect.right;
+    }
+    return merged;
+  }
+
+  function extractPageTextLines(page) {
+    var pageRect = page.getBoundingClientRect();
+    if (!pageRect.width || !pageRect.height) return [];
+    var scaleX = 595.28 / pageRect.width;
+    var scaleY = 841.89 / pageRect.height;
+    var range = document.createRange();
+    var lines = [];
+    var walker = document.createTreeWalker(page, NodeFilter.SHOW_TEXT, {
+      acceptNode: function(node) {
+        if (!node.nodeValue || !node.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
+        if (pdfTextElementSkipped(node.parentElement)) return NodeFilter.FILTER_REJECT;
+        return NodeFilter.FILTER_ACCEPT;
+      }
+    });
+
+    var node;
+    var current;
+    function isSingleLine(startIndex, endIndex) {
+      if (endIndex <= startIndex) return true;
+      range.setStart(current, startIndex);
+      range.setEnd(current, endIndex);
+      var rects = range.getClientRects();
+      var minTop = Infinity;
+      var maxTop = -Infinity;
+      var found = false;
+      for (var rectIndex = 0; rectIndex < rects.length; rectIndex += 1) {
+        var rect = rects[rectIndex];
+        if (!rect.width || !rect.height) continue;
+        found = true;
+        if (rect.top < minTop) minTop = rect.top;
+        if (rect.top > maxTop) maxTop = rect.top;
+      }
+      return !found || maxTop - minTop < 0.75;
+    }
+
+    while ((node = walker.nextNode())) {
+      current = node;
+      var text = node.nodeValue;
+      var parent = node.parentElement;
+      var fontSize = 12;
+      var uppercase = false;
+      if (parent) {
+        var parentStyle = window.getComputedStyle(parent);
+        var parsed = parseFloat(parentStyle.fontSize);
+        if (isFinite(parsed) && parsed > 0) fontSize = parsed;
+        uppercase = parentStyle.textTransform === 'uppercase';
+      }
+      var start = 0;
+      while (start < text.length) {
+        var lineBegin = start;
+        var low = start + 1;
+        var high = text.length;
+        var best = start + 1;
+        while (low <= high) {
+          var mid = (low + high) >> 1;
+          if (isSingleLine(start, mid)) {
+            best = mid;
+            low = mid + 1;
+          } else {
+            high = mid - 1;
+          }
+        }
+        var segment = normalizePdfLineText(text.slice(start, best));
+        start = best;
+        if (!segment) continue;
+        if (uppercase) segment = segment.toUpperCase();
+        range.setStart(node, lineBegin);
+        range.setEnd(node, best);
+        var merged = mergePdfLineRects(range.getClientRects());
+        if (!merged) continue;
+        if (merged.left >= pageRect.right || merged.right <= pageRect.left) continue;
+        if (merged.top >= pageRect.bottom || merged.bottom <= pageRect.top) continue;
+        lines.push({
+          text: segment,
+          x: (merged.left - pageRect.left) * scaleX,
+          y: (pageRect.bottom - merged.bottom) * scaleY + merged.height * scaleY * 0.22,
+          size: fontSize * scaleX
+        });
+      }
+    }
+    return lines;
+  }
+
   async function forEachPdfPage(manuscript, callback) {
     var rendered = await window.ResumeLayout.renderResume({
       data: renderDataFor(manuscript.data),
@@ -6915,7 +7042,7 @@
           }
           if (canvasIsTainted(canvas)) throw new Error(t('download.tainted'));
         }
-        await callback(canvas, index, rendered.pages.length);
+        await callback(canvas, index, rendered.pages.length, rendered.pages[index]);
       } catch (pageError) {
         var wrapped = pageError instanceof Error ? pageError : new Error(String(pageError));
         wrapped.pdfPage = index + 1;
@@ -6923,14 +7050,6 @@
       }
     }
     host.innerHTML = '';
-  }
-
-  // 纸面严格按 A4（210 × 297mm）铺满：之前按宽度等比算出 294.83mm 高，
-  // 会在页底留下 2.2mm 空白、图片顶到页首，看起来像内容整体被挤到上方/居中。
-  // 这里直接铺满整页，正文位置与右侧预览一一对应，不再出现偏移。
-  function addImageToPdf(pdf, canvas, newPage, image) {
-    if (newPage) pdf.addPage();
-    pdf.addImage(image, 'JPEG', 0, 0, 210, 297);
   }
 
   function crc32Of(bytes) {
@@ -7030,7 +7149,8 @@
     setTimeout(function() { URL.revokeObjectURL(url); }, 0);
   }
 
-  // 每份稿件只排版/截图一次；每页图片只编码一次，同时用于「单页 PDF」与「该稿件的合并 PDF」。
+  // 每份稿件只排版/截图一次；每页 JPEG 只编码一次，同时用于「单页 PDF」与「该稿件的合并 PDF」。
+  // 每页 PDF 由 js/pdf-writer.js 生成：整页底图 + 透明文字层（可搜索/可复制，视觉不变）。
   // ZIP 结构：分开版本/<稿件>-第N页.pdf，合并版本/<稿件>.pdf（只合并本稿件的页面）。
   function clearDownloadResult() {
     pdfFailures = [];
@@ -7104,7 +7224,7 @@
       showToast(t('download.selectAtLeastOne'), true);
       return;
     }
-    if (typeof window.jspdf === 'undefined' || typeof window.html2canvas === 'undefined') {
+    if (typeof window.html2canvas === 'undefined' || typeof window.ResumePdfWriter === 'undefined') {
       showToast(t('download.pdfMissing'), true);
       return;
     }
@@ -7117,7 +7237,6 @@
     var mergedTotal = 0;
     var zipSaved = false;
     try {
-      var jsPDF = window.jspdf.jsPDF;
       var usedNames = {};
       var separateFolder = t('download.folderSeparate') + '/';
       var mergedFolder = t('download.folderMerged') + '/';
@@ -7131,26 +7250,30 @@
         } else {
           usedNames[base] = 1;
         }
-        var merged = new jsPDF('p', 'mm', 'a4');
+        var mergedPages = [];
         var manuscriptFiles = [];
         var manuscriptPages = 0;
         var skippedBefore = pdfSkippedImages;
         try {
-          await forEachPdfPage(item, async function(canvas, index) {
-            var image = canvas.toDataURL('image/jpeg', 1.0);
-            var single = new jsPDF('p', 'mm', 'a4');
-            addImageToPdf(single, canvas, false, image);
+          await forEachPdfPage(item, async function(canvas, index, total, pageElement) {
+            var image = window.ResumePdfWriter.jpegFromDataUrl(canvas.toDataURL('image/jpeg', 1.0));
+            var pageDefinition = {
+              image: image,
+              width: canvas.width,
+              height: canvas.height,
+              lines: extractPageTextLines(pageElement)
+            };
             manuscriptFiles.push({
               name: separateFolder + t('download.pageFile', { name: base, n: index + 1 }) + '.pdf',
-              data: new Uint8Array(single.output('arraybuffer'))
+              data: window.ResumePdfWriter.build([pageDefinition])
             });
-            addImageToPdf(merged, canvas, index > 0, image);
+            mergedPages.push(pageDefinition);
             manuscriptPages += 1;
           });
           if (!manuscriptPages) throw new Error(t('download.noPagesFor', { name: item.name }));
           zipFiles = zipFiles.concat(manuscriptFiles);
           pageTotal += manuscriptPages;
-          zipFiles.push({ name: mergedFolder + base + '.pdf', data: new Uint8Array(merged.output('arraybuffer')) });
+          zipFiles.push({ name: mergedFolder + base + '.pdf', data: window.ResumePdfWriter.build(mergedPages) });
           mergedTotal += 1;
         } catch (error) {
           pdfSkippedImages = skippedBefore;
