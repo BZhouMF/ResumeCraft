@@ -3,6 +3,7 @@
 // 普通运行：node tests/run-visual-tests.mjs
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { trackTempDir } from './temp-cleanup.mjs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -13,7 +14,7 @@ const chromePath = process.env.CHROME_PATH || 'C:\\Program Files\\Google\\Chrome
 const fixturePath = join(testsDir, 'fixtures', 'locator-workspace.json');
 const baselineDir = join(testsDir, 'fixtures', 'visual-baseline');
 const updateMode = process.argv.includes('--update');
-const profileDir = mkdtempSync(join(tmpdir(), 'resume-visual-profile-'));
+const profileDir = trackTempDir(mkdtempSync(join(tmpdir(), 'resume-visual-profile-')));
 const port = 21000 + Math.floor(Math.random() * 30000);
 const failureDir = join(tmpdir(), 'resume-visual-failures');
 const PIXEL_TOLERANCE = 10;

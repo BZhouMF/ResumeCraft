@@ -89,7 +89,7 @@ python -m http.server 8080
 | `Resume_Template/template1.js` ~ `template14.js` | 14 套模板：只负责视觉与槽位 |
 | `Resume_Template/template-shared.js` | 模板公共工具：`escapeHtml`、`t`、`annotateBlock` 等 |
 | `Resume_Template/template-manifest.js` | 模板注册表 |
-| `tests/` | 47 个 `run-*.mjs` 无头 Chrome 端到端入口 + 4 个辅助脚本与测试夹具 |
+| `tests/` | 47 个 `run-*.mjs` 无头 Chrome 端到端入口 + 5 个辅助脚本与测试夹具 |
 | `test-img/` | 测试稿与验收截图 |
 | `tools/` | 批量渲染模板预览的小工具 |
 | `vendor/fontawesome/` | 本地图标字体 |

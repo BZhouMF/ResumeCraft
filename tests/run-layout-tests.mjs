@@ -1,5 +1,6 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { trackTempDir } from './temp-cleanup.mjs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -7,7 +8,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const testsDir = dirname(fileURLToPath(import.meta.url));
 const projectRoot = resolve(testsDir, '..');
 const chromePath = process.env.CHROME_PATH || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
-const profileDir = mkdtempSync(join(tmpdir(), 'resume-layout-tests-'));
+const profileDir = trackTempDir(mkdtempSync(join(tmpdir(), 'resume-layout-tests-')));
 const port = 10000 + Math.floor(Math.random() * 50000);
 const chrome = spawn(chromePath, [
   '--headless=new',

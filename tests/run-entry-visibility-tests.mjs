@@ -4,6 +4,7 @@
 //       排序跟随、重复校验/字数/量化/JD 跳过、全隐藏、英文、390px、隐藏条目定位提示。
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { trackTempDir } from './temp-cleanup.mjs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -11,7 +12,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const testsDir = dirname(fileURLToPath(import.meta.url));
 const projectRoot = resolve(testsDir, '..');
 const chromePath = process.env.CHROME_PATH || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
-const profileDir = mkdtempSync(join(tmpdir(), 'resume-entry-visibility-'));
+const profileDir = trackTempDir(mkdtempSync(join(tmpdir(), 'resume-entry-visibility-')));
 const shotDir = join(projectRoot, 'test-img', '条目隐藏');
 const port = 20000 + Math.floor(Math.random() * 40000);
 const sleep = (ms) => new Promise((resolveFn) => setTimeout(resolveFn, ms));

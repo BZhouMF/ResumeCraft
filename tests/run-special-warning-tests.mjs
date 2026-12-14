@@ -4,6 +4,7 @@
 //       本地头像导入提示、旧日期写法兼容与 0 个 JS 异常。
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { trackTempDir } from './temp-cleanup.mjs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -13,7 +14,7 @@ const projectRoot = resolve(testsDir, '..');
 const fixturePath = join(projectRoot, 'test-img', '工作台测试稿', 'ResumeCraft-模板测试稿-28份.json');
 const shotDir = join(projectRoot, 'test-img', '特殊提示');
 const chromePath = process.env.CHROME_PATH || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
-const profileDir = mkdtempSync(join(tmpdir(), 'resume-special-warning-tests-'));
+const profileDir = trackTempDir(mkdtempSync(join(tmpdir(), 'resume-special-warning-tests-')));
 const port = 28000 + Math.floor(Math.random() * 30000);
 const sleep = (ms) => new Promise((resolveFn) => setTimeout(resolveFn, ms));
 const results = [];

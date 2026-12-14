@@ -5,6 +5,7 @@
 //       每份稿件各自保存、导出 JSON 带 display、旧稿缺省默认全显示、中英文案。
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { trackTempDir } from './temp-cleanup.mjs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -15,7 +16,7 @@ const fixturePath = join(projectRoot, 'test-img', '工作台测试稿', 'ResumeC
 const screenshotDir = join(projectRoot, 'test-img', '投递显示');
 mkdirSync(screenshotDir, { recursive: true });
 const chromePath = process.env.CHROME_PATH || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
-const profileDir = mkdtempSync(join(tmpdir(), 'resume-display-tests-'));
+const profileDir = trackTempDir(mkdtempSync(join(tmpdir(), 'resume-display-tests-')));
 const port = 10000 + Math.floor(Math.random() * 50000);
 const sleep = (ms) => new Promise((resolveFn) => setTimeout(resolveFn, ms));
 const results = [];

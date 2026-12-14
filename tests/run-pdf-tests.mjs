@@ -7,6 +7,7 @@
 // 运行：node tests/run-pdf-tests.mjs
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { trackTempDir } from './temp-cleanup.mjs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -21,8 +22,8 @@ const bundleFixture = join(projectRoot, 'tests', 'fixtures', 'pdf-bundle.json');
 const portfolioFixture = join(projectRoot, 'test-img', '工作台测试稿', 'ResumeCraft-模板测试稿-28份.json');
 const portfolioCount = JSON.parse(readFileSync(portfolioFixture, 'utf8')).manuscripts.length;
 const chromePath = process.env.CHROME_PATH || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
-const downloadDir = mkdtempSync(join(tmpdir(), 'resume-pdf-downloads-'));
-const profileDir = mkdtempSync(join(tmpdir(), 'resume-pdf-tests-'));
+const downloadDir = trackTempDir(mkdtempSync(join(tmpdir(), 'resume-pdf-downloads-')));
+const profileDir = trackTempDir(mkdtempSync(join(tmpdir(), 'resume-pdf-tests-')));
 const port = 10000 + Math.floor(Math.random() * 50000);
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 

@@ -2,6 +2,7 @@
 // 运行：node tests/run-locator-tests.mjs
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { trackTempDir } from './temp-cleanup.mjs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -17,7 +18,7 @@ const cdpRequestTimeoutMs = Number(process.env.RESUME_LOCATOR_CDP_REQUEST_TIMEOU
 const fixture = JSON.parse(readFileSync(fixturePath, 'utf8'));
 const fixtureNames = fixture.manuscripts.map((item) => item.name);
 const richName = fixtureNames[0];
-const profileDir = mkdtempSync(join(tmpdir(), 'resume-locator-tests-'));
+const profileDir = trackTempDir(mkdtempSync(join(tmpdir(), 'resume-locator-tests-')));
 const port = 10000 + Math.floor(Math.random() * 50000);
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -527,7 +528,7 @@ try {
     expect(separated.storedAvatar.startsWith('data:image/jpeg'), '独立头像键应存 dataURL');
     expect(separated.snapshotAvatar === '', '快照内的头像应为空（分离存储）');
 
-    const downloadDir = mkdtempSync(join(tmpdir(), 'resume-avatar-export-'));
+    const downloadDir = trackTempDir(mkdtempSync(join(tmpdir(), 'resume-avatar-export-')));
     await send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: downloadDir, eventsEnabled: true });
     await evaluate(`document.getElementById('save-draft-btn').click()`);
     let exported = null;

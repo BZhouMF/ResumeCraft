@@ -4,6 +4,7 @@
 //       置顶优先、按名称/最近修改排序、排序偏好记忆、搜索与排序组合、英文文案。
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { trackTempDir } from './temp-cleanup.mjs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -13,7 +14,7 @@ const projectRoot = resolve(testsDir, '..');
 const fixturePath = join(projectRoot, 'test-img', '工作台测试稿', 'ResumeCraft-模板测试稿-28份.json');
 const fixtureTotal = JSON.parse(readFileSync(fixturePath, 'utf8')).manuscripts.length;
 const chromePath = process.env.CHROME_PATH || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
-const profileDir = mkdtempSync(join(tmpdir(), 'resume-rail-tests-'));
+const profileDir = trackTempDir(mkdtempSync(join(tmpdir(), 'resume-rail-tests-')));
 const shotDir = join(projectRoot, 'test-img', '左栏检索排序');
 const port = 25000 + Math.floor(Math.random() * 30000);
 const sleep = (ms) => new Promise((resolveFn) => setTimeout(resolveFn, ms));

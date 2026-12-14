@@ -7,6 +7,7 @@
 //   新版3倍-专业侧栏.pdf   修复后的 PDF
 import { spawn, spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { trackTempDir } from './temp-cleanup.mjs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -16,7 +17,7 @@ const projectRoot = resolve(testsDir, '..');
 const fixture = join(projectRoot, 'test-img', '工作台测试稿', 'ResumeCraft-模板测试稿-28份.json');
 const chromePath = process.env.CHROME_PATH || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
 const outDir = join(projectRoot, 'test-img', '下载对比');
-const profileDir = mkdtempSync(join(tmpdir(), 'resume-scale-sample-'));
+const profileDir = trackTempDir(mkdtempSync(join(tmpdir(), 'resume-scale-sample-')));
 const port = 25000 + Math.floor(Math.random() * 10000);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 

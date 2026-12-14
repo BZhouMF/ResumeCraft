@@ -2,6 +2,7 @@
 // 运行：node tests/run-font-tests.mjs
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { trackTempDir } from './temp-cleanup.mjs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -10,7 +11,7 @@ const testsDir = dirname(fileURLToPath(import.meta.url));
 const projectRoot = resolve(testsDir, '..');
 const chromePath = process.env.CHROME_PATH || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
 const fixturePath = join(projectRoot, 'test-img', '工作台测试稿', 'ResumeCraft-模板测试稿-28份.json');
-const profileDir = mkdtempSync(join(tmpdir(), 'resume-fonts-'));
+const profileDir = trackTempDir(mkdtempSync(join(tmpdir(), 'resume-fonts-')));
 const shotDir = join(projectRoot, 'test-img', '字体');
 const port = 20000 + Math.floor(Math.random() * 40000);
 const sleep = (ms) => new Promise((resolveFn) => setTimeout(resolveFn, ms));
@@ -189,7 +190,7 @@ try {
   await waitUntil(`Boolean(document.getElementById('welcome-create-btn') && document.body.dataset.appReady === '1')`, 20000);
 
   await evaluate(`localStorage.setItem('resumecraft.autosave', '1'); localStorage.removeItem('resumecraft.workspace.v2'); location.reload()`);
-  await waitUntil(`Boolean(document.getElementById('welcome-create-btn') && document.body.dataset.appReady === '1')`, 20000);
+  await waitUntil(`Boolean(document.getElementById('welcome-create-btn') && document.getElementById('welcome-import-btn') && document.body.dataset.appReady === '1')`, 20000);
 
   await click('welcome-import-btn');
   const fileInput = await send('Runtime.evaluate', { expression: `document.getElementById('draft-file-input')`, returnByValue: false });

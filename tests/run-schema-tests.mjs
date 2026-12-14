@@ -2,6 +2,7 @@
 // 运行：node tests/run-schema-tests.mjs
 import { spawn } from 'node:child_process';
 import { existsSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { trackTempDir } from './temp-cleanup.mjs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -9,8 +10,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const testsDir = dirname(fileURLToPath(import.meta.url));
 const projectRoot = resolve(testsDir, '..');
 const chromePath = process.env.CHROME_PATH || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
-const profileDir = mkdtempSync(join(tmpdir(), 'resume-schema-'));
-const fixtureDir = mkdtempSync(join(tmpdir(), 'resume-schema-fixtures-'));
+const profileDir = trackTempDir(mkdtempSync(join(tmpdir(), 'resume-schema-')));
+const fixtureDir = trackTempDir(mkdtempSync(join(tmpdir(), 'resume-schema-fixtures-')));
 const port = 20000 + Math.floor(Math.random() * 40000);
 const sleep = (ms) => new Promise((resolveFn) => setTimeout(resolveFn, ms));
 const results = [];
