@@ -177,6 +177,12 @@
       ]
     }
   };
+  // D15：三类条目的相关链接容器；项目仍走 D3 的独立图片/链接逻辑。
+  var ENTRY_LINK_SELECTORS = {
+    experience: '.experience-links',
+    campus: '.campus-links',
+    research: '.research-links'
+  };
 
   var CHIP_CONFIGS = {
     skills: { container: 'skills-container', itemClass: 'skill-item', inputClass: 'skill-input', removeClass: 'remove-skill' },
@@ -904,6 +910,7 @@
     if (decorate !== false) decorateEntryCard(item, kind, false);
     bindEntryRemove(item, kind);
     if (kind === 'projects') bindProjectExtras(item);
+    if (ENTRY_LINK_SELECTORS[kind]) bindEntryLinkExtras(item);
     if (kind === 'qualifications') bindQualificationExtras(item);
     syncDateInputs(item);
     localize(item);
@@ -1386,6 +1393,134 @@
     }
   }
 
+  // ---------- D15：经历 / 校园 / 科研条目的相关链接 ----------
+  function entryLinksContainer(item) {
+    var kind = item && item.getAttribute ? item.getAttribute('data-entry-kind') : '';
+    var selector = ENTRY_LINK_SELECTORS[kind];
+    return selector && item ? item.querySelector(selector) : null;
+  }
+
+  function addEntryLinkRow(item, link) {
+    var container = entryLinksContainer(item);
+    if (!container) return;
+    var source = link || {};
+    var row = document.createElement('div');
+    row.className = 'entry-link-row';
+    row.innerHTML =
+      '<input type="text" class="entry-link-label flex-1 min-w-0 px-3 py-1.5 border border-gray-300 rounded-lg form-input-focus transition-colors text-[13px]" aria-label="' + t('form.entryLinkLabel') + '" placeholder="' + t('form.projectLinkLabelPlaceholder') + '" value="' + escapeHtml(source.label || '') + '">' +
+      '<input type="text" class="entry-link-url flex-[1.6] min-w-0 px-3 py-1.5 border border-gray-300 rounded-lg form-input-focus transition-colors text-[13px]" aria-label="' + t('form.entryLinkUrl') + '" placeholder="https://..." value="' + escapeHtml(source.url || '') + '">' +
+      '<button type="button" class="remove-entry-link flex items-center justify-center text-gray-400 hover:text-red-500 transition-colors" aria-label="' + t('form.removeEntryLink') + '">' +
+        '<i class="fa fa-times text-[12px]" aria-hidden="true"></i>' +
+      '</button>';
+    container.appendChild(row);
+    updateEntryLinksSummary(item);
+  }
+
+  function readEntryLinks(item) {
+    var container = entryLinksContainer(item);
+    var links = [];
+    if (!container) return links;
+    container.querySelectorAll('.entry-link-row').forEach(function(row) {
+      var label = String((row.querySelector('.entry-link-label') || {}).value || '').trim();
+      var url = String((row.querySelector('.entry-link-url') || {}).value || '').trim();
+      if (url) links.push({ label: label, url: url });
+    });
+    return links;
+  }
+
+  function entryLinkCount(item) {
+    var container = entryLinksContainer(item);
+    if (!container) return 0;
+    var count = 0;
+    container.querySelectorAll('.entry-link-row').forEach(function(row) {
+      if (String((row.querySelector('.entry-link-url') || {}).value || '').trim()) count += 1;
+    });
+    return count;
+  }
+
+  function updateEntryLinksSummary(item) {
+    if (!item) return;
+    var summary = item.querySelector('.entry-links-summary');
+    if (!summary) return;
+    var count = entryLinkCount(item);
+    summary.textContent = count ? t('form.entryLinksCount', { count: count }) : t('form.entryLinksEmpty');
+  }
+
+  function setEntryLinksOpen(item, open) {
+    if (!item) return;
+    var toggle = item.querySelector('.entry-links-toggle');
+    var fields = item.querySelector('.entry-links-fields');
+    if (!toggle || !fields) return;
+    fields.classList.toggle('hidden', !open);
+    toggle.classList.toggle('is-open', open);
+    toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    var caret = toggle.querySelector('.entry-links-caret');
+    if (caret) caret.className = 'fa mr-1.5 entry-links-caret ' + (open ? 'fa-caret-down' : 'fa-caret-right');
+  }
+
+  function fillEntryLinks(item, record) {
+    var container = entryLinksContainer(item);
+    if (!container) return;
+    container.innerHTML = '';
+    var links = Array.isArray(record && record.links) ? record.links : [];
+    links.forEach(function(link) { addEntryLinkRow(item, link); });
+    updateEntryLinksSummary(item);
+    setEntryLinksOpen(item, links.length > 0);
+  }
+
+  function bindEntryLinkExtras(item) {
+    if (!entryLinksContainer(item)) return;
+    var toggle = item.querySelector('.entry-links-toggle');
+    var fields = item.querySelector('.entry-links-fields');
+    var addLink = item.querySelector('.entry-add-link');
+    var links = entryLinksContainer(item);
+    if (toggle && fields) {
+      toggle.addEventListener('click', function() {
+        setEntryLinksOpen(item, fields.classList.contains('hidden'));
+      });
+    }
+    if (addLink && links) {
+      addLink.addEventListener('click', function() {
+        addEntryLinkRow(item, {});
+        var url = links.querySelector('.entry-link-row:last-child .entry-link-url');
+        if (url) url.focus();
+      });
+    }
+    if (links) {
+      links.addEventListener('click', function(event) {
+        var button = event.target.closest('.remove-entry-link');
+        if (!button) return;
+        var row = button.closest('.entry-link-row');
+        if (row) row.remove();
+        updateEntryLinksSummary(item);
+        onFormMutation();
+      });
+      links.addEventListener('input', function(event) {
+        if (event.target.closest('.entry-link-url')) updateEntryLinksSummary(item);
+      });
+    }
+    updateEntryLinksSummary(item);
+  }
+
+  function refreshEntryLinkSummaries() {
+    document.querySelectorAll('.experience-item, .campus-item, .research-item').forEach(function(item) {
+      updateEntryLinksSummary(item);
+      var container = entryLinksContainer(item);
+      if (!container) return;
+      container.querySelectorAll('.entry-link-row').forEach(function(row) {
+        var label = row.querySelector('.entry-link-label');
+        var url = row.querySelector('.entry-link-url');
+        var remove = row.querySelector('.remove-entry-link');
+        if (label) {
+          label.setAttribute('aria-label', t('form.entryLinkLabel'));
+          label.setAttribute('placeholder', t('form.projectLinkLabelPlaceholder'));
+        }
+        if (url) url.setAttribute('aria-label', t('form.entryLinkUrl'));
+        if (remove) remove.setAttribute('aria-label', t('form.removeEntryLink'));
+      });
+    });
+  }
+
   function compressProjectImage(file) {
     return new Promise(function(resolve, reject) {
       if (!/^image\//.test(file.type)) {
@@ -1479,6 +1614,7 @@
           var value = record && record[pair[1]];
           input.value = value === undefined || value === null ? '' : String(value);
         });
+        fillEntryLinks(item, record);
         syncDateInputs(item);
         setEntryHidden(item, record && record.hidden);
         container.appendChild(item);
@@ -1495,6 +1631,7 @@
         var value = record && record[pair[1]];
         input.value = value === undefined || value === null ? '' : String(value);
       });
+      if (ENTRY_LINK_SELECTORS[kind]) fillEntryLinks(item, record);
       if (kind === 'projects') fillProjectExtras(item, record);
       if (kind === 'papers') {
         var corresponding = item.querySelector('.paper-corresponding');
@@ -1524,6 +1661,10 @@
         record.images = readProjectImages(item);
         record.links = readProjectLinks(item);
         if (record.images.length || record.links.length) hasValue = true;
+      }
+      if (ENTRY_LINK_SELECTORS[kind]) {
+        record.links = readEntryLinks(item);
+        if (record.links.length) hasValue = true;
       }
       if (kind === 'papers') {
         var corresponding = item.querySelector('.paper-corresponding');
@@ -5396,6 +5537,7 @@
     updateAutoSaveUI();
     updateDisplaySummary();
     updateAllManagementSummaries();
+    refreshEntryLinkSummaries();
     syncAllEntryVisibilityCopy();
     renderSectionOrderPanel();
     renderStylePanel();

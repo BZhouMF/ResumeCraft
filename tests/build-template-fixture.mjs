@@ -687,7 +687,16 @@ function applyFeatureShowcase(draftId, data) {
       }];
       break;
     case 'test-long-3':
-      // D1 + D3 + D4 + D9 + C8：奶油暖棕作为综合展示稿。
+      // D1 + D3 + D4 + D9 + D15 + C8：奶油暖棕作为综合展示稿。
+      if (data.experience && data.experience[0]) {
+        data.experience[0].links = [{ label: '项目复盘', url: 'https://zhoumingyuan.example.com/case-study' }];
+      }
+      if (data.campus && data.campus[0]) {
+        data.campus[0].links = [{ label: '社团主页', url: 'https://example.com/club' }];
+      }
+      if (data.research && data.research[0]) {
+        data.research[0].links = [{ label: '基金公示', url: 'https://example.com/grant' }];
+      }
       if (data.education[0]) {
         data.education[0].gpa = '3.8/4.0';
         data.education[0].rank = '5/120';

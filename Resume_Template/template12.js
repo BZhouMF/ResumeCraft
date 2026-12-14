@@ -166,7 +166,7 @@
   }
 
   function renderLink(block) {
-    var href = S.safeUrl(block.text);
+    var href = S.safeUrl(block.url || block.text);
     var content = href
       ? '<a href="' + S.escapeHtml(href) + '" target="_blank" rel="noopener noreferrer" class="underline underline-offset-2 break-all" style="color:' + GREEN + ';">' +
           S.escapeHtml(block.text) +

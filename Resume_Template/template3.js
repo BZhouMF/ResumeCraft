@@ -149,7 +149,7 @@
   }
 
   function renderLink(block) {
-    var href = S.safeUrl(block.text);
+    var href = S.safeUrl(block.url || block.text);
     var timeline = isTimelineGroup(block);
     var wrapStyle = timeline
       ? 'margin-left:3px;padding-left:12px;border-left:2px solid ' + LINE + ';'

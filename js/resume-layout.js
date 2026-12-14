@@ -233,20 +233,36 @@
     });
   }
 
-  function normalizeList(input, fields) {
+  function normalizeList(input, fields, options) {
     if (!Array.isArray(input)) return [];
+    var withLinks = Boolean(options && options.links);
     return input
       .map(function(record) {
         var normalized = {};
         fields.forEach(function(field) {
           normalized[field] = text(record && record[field]);
         });
+        if (withLinks) normalized.links = normalizeEntryLinks(record && record.links);
         normalized.hidden = isHidden(record);
         return normalized;
       })
       .filter(function(record) {
-        return fields.some(function(field) { return hasText(record[field]); });
+        return fields.some(function(field) { return hasText(record[field]); }) ||
+          (withLinks && record.links.length);
       });
+  }
+
+  // D15：条目内多链接。兼容旧稿的字符串数组和 { label, url/href }，
+  // 只保留有 URL 的行；协议安全由渲染层 safeUrl 统一兜底。
+  function normalizeEntryLinks(input) {
+    if (!Array.isArray(input)) return [];
+    return input.map(function(link) {
+      if (typeof link === 'string') return { label: '', url: text(link) };
+      return {
+        label: text(link && link.label),
+        url: text(link && (link.url || link.href))
+      };
+    }).filter(function(link) { return link.url; });
   }
 
   function normalizeStringList(input) {
@@ -383,12 +399,13 @@
           start: text(source.start),
           end: text(source.end),
           description: text(source.description),
+          links: normalizeEntryLinks(source.links),
           hidden: isHidden(source)
         };
       })
       .filter(function(record) {
         return ['name', 'role', 'organization', 'start', 'end', 'description']
-          .some(function(field) { return hasText(record[field]); });
+          .some(function(field) { return hasText(record[field]); }) || record.links.length;
       });
   }
 
@@ -434,15 +451,7 @@
               };
             }).filter(function(image) { return image.src; })
           : [];
-        normalized.links = Array.isArray(record && record.links)
-          ? record.links.map(function(link) {
-              if (typeof link === 'string') return { label: '', url: text(link) };
-              return {
-                label: text(link && link.label),
-                url: text(link && (link.url || link.href))
-              };
-            }).filter(function(link) { return link.url; })
-          : [];
+        normalized.links = normalizeEntryLinks(record && record.links);
         normalized.hidden = isHidden(record);
         return normalized;
       })
@@ -740,9 +749,9 @@
       academicHomepage: text(source.academicHomepage),
       avatar: text(source.avatar),
       education: normalizeList(source.education, ['start', 'end', 'school', 'major', 'degreeType', 'secondDegree', 'minor', 'gpa', 'rank', 'courses', 'courseGrades']),
-      experience: normalizeList(source.experience, ['start', 'end', 'company', 'position', 'description', 'teamSize', 'reportsTo', 'budget', 'revenue']),
+      experience: normalizeList(source.experience, ['start', 'end', 'company', 'position', 'description', 'teamSize', 'reportsTo', 'budget', 'revenue'], { links: true }),
       projects: normalizeProjects(source.projects),
-      campus: normalizeList(source.campus, ['name', 'start', 'end', 'role', 'description']),
+      campus: normalizeList(source.campus, ['name', 'start', 'end', 'role', 'description'], { links: true }),
       research: normalizeResearch(source.research),
       papers: normalizePapers(source.papers),
       patents: normalizeList(source.patents, ['name', 'number', 'date', 'type', 'status', 'inventorOrder']),
@@ -817,6 +826,21 @@
         splittable: true
       }, extra || {}));
     });
+  }
+
+  // D15：经历/项目/校园/科研共用链接块；链接排在正文之后，可随分页续到下一页。
+  function entryLinkBlocks(groupId, links, contextLabel, extra) {
+    return (links || []).map(function(link, index) {
+      if (!link.url) return null;
+      return block(groupId + ':link:' + index, 'link', 'main', Object.assign({
+        groupId: groupId,
+        text: link.label ? link.label + ' · ' + link.url : link.url,
+        label: link.label,
+        url: link.url,
+        contextLabel: contextLabel,
+        splittable: true
+      }, extra || {}));
+    }).filter(Boolean);
   }
 
   // 教育条目副标题：专业（学习形式） · GPA 3.8/4.0 · 排名 5/120；缺省字段自动省略
@@ -1062,7 +1086,7 @@
       records.forEach(function(record, index) {
         var id = sectionId + ':' + index;
         var title = record.company || record.position;
-        if (!title && !record.description) return;
+        if (!title && !record.description && !(record.links && record.links.length)) return;
         blocks.push(block(id + ':header', 'entry', 'main', Object.assign({
           groupId: id,
           title: title,
@@ -1081,6 +1105,7 @@
           }, timelineExtra || {})));
         }
         blocks = blocks.concat(bodyBlocks(id, record.description, title, timelineExtra));
+        blocks = blocks.concat(entryLinkBlocks(id, record.links, title, timelineExtra));
       });
       return blocks;
     }
@@ -1109,17 +1134,7 @@
             splittable: true
           }));
         }
-        (record.links || []).forEach(function(link, linkIndex) {
-          if (!link.url) return;
-          blocks.push(block(id + ':link:' + linkIndex, 'link', 'main', {
-            groupId: id,
-            text: link.label ? link.label + ' · ' + link.url : link.url,
-            label: link.label,
-            url: link.url,
-            contextLabel: record.name,
-            splittable: true
-          }));
-        });
+        blocks = blocks.concat(entryLinkBlocks(id, record.links, record.name));
       });
       return blocks;
     }
@@ -1142,6 +1157,7 @@
           keepWithNext: Boolean(record.description)
         }));
         blocks = blocks.concat(bodyBlocks(id, record.description, record.name));
+        blocks = blocks.concat(entryLinkBlocks(id, record.links, record.name));
       });
       return blocks;
     }
@@ -1160,6 +1176,7 @@
           keepWithNext: true
         }));
         blocks = blocks.concat(bodyBlocks(id, record.description, record.name));
+        blocks = blocks.concat(entryLinkBlocks(id, record.links, record.name));
       });
       return blocks;
     }

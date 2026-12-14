@@ -109,7 +109,7 @@
   }
 
   function renderLink(block) {
-    var href = safeUrl(block.text);
+    var href = safeUrl(block.url || block.text);
     var content = href
       ? '<a href="' + escapeHtml(href) + '" target="_blank" rel="noopener noreferrer" class="text-blue-600 underline break-all">' +
           escapeHtml(block.text) +
