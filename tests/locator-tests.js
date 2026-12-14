@@ -84,6 +84,18 @@
     });
   }
 
+  async function resetContext(name) {
+    var active = document.activeElement;
+    if (active && typeof active.blur === 'function') active.blur();
+    var formScroll = byId('form-scroll');
+    if (formScroll) formScroll.scrollTop = 0;
+    await switchTo(name || RICH_NAME);
+    await gotoPage(1);
+    await resetZoom();
+    await sleep(120);
+    return state();
+  }
+
   async function switchTo(name) {
     var item = Array.from(document.querySelectorAll('.manuscript-item')).find(function(candidate) {
       var label = candidate.querySelector('.manuscript-name');
@@ -290,6 +302,7 @@
     currentPage: currentPage,
     manuscriptNames: manuscriptNames,
     switchTo: switchTo,
+    resetContext: resetContext,
     gotoPage: gotoPage,
     blocks: blocks,
     findBlock: findBlock,

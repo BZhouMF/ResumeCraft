@@ -1,4 +1,4 @@
-// 双向定位端到端测试：正式入口 + 真实工作区 + 21 份夹具。
+// 双向定位端到端测试：正式入口 + 真实工作区 + 29 份夹具。
 // 运行：node tests/run-locator-tests.mjs
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
@@ -11,12 +11,23 @@ const projectRoot = resolve(testsDir, '..');
 const fixturePath = join(testsDir, 'fixtures', 'locator-workspace.json');
 const helperPath = join(testsDir, 'locator-tests.js');
 const chromePath = process.env.CHROME_PATH || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
+const chromeStartTimeoutMs = Number(process.env.RESUME_LOCATOR_CHROME_TIMEOUT) || 30000;
+const cdpConnectTimeoutMs = Number(process.env.RESUME_LOCATOR_CDP_CONNECT_TIMEOUT) || 15000;
+const cdpRequestTimeoutMs = Number(process.env.RESUME_LOCATOR_CDP_REQUEST_TIMEOUT) || 30000;
 const fixture = JSON.parse(readFileSync(fixturePath, 'utf8'));
 const fixtureNames = fixture.manuscripts.map((item) => item.name);
 const richName = fixtureNames[0];
 const profileDir = mkdtempSync(join(tmpdir(), 'resume-locator-tests-'));
 const port = 10000 + Math.floor(Math.random() * 50000);
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+function withTimeout(promise, timeoutMs, message) {
+  let timer;
+  const timeout = new Promise((resolvePromise, rejectPromise) => {
+    timer = setTimeout(() => rejectPromise(new Error(message)), timeoutMs);
+  });
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+}
 
 if (!existsSync(chromePath)) {
   console.error(`找不到 Chrome：${chromePath}；可通过 CHROME_PATH 指定可执行文件`);
@@ -34,14 +45,23 @@ const chrome = spawn(chromePath, [
 ], { stdio: 'ignore' });
 
 async function getJson(path) {
-  for (let attempt = 0; attempt < 80; attempt += 1) {
+  const started = Date.now();
+  let lastError = null;
+  while (Date.now() - started < chromeStartTimeoutMs) {
+    if (chrome.exitCode !== null) {
+      throw new Error(`Chrome 在 DevTools 就绪前退出（code ${chrome.exitCode}，signal ${chrome.signalCode || 'none'}）`);
+    }
     try {
       const response = await fetch(`http://127.0.0.1:${port}${path}`);
       if (response.ok) return response.json();
-    } catch {}
-    await sleep(100);
+      lastError = new Error(`HTTP ${response.status}`);
+    } catch (error) {
+      lastError = error;
+    }
+    await sleep(120);
   }
-  throw new Error('Chrome DevTools endpoint did not start');
+  const detail = lastError ? `；最后一次错误：${lastError.message}` : '';
+  throw new Error(`Chrome DevTools 端点启动超时（${chromeStartTimeoutMs}ms，端口 ${port}）${detail}`);
 }
 
 function expect(condition, message) {
@@ -60,17 +80,30 @@ const results = [];
 
 async function waitUntil(expression, timeout = 5000) {
   const started = Date.now();
+  let lastError = null;
   while (Date.now() - started < timeout) {
-    const value = await evaluate(expression);
-    if (value) return value;
+    const remaining = Math.max(200, timeout - (Date.now() - started));
+    try {
+      const value = await evaluate(expression, false, Math.min(cdpRequestTimeoutMs, remaining));
+      if (value) return value;
+    } catch (error) {
+      // 页面重载或切换稿件时，旧执行上下文会被销毁；在超时前持续重试。
+      lastError = error;
+    }
     await sleep(60);
   }
-  throw new Error(`等待超时：${expression}`);
+  const detail = lastError ? `；最后一次错误：${lastError.message}` : '';
+  throw new Error(`等待超时：${expression}${detail}`);
 }
 
 async function call(name, ...args) {
   const expression = `window.__ResumeLocatorTests[${JSON.stringify(name)}](...${JSON.stringify(args)})`;
   return evaluate(expression, true);
+}
+
+async function callWithTimeout(name, timeoutMs, ...args) {
+  const expression = `window.__ResumeLocatorTests[${JSON.stringify(name)}](...${JSON.stringify(args)})`;
+  return evaluate(expression, true, timeoutMs);
 }
 
 async function test(name, run) {
@@ -79,9 +112,17 @@ async function test(name, run) {
     results.push({ name, passed: true, detail });
     console.log(`PASS  ${name}: ${detail}`);
   } catch (error) {
-    results.push({ name, passed: false, detail: error.message });
-    console.log(`FAIL  ${name}: ${error.message}`);
+    const message = error instanceof Error ? error.message : String(error);
+    results.push({ name, passed: false, detail: message });
+    console.log(`FAIL  ${name}: ${message}`);
   }
+}
+
+async function testRich(name, run) {
+  await test(name, async () => {
+    await call('resetContext', richName);
+    return run();
+  });
 }
 
 try {
@@ -90,15 +131,20 @@ try {
   if (!pageTarget) throw new Error('Chrome page target was not found');
 
   socket = new WebSocket(pageTarget.webSocketDebuggerUrl);
-  await new Promise((resolvePromise, reject) => {
+  await withTimeout(new Promise((resolvePromise, reject) => {
     socket.addEventListener('open', resolvePromise, { once: true });
     socket.addEventListener('error', reject, { once: true });
-  });
+  }), cdpConnectTimeoutMs, `Chrome DevTools WebSocket 连接超时（${cdpConnectTimeoutMs}ms）`);
 
   let id = 0;
   const pending = new Map();
   socket.addEventListener('message', (event) => {
-    const message = JSON.parse(event.data);
+    let message;
+    try {
+      message = JSON.parse(event.data);
+    } catch {
+      return;
+    }
     if (message.method === 'Runtime.exceptionThrown') {
       runtimeExceptions.push(JSON.stringify(message.params.exceptionDetails));
       return;
@@ -107,21 +153,48 @@ try {
     const callback = pending.get(message.id);
     if (!callback) return;
     pending.delete(message.id);
-    message.error ? callback.reject(message.error) : callback.resolve(message.result);
+    if (message.error) {
+      callback.reject(new Error(message.error.message || JSON.stringify(message.error)));
+    } else {
+      callback.resolve(message.result);
+    }
   });
 
-  send = (method, params = {}) => new Promise((resolvePromise, reject) => {
+  send = (method, params = {}, timeoutMs = cdpRequestTimeoutMs) => new Promise((resolvePromise, reject) => {
+    if (!socket || socket.readyState !== WebSocket.OPEN) {
+      reject(new Error(`无法发送 CDP 请求 ${method}：WebSocket 已关闭`));
+      return;
+    }
     const messageId = ++id;
-    pending.set(messageId, { resolve: resolvePromise, reject });
-    socket.send(JSON.stringify({ id: messageId, method, params }));
+    const timer = setTimeout(() => {
+      pending.delete(messageId);
+      reject(new Error(`CDP 请求超时（${method}，${timeoutMs}ms）`));
+    }, timeoutMs);
+    pending.set(messageId, {
+      resolve: (value) => {
+        clearTimeout(timer);
+        resolvePromise(value);
+      },
+      reject: (error) => {
+        clearTimeout(timer);
+        reject(error);
+      }
+    });
+    try {
+      socket.send(JSON.stringify({ id: messageId, method, params }));
+    } catch (error) {
+      clearTimeout(timer);
+      pending.delete(messageId);
+      reject(error);
+    }
   });
 
-  evaluate = async (expression, awaitPromise = false) => {
+  evaluate = async (expression, awaitPromise = false, timeoutMs = cdpRequestTimeoutMs) => {
     const result = await send('Runtime.evaluate', {
       expression,
       awaitPromise,
       returnByValue: true
-    });
+    }, timeoutMs);
     if (result.exceptionDetails) {
       const description = result.exceptionDetails.exception && result.exceptionDetails.exception.description;
       throw new Error(description || JSON.stringify(result.exceptionDetails));
@@ -186,7 +259,7 @@ try {
   });
 
   await test('14 套模板长短稿的块元数据完整', async () => {
-    const audit = await call('auditMetadata', fixtureNames);
+    const audit = await callWithTimeout('auditMetadata', 180000, fixtureNames);
     expect(audit.passed, (audit.failures || []).join('；') || '定位元数据审计未通过');
     expect(audit.unknownSections.length === 0, `出现未知 section：${audit.unknownSections.join(',')}`);
     expect(audit.pagesAudited >= 30, `审计页数异常：${audit.pagesAudited}`);
@@ -220,11 +293,9 @@ try {
     return `28 份模板稿逐字段一致；另有 ${sample.manuscripts.length - templateDrafts.length} 份特殊提示稿不进定位夹具`;
   });
 
-  await test('防循环与缩放保持（真实鼠标点击）', async () => {
+  await testRich('防循环与缩放保持（真实鼠标点击）', async () => {
     await evaluate('document.activeElement && document.activeElement.blur && document.activeElement.blur()');
     await sleep(220);
-    await call('switchTo', richName);
-    await call('gotoPage', 1);
     await call('zoom100');
     await call('gotoPage', 2);
     expect(await call('currentPage') === 2, '真实点击前应停在第 2 页');
@@ -266,10 +337,7 @@ try {
     return `第 2 页续段点击保持第 2 页，姓名回第 1 页，缩放 ${afterClick.zoomLabel}`;
   });
 
-  await test('第 1 页右侧定位：基本信息、联系方式、教育、经历、技能', async () => {
-    await call('switchTo', richName);
-    await call('gotoPage', 1);
-    await call('resetZoom');
+  await testRich('第 1 页右侧定位：基本信息、联系方式、教育、经历、技能', async () => {
     const fullname = await call('clickBlock', { section: 'profile', group: 'profile' }, '陈叙');
     expect(fullname.page === 1, '点击姓名不应离开第 1 页');
     expect(fullname.activeId === 'fullname', `点击姓名应聚焦 #fullname，实际 ${fullname.activeId || fullname.activeClass}`);
@@ -296,7 +364,7 @@ try {
     return 'fullname / phone / education-courses / experience-description / skill-input 均命中';
   });
 
-  await test('第 2 页右侧定位：项目、校园、论文、专利、软著', async () => {
+  await testRich('第 2 页右侧定位：项目、校园、论文、专利、软著', async () => {
     await call('gotoPage', 2);
     const project = await call('clickBlock', { id: 'projects:3:header' }, '内部日志检索与告警平台');
     expect(project.page === 2, '点击项目不应离开第 2 页');
@@ -321,7 +389,7 @@ try {
     return 'projects / campus / papers / patents / copyrights 均在第 2 页命中';
   });
 
-  await test('补充信息页：荣誉、证书、自我评价', async () => {
+  await testRich('补充信息页：荣誉、证书、自我评价', async () => {
     await call('gotoPage', 2);
     const honor = await call('clickBlock', { id: 'supplement:1:honors:18' });
     expect(honor.page === 2, '点击第 2 页荣誉不应跳页');
@@ -340,7 +408,7 @@ try {
     return '第 2 页荣誉、第 3 页证书/自评均命中';
   });
 
-  await test('左侧聚焦：基本信息回第 1 页，自我评价到第 3 页', async () => {
+  await testRich('左侧聚焦：基本信息回第 1 页，自我评价到第 3 页', async () => {
     await call('gotoPage', 3);
     const fullname = await call('focusField', '#fullname');
     expect(fullname.page === 1, `聚焦姓名应回第 1 页，实际第 ${fullname.page} 页`);
@@ -355,7 +423,7 @@ try {
     return '第 3 页姓名→第 1 页，第 1 页自评→第 3 页';
   });
 
-  await test('左侧聚焦：第 2/3 页条目精确跳页', async () => {
+  await testRich('左侧聚焦：第 2/3 页条目精确跳页', async () => {
     const checks = [];
     const run = async (name, selector, index, expectedPage) => {
       await call('gotoPage', 1);
@@ -372,10 +440,7 @@ try {
     return checks.join('，');
   });
 
-  await test('编辑重排保持当前页', async () => {
-    await call('switchTo', richName);
-    await call('gotoPage', 1);
-    await call('resetZoom');
+  await testRich('编辑重排保持当前页', async () => {
     await call('gotoPage', 2);
     const focused = await call('focusField', '.project-description', 4);
     expect(focused.page === 2, `聚焦第 5 个项目应到第 2 页，实际第 ${focused.page} 页`);
@@ -393,8 +458,7 @@ try {
     return `项目描述编辑后仍在第 ${state.page} 页，预览已更新`;
   });
 
-  await test('左侧聚焦跨页条目留在当前页', async () => {
-    await call('switchTo', richName);
+  await testRich('左侧聚焦跨页条目留在当前页', async () => {
     await call('gotoPage', 2);
     const stayed = await call('focusField', '.project-description', 2);
     expect(stayed.page === 2, `聚焦跨页项目描述应留在第 2 页，实际第 ${stayed.page} 页`);
@@ -410,8 +474,7 @@ try {
     return `第 2 页聚焦跨页项目→留页，第 1 页聚焦同条目→留页，仅后页条目→跳页`;
   });
 
-  await test('头像：快照分离存储、导出完整、关自动保存清理', async () => {
-    await call('switchTo', richName);
+  await testRich('头像：快照分离存储、导出完整、关自动保存清理', async () => {
     await evaluate(`(() => {
       const toggle = document.getElementById('autosave-toggle');
       if (!toggle.checked) toggle.click();
@@ -559,11 +622,14 @@ try {
     return '0 个运行时异常';
   });
 } catch (error) {
-  console.error(`ERROR ${error.message}`);
+  const message = error instanceof Error ? error.message : String(error);
+  console.error(`ERROR ${message}`);
   process.exitCode = 1;
 } finally {
-  if (socket) socket.close();
-  spawnSync('taskkill', ['/PID', String(chrome.pid), '/T', '/F'], { stdio: 'ignore' });
+  if (socket) {
+    try { socket.close(); } catch {}
+  }
+  spawnSync('taskkill', ['/PID', String(chrome.pid), '/T', '/F'], { stdio: 'ignore', timeout: 5000 });
   await sleep(200);
   try {
     rmSync(profileDir, { recursive: true, force: true });
