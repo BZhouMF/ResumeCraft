@@ -21,8 +21,8 @@
 // 9. 阈值给 0.0055（约 1.6mm）：光栅墨迹与文本行盒本身有 1–3px 误差，卡到 0.000x
 //    会天天假失败；上一次被修掉的页底 2.2mm 留白（0.0074）仍会被这条抓住。
 //
-// 覆盖：从 28 份测试稿里挑 5 份（侧栏单/多页、杂志衬线多页、朱砂单页、极简单页），
-// 一次打包导出 8 页，逐页比对页数、矩阵与首末锚点。
+// 覆盖：从 28 份测试稿里挑 5 份（侧栏单/多页、杂志衬线多页、朱砂双页、极简单页），
+// 一次打包导出 9 页，逐页比对页数、矩阵与首末锚点。
 // 运行：node tests/run-pdf-alignment-tests.mjs
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
@@ -40,12 +40,12 @@ const port = 10000 + Math.floor(Math.random() * 50000);
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const TOLERANCE = 0.0055;
 
-// 5 份稿覆盖：侧栏版（模板 1）单/多页、单栏杂志衬线多页、单栏朱砂单页、单栏极简单页
+// 5 份稿覆盖：侧栏版（模板 1）单/多页、单栏杂志衬线多页、单栏朱砂双页（D13 推荐人样例自然分页）、单栏极简单页
 const CASES = [
   { name: '单页 · 周明远 · 专业侧栏模板', templateId: '1', pages: 1 },
   { name: '多页 · 周明远 · 专业侧栏模板', templateId: '1', pages: 2 },
   { name: '多页 · 周明远 · 杂志衬线', templateId: '6', pages: 3 },
-  { name: '单页 · 周明远 · 朱砂稳重', templateId: '9', pages: 1 },
+  { name: '单页 · 周明远 · 朱砂稳重', templateId: '9', pages: 2 },
   { name: '单页 · 周明远 · 极简黑白灰', templateId: '2', pages: 1 },
 ];
 
@@ -417,7 +417,7 @@ try {
   const entries = files.length > before ? readZipEntries(join(downloadDir, files[files.length - 1])) : [];
   const separate = entries.filter((entry) => entry.name.startsWith('Separate/') && entry.name.endsWith('.pdf'));
   const merged = entries.filter((entry) => entry.name.startsWith('Merged/') && entry.name.endsWith('.pdf'));
-  record('结构：分开版本 8 页（5 份稿的页拆分）', separate.length === 8,
+  record('结构：分开版本 9 页（5 份稿的页拆分）', separate.length === 9,
     separate.map((entry) => entry.name).join(' | ') || 'none');
   record('结构：合并版本 5 份', merged.length === 5,
     merged.map((entry) => entry.name).join(' | ') || 'none');
